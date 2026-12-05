@@ -21,7 +21,19 @@ All six cities are available from the start. A victory opens the next mission, o
 
 ## Hold the gate
 
-Select a roadside site to build a watchtower, artillery tower or garrison. Watchtowers pick off single targets. Artillery hits groups. A garrison sends two guards into the road to buy the towers time. Start the next wave when you are ready. Spend the earnings on new sites or upgrade a tower in place.
+Choose a roadside plot and compare seven defenses before spending your starting funds. Each fills a different role.
+
+| Defense | Build cost | What it does |
+| --- | ---: | --- |
+| Watchtower | 45 | Fires quickly at one enemy. |
+| Artillery | 70 | Hits a group around its target. |
+| Garrison | 55 | Fields two infantry guards who can hold two enemies at once. |
+| Fire tower | 65 | Sets a target alight for continued damage as it moves. |
+| Frost tower | 55 | Slows a target so nearby defenses can attack it for longer. |
+| War drum | 50 | Speeds up nearby ranged towers. Where drums overlap, the strongest bonus applies. |
+| Cavalry camp | 70 | Fields one mounted defender to hold a tougher enemy. |
+
+Select a building to inspect its attributes and compare its next upgrade. In Chengdu, try a frost tower before a bend and let guards catch the runners that get through. Start each wave when you are ready and spend your earnings on additional plots or stronger defenses.
 
 Each mission spans prehistory, Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and the modern era. After every two waves you can advance, repair the gate and strengthen your existing defenses. Finish wave twelve with the gate standing to clear that city. Change the interface language during a wave without interrupting the battle.
 

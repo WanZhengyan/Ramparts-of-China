@@ -17,11 +17,23 @@
 | [成都](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=chengdu&lang=zh) | 蜀地竹径 | 快兵容易冲过去，让守军把他们拦在哨塔射程内。 |
 | [杭州](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=hangzhou&lang=zh) | 湖畔长堤 | 敌人一簇簇上堤，用重塔打密集队列。 |
 | [南京](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=nanjing&lang=zh) | 江岸山城 | 领队与随从一起走回头弯，在弯道集中火力。 |
-| [北京](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=beijing&lang=zh) | 京畿门道 | 混合兵种沿三段门道推进，让三类工事互相照应。 |
+| [北京](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=beijing&lang=zh) | 京畿门道 | 混合兵种沿三段门道推进，鼓台可以照应多座塔。 |
 
 ## 如何守城
 
-点路旁的地基建哨塔、重塔或兵营。哨塔打单个目标，重塔能打中一群敌人，兵营会派两名守军到路上拦敌。准备好后迎战下一波，所得军资可用于建新塔或原地升级。
+点路旁的地基，比较七种建筑后再花初始军资。
+
+| 工事 | 军资 | 作用 |
+| --- | ---: | --- |
+| 哨塔 | 45 | 快速攻击单个敌人。 |
+| 重塔 | 70 | 同时打击落点附近的一群敌人。 |
+| 兵营 | 55 | 派出两名步兵，可以同时拦住两名敌人。 |
+| 火攻台 | 65 | 点燃目标，敌人继续前进时也会受到灼烧伤害。 |
+| 寒雾台 | 55 | 减慢目标的移动速度，为周围的塔争取输出时间。 |
+| 战鼓台 | 50 | 加快附近远程塔的攻击速度。多座鼓台覆盖同一座塔时取最强加成。 |
+| 骑营 | 70 | 派出一名骑兵，适合拦截较强的单个敌人。 |
+
+点选建筑可查看属性和下一级的提升。在成都，可以试试在弯道前放寒雾台，再让守军堵住冲过来的快兵。准备好后迎战下一波，所得军资可以用来建塔或原地升级。
 
 每一关都从远古走到商周、秦汉、唐宋、明清和现代。每守过两波，就可以推进时代、修复城门并强化已有工事。撑过第十二波且城防仍大于零，这座城市就算守住了。交战时也能切换语言，战局会继续。
 

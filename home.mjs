@@ -6,7 +6,7 @@ const copy = {
   en: {
     brand: 'Ramparts of China', title: 'Ramparts of China · City tower defense',
     cities: 'Cities', forts: 'City walls', first: 'Start campaign', choose: 'Choose a city',
-    lead: 'Choose a city. Place watchtowers at the bends and send guards into the road. Hold the gate for twelve waves as your fortress moves through six eras.',
+    lead: 'Choose a city and hold its gate for twelve waves. Post guards at a bend, slow the enemy with frost, then set the column ablaze as your fortress advances through six eras.',
     citiesTitle: 'Choose your city', citiesIntro: 'Each city has its own road, building sites and enemy waves. Pick any battlefield to begin.',
     erasTitle: 'Six eras of city walls', erasIntro: 'Wood gives way to rammed earth, brick and concrete. Every two waves, your gate takes a new form and the towers you have built grow stronger.',
     erasList: 'Prehistory · Shang–Zhou · Qin–Han · Tang–Song · Ming–Qing · Modern', openArt: 'View the full illustration',
@@ -16,7 +16,7 @@ const copy = {
   zh: {
     brand: '九州城防', title: '九州城防 · 中国城市塔防游戏',
     cities: '城市关卡', forts: '历代城防', first: '开始战役', choose: '选择城市',
-    lead: '选一座城，在弯道架起哨塔，派守军到路上拦敌。守住十二波进攻，看城门从远古木寨一步步变成现代堡垒。',
+    lead: '选一座城，在弯道派兵拦敌，让寒雾拖慢队伍，再用火攻击退来兵。守住十二波，看城门从远古木寨变为现代堡垒。',
     citiesTitle: '选择你要守的城', citiesIntro: '每座城各有一条进军路线、一组建造点和十二波敌军。六关都可以直接开始。',
     erasTitle: '六个时代的城墙', erasIntro: '从木栅、夯土到砖城和混凝土堡垒，每守过两波，就能进入下一个时代。城门会改变模样，已经建好的工事也会增强。',
     erasList: '远古 · 商周 · 秦汉 · 唐宋 · 明清 · 现代', openArt: '查看完整城防概念图',

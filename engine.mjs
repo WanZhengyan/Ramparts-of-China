@@ -5,17 +5,21 @@ export { CITIES, CITY_BY_ID };
 export const WORLD = { width: 1000, height: 600 };
 export const TOTAL_WAVES = 12;
 export const ERAS = [
-  { name: '远古', en: 'Prehistory', fort: '聚落木栅', units: { archer: '投石望台', artillery: '滚石台', barracks: '守夜草庐' } },
-  { name: '商周', en: 'Shang–Zhou', fort: '夯土城垣', units: { archer: '木楼弓手', artillery: '擂石台', barracks: '戍卫营' } },
-  { name: '秦汉', en: 'Qin–Han', fort: '边塞关城', units: { archer: '劲弩楼', artillery: '抛石台', barracks: '边郡戍营' } },
-  { name: '唐宋', en: 'Tang–Song', fort: '重楼城门', units: { archer: '神臂弩台', artillery: '霹雳砲台', barracks: '巡城营' } },
-  { name: '明清', en: 'Ming–Qing', fort: '砖石瓮城', units: { archer: '鸟铳楼', artillery: '城防炮台', barracks: '城门兵营' } },
-  { name: '现代', en: 'Modern', fort: '钢筋混凝土堡', units: { archer: '警戒哨塔', artillery: '支援炮塔', barracks: '驻防哨所' } },
+  { name: '远古', en: 'Prehistory', fort: '聚落木栅', units: { archer: '投石望台', artillery: '滚石台', barracks: '守夜草庐', fire:'篝火台', frost:'冷泉台', drum:'石鼓台', stable:'牧骑营' } },
+  { name: '商周', en: 'Shang–Zhou', fort: '夯土城垣', units: { archer: '木楼弓手', artillery: '擂石台', barracks: '戍卫营', fire:'燎火台', frost:'雾泉台', drum:'铜鼓楼', stable:'驯马营' } },
+  { name: '秦汉', en: 'Qin–Han', fort: '边塞关城', units: { archer: '劲弩楼', artillery: '抛石台', barracks: '边郡戍营', fire:'烽火台', frost:'寒泉楼', drum:'塞上鼓楼', stable:'边塞骑营' } },
+  { name: '唐宋', en: 'Tang–Song', fort: '重楼城门', units: { archer: '神臂弩台', artillery: '霹雳砲台', barracks: '巡城营', fire:'流火楼', frost:'云雾台', drum:'军乐鼓楼', stable:'巡骑营' } },
+  { name: '明清', en: 'Ming–Qing', fort: '砖石瓮城', units: { archer: '鸟铳楼', artillery: '城防炮台', barracks: '城门兵营', fire:'赤焰楼', frost:'霜华台', drum:'城门鼓楼', stable:'巡城马营' } },
+  { name: '现代', en: 'Modern', fort: '钢筋混凝土堡', units: { archer: '警戒哨塔', artillery: '支援炮塔', barracks: '驻防哨所', fire:'赤焰哨塔', frost:'冰雾哨塔', drum:'节律中继站', stable:'骑巡站' } },
 ];
 export const TYPES = {
   archer: { name: '哨塔', cost: 45, desc: '快速单体攻击，优先拦截最靠前的敌人。' },
   artillery: { name: '重塔', cost: 70, desc: '攻击较慢，一击可命中一群敌人。' },
   barracks: { name: '兵营', cost: 55, desc: '派出两名守军在路上拦敌，倒下后会重新集结。' },
+  fire: { name:'火攻台', cost:65, desc:'优先点燃尚未着火的敌人，造成持续伤害。' },
+  frost: { name:'寒雾台', cost:55, desc:'优先为尚未减速的目标附加短时减速。' },
+  drum: { name:'战鼓台', cost:50, desc:'加快范围内远程建筑的攻击速度，多个鼓台取最高加成。' },
+  stable: { name:'骑营', cost:70, desc:'派出一名骑兵，拦截范围更广，单次攻击更强。' },
 };
 
 // Legacy single-map exports use the opening campaign's battlefield.
@@ -25,25 +29,29 @@ export const PATH_LENGTH = CITIES[0].length;
 export const positionAt = CITIES[0].positionAt;
 
 const englishForts = [
-  ['Village Stockade', 'Slinger Lookout', 'Boulder Platform', 'Watch Hut'],
-  ['Rammed-Earth Wall', 'Timber Bow Tower', 'Stone Platform', 'Garrison Camp'],
-  ['Frontier Gate', 'Crossbow Tower', 'Stone Thrower', 'Frontier Garrison'],
-  ['Gatehouse Towers', 'Great Crossbow', 'Thunderbolt Tower', 'City Patrol'],
-  ['Brick Barbican', 'Matchlock Tower', 'Gate Cannon', 'Gate Garrison'],
-  ['Concrete Stronghold', 'Sentry Tower', 'Support Battery', 'Guard Post'],
+  ['Village Stockade', 'Slinger Lookout', 'Boulder Platform', 'Watch Hut', 'Hearth Beacon', 'Cold Spring', 'Stone Drum', 'Pasture Riders'],
+  ['Rammed-Earth Wall', 'Timber Bow Tower', 'Stone Platform', 'Garrison Camp', 'Ember Beacon', 'Mist Spring', 'Bronze Drum', 'Horse Camp'],
+  ['Frontier Gate', 'Crossbow Tower', 'Stone Thrower', 'Frontier Garrison', 'Frontier Brazier', 'Chill Spring', 'Frontier Drum', 'Frontier Riders'],
+  ['Gatehouse Towers', 'Great Crossbow', 'Thunderbolt Tower', 'City Patrol', 'Cinder Tower', 'Cloudmist Tower', 'Marching Drum', 'Patrol Stables'],
+  ['Brick Barbican', 'Matchlock Tower', 'Gate Cannon', 'Gate Garrison', 'Vermilion Beacon', 'Frost Pavilion', 'Gate Drum', 'City Stables'],
+  ['Concrete Stronghold', 'Sentry Tower', 'Support Battery', 'Guard Post', 'Ember Watch', 'Frost Watch', 'Rhythm Relay', 'Mounted Patrol'],
 ];
 
 const englishTypes = {
   archer: { name:'Watchtower', desc:'Rapid single-target fire against the enemy closest to the gate.' },
   artillery: { name:'Artillery', desc:'Slow attacks strike all enemies near the impact.' },
   barracks: { name:'Garrison', desc:'Two guards block enemies on the road and return after falling.' },
+  fire: { name:'Fire Tower', desc:'Ignites enemies for damage over time. Favors targets that are not burning.' },
+  frost: { name:'Frost Tower', desc:'Slows enemies briefly. Favors targets that are moving at full speed.' },
+  drum: { name:'War Drum', desc:'Speeds up nearby ranged towers. Only the strongest drum applies.' },
+  stable: { name:'Cavalry Camp', desc:'One rider intercepts from farther away and lands heavier blows.' },
 };
 
 export function eraText(index, lang='en') {
   const era = ERAS[index];
   if (lang === 'zh') return { name:era.name, fort:era.fort, units:era.units };
-  const [fort, archer, artillery, barracks] = englishForts[index];
-  return { name:era.en, fort, units:{ archer, artillery, barracks } };
+  const [fort, archer, artillery, barracks, fire, frost, drum, stable] = englishForts[index];
+  return { name:era.en, fort, units:{ archer, artillery, barracks, fire, frost, drum, stable } };
 }
 
 export function typeText(type, lang='en') {
@@ -98,12 +106,100 @@ function eraReady(g) {
   return g.phase === 'build' && g.era < ERAS.length-1 && g.wave >= 2*(g.era+1);
 }
 
-function towerPower(g, t) {
-  return (1 + g.era * .34) * (1 + (t.level - 1) * .63);
-}
+const combatProfiles = {
+  archer: { role:'ranged', range:137, rangeGrowth:8, damage:10, interval:.84 },
+  artillery: { role:'ranged', range:129, rangeGrowth:8, damage:18, interval:2.25, splash:54 },
+  barracks: { role:'troop', range:84, rangeGrowth:0, damage:6, interval:.93, troops:2, troopHp:47, intercept:12, respawn:5 },
+  fire: { role:'ranged', range:120, rangeGrowth:8, damage:4, interval:1.16, burnDps:6.5, burnDuration:3.2 },
+  frost: { role:'ranged', range:126, rangeGrowth:8, damage:5, interval:1.15, slowDuration:2.4 },
+  drum: { role:'support', range:158, rangeGrowth:12 },
+  stable: { role:'troop', range:90, rangeGrowth:0, damage:17, interval:1.07, troops:1, troopHp:98, intercept:30, respawn:7 },
+};
+
+const buildPrices = Object.fromEntries(Object.entries(TYPES).map(([type,entry])=>[type,entry.cost]));
 
 function rangeFor(type, level) {
-  return ({ archer: 137, artillery: 129, barracks: 84 })[type] + (level-1) * (type === 'barracks' ? 0 : 8);
+  const profile = combatProfiles[type];
+  return profile.range + profile.rangeGrowth * (level-1);
+}
+
+function drumPercent(era,level) {
+  return 20 + 7*(level-1) + era;
+}
+
+function nearbyBoost(g,slot) {
+  if (!slot) return 0;
+  let strongest = 0;
+  for (const tower of g.towers) {
+    if (tower.type !== 'drum') continue;
+    if (Math.hypot(tower.x-slot.x,tower.y-slot.y) <= rangeFor('drum',tower.level)) {
+      strongest = Math.max(strongest,drumPercent(g.era,tower.level));
+    }
+  }
+  return strongest;
+}
+
+// Previews, tooltips and actual combat all share these formulas. Intervals
+// are seconds per attack. Percentages are percentage points (20 means 20%).
+export function getStats(g,type,level=1,slotId=null) {
+  const base = combatProfiles[type];
+  const stats = { range:rangeFor(type,level) };
+  if (base.role === 'support') return { ...stats,drumPercent:drumPercent(g.era,level) };
+  const power = (1+g.era*.34)*(1+(level-1)*.63);
+  stats.damage = base.damage*power;
+  const boost = base.role === 'ranged' ? nearbyBoost(g,g.map.slots[slotId]) : 0;
+  stats.interval = base.interval/(1+boost/100);
+  if (base.role === 'ranged') stats.boostPercent = boost;
+  if (base.splash) stats.splash = base.splash;
+  if (base.burnDps) {
+    stats.burnDps = base.burnDps*power;
+    stats.burnDuration = base.burnDuration;
+  }
+  if (base.slowDuration) {
+    stats.slowPercent = 32 + 6*(level-1) + 2*g.era;
+    stats.slowDuration = base.slowDuration;
+  }
+  if (base.role === 'troop') {
+    stats.troops = base.troops;
+    stats.troopHp = Math.round(base.troopHp*power);
+    stats.intercept = base.intercept;
+    stats.respawn = base.respawn;
+  }
+  return stats;
+}
+
+const statLabels = {
+  damage: ['Hit damage','单次伤害'], interval:['Attack interval','攻击间隔'], range:['Range','范围'],
+  splash:['Blast radius','溅射半径'], burnDps:['Burn / second','每秒灼伤'], burnDuration:['Burn time','灼烧时间'],
+  slowPercent:['Slow','减速'], slowDuration:['Slow time','减速时间'], drumPercent:['Attack speed bonus','攻速加成'],
+  troops:['Defenders','守军数量'], troopHp:['HP per defender','单兵生命'], intercept:['Intercept reach','拦截距离'],
+  respawn:['Return time','重新集结'], boostPercent:['Drum bonus','战鼓加成'],
+};
+const secondsKeys = new Set(['interval','burnDuration','slowDuration','respawn']);
+const percentKeys = new Set(['slowPercent','drumPercent','boostPercent']);
+
+export function statRows(g,type,level=1,slotId=null,lang='en') {
+  const stats = getStats(g,type,level,slotId);
+  const rows = [];
+  for (const [key,labels] of Object.entries(statLabels)) {
+    // Troops intercept on the road at their rally point. The plot has no circular attack area.
+    if (key === 'range' && stats.troops) continue;
+    if (stats[key] === undefined || (key === 'boostPercent' && !stats[key])) continue;
+    const suffix = secondsKeys.has(key) ? (lang==='zh' ? ' 秒' : ' s') : percentKeys.has(key) ? '%' : '';
+    const prefix = key === 'boostPercent' || key === 'drumPercent' ? '+' : '';
+    rows.push({ key,label:labels[lang==='zh' ? 1 : 0],value:prefix+Number(stats[key].toFixed(2))+suffix });
+  }
+  return rows;
+}
+
+function refreshTowers(g) {
+  for (const tower of g.towers) {
+    const previous = tower.stats;
+    tower.stats = getStats(g,tower.type,tower.level,tower.slotId);
+    tower.range = tower.stats.range;
+    tower.boost = (tower.stats.boostPercent ?? 0)/100;
+    if (previous?.interval) tower.cooldown *= tower.stats.interval/previous.interval;
+  }
 }
 
 function improvementCost(t) {
@@ -113,7 +209,7 @@ function improvementCost(t) {
 
 export function getOptions(g, slotId) {
   const t = g.towers.find(tower => tower.slotId === slotId);
-  return { build: { archer:TYPES.archer.cost, artillery:TYPES.artillery.cost, barracks:TYPES.barracks.cost },
+  return { build: { ...buildPrices },
     upgradeCost: improvementCost(t), sellValue: t ? Math.floor(t.spent*.7) : 0, eraReady: eraReady(g) };
 }
 
@@ -121,18 +217,24 @@ function canEdit(g) {
   return g.phase === 'build' || g.phase === 'wave';
 }
 
-function guardStats(g, tower) { return Math.round(47 * towerPower(g, tower)); }
+export function guardDistances(slot,type) {
+  if (!slot) return [];
+  if (type === 'stable') return [slot.rallyDistance];
+  if (type === 'barracks') return [slot.rallyDistance-8, slot.rallyDistance+8];
+  return [];
+}
 
 function stationGuards(g, tower) {
-  const rally = g.map.slots[tower.slotId].rallyDistance;
-  for (let i = 0; i < 2; i++) {
-    const distance = rally + (i === 0 ? -8 : 8);
+  const mounted = tower.type === 'stable';
+  const positions = guardDistances(g.map.slots[tower.slotId],tower.type);
+  for (const [i,distance] of positions.entries()) {
     const p = g.map.positionAt(distance), next = g.map.positionAt(distance+1);
     const length = Math.hypot(next.x-p.x,next.y-p.y) || 1;
     const offset = i === 0 ? -7 : 7;
-    const maxHp = guardStats(g, tower);
+    const maxHp = tower.stats.troopHp;
+    const x = p.x-(next.y-p.y)*offset/length, y = p.y+(next.x-p.x)*offset/length;
     g.soldiers.push({ id:g.nextId++, slotId:tower.slotId, distance,
-      x:p.x-(next.y-p.y)*offset/length, y:p.y+(next.x-p.x)*offset/length,
+      kind:mounted ? 'mounted' : 'foot', x, y, rallyX:x, rallyY:y,
       hp:maxHp, maxHp, enemyId:null, cooldown:0, respawn:0 });
   }
 }
@@ -141,7 +243,7 @@ function refreshGuards(g, tower) {
   for (const guard of g.soldiers) {
     if (guard.slotId !== tower.slotId) continue;
     const healthFraction = guard.hp / guard.maxHp;
-    guard.maxHp = guardStats(g, tower);
+    guard.maxHp = tower.stats.troopHp;
     guard.hp = guard.maxHp * healthFraction;
   }
 }
@@ -153,7 +255,8 @@ export function build(g, slotId, type) {
   g.gold -= TYPES[type].cost;
   const tower = { slotId, type, x:slot.x, y:slot.y, level:1, range:rangeFor(type,1), spent:TYPES[type].cost, cooldown:0 };
   g.towers.push(tower);
-  if (type === 'barracks') stationGuards(g,tower);
+  refreshTowers(g);
+  if (tower.stats.troops) stationGuards(g,tower);
   report(g,'built',{era:g.era,type});
   return true;
 }
@@ -165,8 +268,8 @@ export function upgrade(g, slotId) {
   g.gold -= cost;
   tower.spent += cost;
   tower.level++;
-  tower.range = rangeFor(tower.type,tower.level);
-  if (tower.type === 'barracks') refreshGuards(g,tower);
+  refreshTowers(g);
+  if (tower.stats.troops) refreshGuards(g,tower);
   report(g,'upgraded',{era:g.era,type:tower.type,level:tower.level});
   return true;
 }
@@ -177,6 +280,7 @@ export function sell(g, slotId) {
   g.gold += Math.floor(tower.spent*.7);
   g.towers = g.towers.filter(t => t !== tower);
   g.soldiers = g.soldiers.filter(s => s.slotId !== slotId);
+  refreshTowers(g);
   report(g,'sold');
   return true;
 }
@@ -185,7 +289,8 @@ export function advanceEra(g) {
   if (!eraReady(g)) return false;
   g.era++;
   g.lives = Math.min(g.maxLives,g.lives+2);
-  for (const t of g.towers) if (t.type === 'barracks') refreshGuards(g,t);
+  refreshTowers(g);
+  for (const t of g.towers) if (t.stats.troops) refreshGuards(g,t);
   report(g,'era',{era:g.era});
   return true;
 }
@@ -206,34 +311,56 @@ function spawn(g, letter) {
   const kind = foeLetter[letter], def = FOES[kind];
   const maxHp = Math.round(30 * 1.266**(g.wave-1) * def.health);
   g.enemies.push({ id:g.nextId++, kind, ...g.map.positionAt(0), distance:0, hp:maxHp, maxHp,
-    speed:def.speed, damage:def.damage*(1+.19*(g.wave-1)), cooldown:0 });
+    speed:def.speed, damage:def.damage*(1+.19*(g.wave-1)), cooldown:0,
+    burnTime:0, burnDps:0, slowTime:0, slowFraction:0 });
 }
 
 function fire(g, tower, enemy) {
-  const splash = tower.type === 'artillery';
-  const damage = (splash ? 18 : 10) * towerPower(g,tower);
-  if (splash) {
+  const stats = tower.stats;
+  if (stats.splash) {
     for (const e of g.enemies) {
-      if ((e.x-enemy.x)**2+(e.y-enemy.y)**2 <= 54**2) e.hp -= damage;
+      if ((e.x-enemy.x)**2+(e.y-enemy.y)**2 <= stats.splash**2) e.hp -= stats.damage;
     }
-  } else enemy.hp -= damage;
-  const life = splash ? .32 : .17;
+  } else enemy.hp -= stats.damage;
+  if (stats.burnDps && (!enemy.burnTime || stats.burnDps >= enemy.burnDps)) {
+    enemy.burnDps = stats.burnDps;
+    enemy.burnTime = stats.burnDuration;
+  }
+  if (stats.slowPercent && (!enemy.slowTime || stats.slowPercent/100 >= enemy.slowFraction)) {
+    enemy.slowFraction = stats.slowPercent/100;
+    enemy.slowTime = stats.slowDuration;
+  }
+  const life = stats.splash ? .32 : .17;
   g.shots.push({ type:tower.type, fromX:tower.x, fromY:tower.y-10, toX:enemy.x, toY:enemy.y, life, maxLife:life });
-  tower.cooldown = splash ? 2.25 : .84;
+  tower.cooldown = stats.interval;
 }
 
 function towersAct(g, dt) {
   for (const t of g.towers) {
-    if (t.type === 'barracks') continue;
+    if (combatProfiles[t.type].role !== 'ranged') continue;
     t.cooldown = Math.max(0,t.cooldown-dt);
     if (t.cooldown > 0) continue;
-    let target = null;
+    let target = null, best = -Infinity;
     for (const e of g.enemies) {
       if (e.hp <= 0 || (e.x-t.x)**2+(e.y-t.y)**2 > t.range**2) continue;
-      if (!target || e.distance > target.distance) target = e;
+      // Elemental towers spread their effect before refreshing affected enemies.
+      const fresh = (t.type === 'fire' && !e.burnTime) || (t.type === 'frost' && !e.slowTime);
+      const score = e.distance+(fresh ? g.map.length : 0);
+      if (score > best) {
+        target=e;
+        best=score;
+      }
     }
     if (target) fire(g,t,target);
   }
+}
+
+function moveRider(s,enemy,dt) {
+  if (s.kind !== 'mounted') return;
+  const tx = enemy ? enemy.x+5 : s.rallyX, ty = enemy ? enemy.y+4 : s.rallyY;
+  const speed = Math.min(1,dt*7);
+  s.x += (tx-s.x)*speed;
+  s.y += (ty-s.y)*speed;
 }
 
 function troopsAct(g, dt) {
@@ -250,23 +377,28 @@ function troopsAct(g, dt) {
       s.hp = s.maxHp;
     }
     s.cooldown = Math.max(0,s.cooldown-dt);
+    const tower = g.towers.find(t => t.slotId === s.slotId);
+    const stats = tower.stats;
     let enemy = g.enemies.find(e => e.id === s.enemyId);
     if (!enemy) {
-      enemy = g.enemies.find(e => e.hp > 0 && !blocked.has(e.id) && Math.abs(e.distance-s.distance) <= 12);
-      if (!enemy) continue;
+      enemy = g.enemies.find(e => e.hp > 0 && !blocked.has(e.id) && Math.abs(e.distance-s.distance) <= stats.intercept);
+      if (!enemy) {
+        moveRider(s,null,dt);
+        continue;
+      }
       s.enemyId = enemy.id;
       blocked.add(enemy.id);
     }
+    moveRider(s,enemy,dt);
     if (s.cooldown <= 0) {
-      const tower = g.towers.find(t => t.slotId === s.slotId);
-      enemy.hp -= 6 * towerPower(g,tower);
-      s.cooldown = .93;
+      enemy.hp -= stats.damage;
+      s.cooldown = stats.interval;
     }
     if (enemy.hp > 0 && enemy.cooldown <= 0) {
       s.hp = Math.max(0,s.hp-enemy.damage);
       enemy.cooldown = 1.15;
       if (s.hp === 0) {
-        s.respawn = 5;
+        s.respawn = stats.respawn;
         s.enemyId = null;
         blocked.delete(enemy.id);
       }
@@ -278,14 +410,23 @@ function troopsAct(g, dt) {
 function march(g, dt, blocked) {
   const survivors = [];
   for (const e of g.enemies) {
+    if (e.burnTime > 0) {
+      e.hp -= e.burnDps*Math.min(dt,e.burnTime);
+      e.burnTime = Math.max(0,e.burnTime-dt);
+      if (!e.burnTime) e.burnDps = 0;
+    }
     if (e.hp <= 0) {
       g.kills++;
       g.gold += FOES[e.kind].reward;
       continue;
     }
     e.cooldown = Math.max(0,e.cooldown-dt);
+    const slowSeconds = Math.min(dt,e.slowTime || 0);
+    const travel = e.speed*(dt-slowSeconds*(e.slowFraction || 0));
+    e.slowTime = Math.max(0,(e.slowTime || 0)-dt);
+    if (!e.slowTime) e.slowFraction = 0;
     if (!blocked.has(e.id)) {
-      e.distance += e.speed*dt;
+      e.distance += travel;
       if (e.distance >= g.map.length) {
         g.lives = Math.max(0,g.lives-FOES[e.kind].leak);
         continue;
@@ -309,6 +450,8 @@ function finishWave(g) {
   g.shots.length = 0;
   for (const s of g.soldiers) {
     s.hp = s.maxHp;
+    s.x = s.rallyX;
+    s.y = s.rallyY;
     s.respawn = 0;
     s.cooldown = 0;
     s.enemyId = null;

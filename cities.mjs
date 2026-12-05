@@ -31,7 +31,7 @@ const definitions = [
   {
     id: 'chengdu', name: { en: 'Chengdu', zh: '成都' },
     tagline: { en: 'Bamboo Switchbacks', zh: '蜀地竹径' },
-    tactic: { en: 'Runners thread the narrow bamboo turns. Pair quick towers with guards who can stop them in place.', zh: '快兵穿行竹林窄弯，在折返点让守军拦敌，哨塔补上火力。' },
+    tactic: { en: 'Runners thread the bamboo turns. Slow the front of the column with frost while guards hold the next bend.', zh: '快兵穿行竹林窄弯。先用寒雾拖慢前队，再让守军拦住下一个弯口。' },
     controls: [[0,398],[78,398],[143,357],[180,265],[255,257],[302,299],[306,385],[355,447],[440,437],[468,376],[451,302],[433,221],[461,151],[541,137],[603,171],[614,242],[605,306],[650,353],[727,338],[765,266],[821,209],[874,199],[935,205]],
     sites: [[106,306],[220,329],[255,426],[362,294],[391,375],[509,288],[529,207],[683,273],[752,383],[832,145]],
     waves: [
@@ -68,7 +68,7 @@ const definitions = [
   {
     id: 'beijing', name: { en: 'Beijing', zh: '北京' },
     tagline: { en: 'Capital Gate Road', zh: '京畿门道' },
-    tactic: { en: 'Three gate approaches funnel mixed assaults toward the capital. Layer guards, single-target fire, and artillery along the avenue.', zh: '敌军沿三段门道逼近京城。在大道前后衔接兵营、哨塔与重塔。' },
+    tactic: { en: 'Mixed columns follow three gate approaches. Place a war drum within reach of several towers to quicken their fire.', zh: '混合兵种沿三段门道逼近京城。把鼓台设在几座远程塔之间，帮助它们更快出手。' },
     controls: [[0,293],[120,293],[169,270],[173,191],[201,158],[312,156],[348,179],[357,257],[357,362],[389,399],[512,404],[551,377],[554,267],[554,175],[594,149],[700,150],[735,182],[736,274],[748,349],[790,374],[847,352],[866,288],[889,266],[935,265]],
     sites: [[103,227],[244,229],[285,92],[290,332],[425,272],[474,340],[625,234],[670,342],[807,286],[787,123]],
     waves: [

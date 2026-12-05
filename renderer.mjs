@@ -1,4 +1,4 @@
-import { WORLD, CITY_BY_ID } from './engine.mjs';
+import { WORLD, CITY_BY_ID, getStats, guardDistances } from './engine.mjs';
 
 const { width: W, height: H } = WORLD;
 const TAU = Math.PI * 2;
@@ -681,10 +681,10 @@ function fort(c,age,gate) {
   c.restore();
 }
 
-function pad(c,slot,emphasis=false) {
+function pad(c,slot,emphasis,scale) {
   const {x,y,id}=slot;
   const rand=rng(180+id);
-  c.save();c.translate(x,y);
+  c.save();c.translate(x,y);c.scale(scale,scale);
   ellipse(c,1,3,21,9,'rgba(68,79,49,.16)');
   polygon(c,[[-20,-3],[-14,-10],[-2,-13],[12,-10],[20,-4],[19,3],[8,9],[-7,10],[-19,4]],'#b9ad84','#8b926b',1.1);
   polygon(c,[[-18,-4],[-11,-10],[2,-11],[13,-8],[18,-3],[16,2],[6,7],[-8,7],[-16,2]],emphasis?'#eed39a':'#d0bc8f');
@@ -692,7 +692,7 @@ function pad(c,slot,emphasis=false) {
     const a=i*TAU/6,r=15+rand()*1.5;
     ellipse(c,Math.cos(a)*r,Math.sin(a)*r*.48-2,1.5,1, i%2?'#d9c9a2':'#af9e77');
   }
-  line(c,[[0,-6],[0,3]],'#887347',2.6); line(c,[[-5,-1.5],[5,-1.5]],'#887347',2.6);
+  line(c,[[0,-6.3],[0,3.7]],'#776443',3.1); line(c,[[-5.7,-1.3],[5.7,-1.3]],'#776443',3.1);
   if(emphasis)ellipse(c,0,-2,21,11,null,'#e8be69',2);
   c.restore();
 }
@@ -759,37 +759,166 @@ function artillery(c,p,age,level) {
   if(level>=3)flag(c,-13,-6,'#ad724d',.78);
 }
 
-function barracks(c,p,age,level) {
-  base(c,p,age,31);
-  if(age===0){
-    polygon(c,[[-13,0],[-11,-14],[-2,-20],[10,-16],[13,-2],[5,1]],p.wall,p.side,1);
-    thatch(c,-1,-11,29,12);
-    polygon(c,[[-4,0],[-2,-10],[3,0]],p.side);
-  } else if(age===5){
-    block(c,-13,0,23,12,5,p.wall,p.side,p.top,ink);
-    block(c,-14,-12,26,3,5,p.side,p.shade,p.top,ink);
-    c.fillStyle='#63736a';c.fillRect(-8,-8,5,8);c.fillStyle='#536c62';c.fillRect(2,-8,5,3);
-  } else {
-    block(c,-12,0,22,12,4,p.wall,p.side,p.top,ink);
-    c.fillStyle=p.wood;c.fillRect(-5,-9,7,9);
-    line(c,[[-2,-8],[-2,-1]],p.trim,.65);
-    if(age===1)thatch(c,-1,-11,29,9); else tiledRoof(c,-1,-11,31,age>=3?10:7,p,age>=3?3:1);
-    if(age===4){ellipse(c,6,-8,1.7,2.4,'#b65d46');}
+// Unscaled body/roof extents drive artwork and pointer selection together.
+const silhouettes = {
+  archer: { half:14, height:36, foot:18 },
+  artillery: { half:16, height:25, foot:21 },
+  barracks: { half:23, height:28, foot:25, production:true },
+  stable: { half:25, height:29, foot:25, production:true },
+  fire: { half:15, height:33, foot:18 },
+  frost: { half:15, height:33, foot:18 },
+  drum: { half:18, height:30, foot:20 }
+};
+function battleSizes(width,thumbnail=false) {
+  if(thumbnail)return {pad:1,tower:1.24,production:1.24,unit:1};
+  const extra=Math.max(1,Math.min(1.32,1+(760-width)/1150));
+  return {pad:1.32*extra,tower:1.55*extra,production:1.83*extra,unit:1.62*extra};
+}
+function buildingScale(type,sizes){return silhouettes[type]?.production?sizes.production:sizes.tower;}
+
+function horse(c,x,y,s,gait=0,rider=false,age=0){
+  c.save();c.translate(x,y);c.scale(s,s);
+  ellipse(c,0,1,8.5,1.9,'rgba(57,67,44,.2)');
+  const hide='#956444',edge='#594b3a';
+  for(const [left,phase] of [[-4,1],[4,-1]]){
+    line(c,[[left-1,-5],[left-1+gait*phase,-2],[left-1-gait*phase,.5]],'#6d513e',1.25);
+    line(c,[[left+1,-5],[left+1-gait*phase,-2],[left+1+gait*phase,.7]],edge,1.4);
   }
-  flag(c,12,0,'#508787',.92);
-  if(level>=2){
-    line(c,[[-14,0],[-13,-10]],p.wood,1.7);
-    line(c,[[-16,-1],[-11,-9]],p.wood,1.2);
+  polygon(c,[[-7,-6],[-5,-10],[-2,-10],[2,-9],[4,-9],[6,-13],[7,-15],[8,-13],[10,-14],[10,-12],[13,-10],[12,-9],[9,-9],[8,-7],[7,-4],[5,-3],[2,-5],[-3,-5],[-6,-3]],hide,edge,.72);
+  polygon(c,[[-6,-8],[-8,-6],[-9,-3],[-11,-3],[-10,-5],[-10,-7],[-7,-10]],'#564a39');
+  polygon(c,[[4,-9],[6,-14],[7,-15],[8,-12],[7,-11],[5,-7]],'#514a39');
+  polygon(c,[[-3,-10],[2,-10],[4,-8],[3,-6],[-2.5,-6]],rider?'#508182':'#a98355',edge,.55);
+  if(rider){
+    polygon(c,[[-2,-10],[-1.7,-15],[.1,-16],[2.5,-14],[3,-10],[1,-9],[-1,-9]],'#4f8182','#35575a',.68);
+    line(c,[[.3,-10],[-.5,-7.5],[1.5,-7.5]],'#3c5651',1.12);
+    ellipse(c,.5,-17,2.2,2.25,'#d9ad87',edge,.6);
+    polygon(c,[[-2,-17.7],[-1,-20],[1,-20.3],[2.6,-18.8],[3.2,-17.6]],age===4?'#ae6050':'#597b75','#3f5a55',.65);
+    line(c,[[3,-12],[6,-20]],'#786447',1.05);
+    polygon(c,[[6,-20],[7,-23],[7,-19.8]],'#d7d5b7');
   }
-  if(level>=3)flag(c,-14,-3,'#508787',.68);
+  c.restore();
 }
 
-function tower(c,t,age){
-  const p=palettes[age];
-  c.save();c.translate(t.x,t.y);c.scale(1.24,1.24);
-  if(t.type==='barracks')barracks(c,p,age,t.level);
-  else if(t.type==='artillery')artillery(c,p,age,t.level);
-  else archer(c,p,age,t.level);
+function stable(c,p,age,level) {
+  base(c,p,age,40);
+  // A long open-front shed and a horse in its paddock identify a mounted post.
+  block(c,-22,-1,25,13,5,age===5?p.wall:p.wood,p.side,p.top,ink);
+  polygon(c,[[-20,-2],[-20,-14],[-2,-14],[-2,-2]],'#625a46');
+  for(const x of [-20,-10,0])line(c,[[x,-2],[x,-15]],age===5?p.side:p.wood,1.6);
+  if(age<2)thatch(c,-9,-14,32,10);
+  else if(age<5)tiledRoof(c,-8,-14,34,age>=3?10:7,p,age>=3?3:1.3);
+  else block(c,-23,-14,28,3,7,p.roof,p.shade,p.top,ink);
+  if(age>=3&&age<5)line(c,[[-21,-12],[-4,-12]],p.trim,1.3);
+  horse(c,8,-.7,.80);
+  for(const x of [0,11,22]){line(c,[[x,3],[x,-3.0]],p.side,1.7);}
+  line(c,[[0,.1],[11,1.3],[22,-.5]],p.wall,1.3);
+  flag(c,-20,-9,'#a16b36',level>1?.97:.82);
+  if(level>=3)flag(c,19,-3,'#a16b36',.74);
+}
+
+function blaze(c,x,y,s,t=0){
+  c.save();c.translate(x,y);c.scale(s,s);
+  const tip=Math.sin(t*5.5)*1.25;
+  polygon(c,[[-5,0],[-6,-5],[-3.7,-3.8],[-4.6,-10.6],[-1,-7.8],[.7+tip,-15.2],[3,-10.2],[3,-7.3],[5.4,-10],[5.7,-4],[4,0],[0,2]],'#dc7949','#9c513b',.7);
+  polygon(c,[[-3,.2],[-3.4,-4],[-1.5,-3.4],[0,-9],[2,-5.1],[3.2,-6.6],[3,-1],[.5,1]],'#ffbf6c');
+  polygon(c,[[-1,0],[.2,-4.6],[1.5,-1.4],[1,0]],'#ffe4a2');
+  c.restore();
+}
+function fireTower(c,p,age,level,time){
+  base(c,p,age,29);
+  if(age<=1){
+    for(const x of [-7,7])line(c,[[x,0],[x*.72,-13]],p.wood,3.8);
+    line(c,[[-7,-2],[7,-10]],p.side,1.9);
+    block(c,-8,-9,16,5,3,p.wall,p.side,p.top,ink);
+  }else{
+    block(c,-9,0,17,13,4,p.wall,p.side,p.top,ink);
+    if(age===4)masonry(c,-9,0,17,13,p);
+    if(age===5){
+      line(c,[[-6,-4],[4,-4]],p.shade,1.4);line(c,[[-6,-7],[4,-7]],p.shade,1.4);
+    }else tiledRoof(c,0,-10,23,4,p,1.5);
+  }
+  polygon(c,[[-10,-16],[-6,-11],[4,-11],[10,-16],[7,-18],[-7,-18]],'#894f3e','#634438',1);
+  ellipse(c,0,-16.5,9.8,2.5,'#e6a067','#86513e',1);
+  blaze(c,0,-17,level>=3?1.15:.94,time);
+  if(level>=2){ellipse(c,-11,-3,3,2.2,'#aa6448',ink,.75);blaze(c,-11,-4,.4,time+1);}
+}
+
+function crystal(c,x,y,s,flip=1){
+  c.save();c.translate(x,y);c.scale(s*flip,s);
+  polygon(c,[[-3.5,-1],[-4,-9],[-.5,-15.5],[3,-10],[4,-2],[1,.8]],'#acddd5','#4c8585',.85);
+  polygon(c,[[-.5,-15.5],[.5,-7],[1,.8],[4,-2],[3,-10]],'#71b3b8');
+  line(c,[[-2.5,-8],[-1.2,-12]],'#e5f4d9',.9);c.restore();
+}
+function frostTower(c,p,age,level) {
+  base(c,p,age,29);
+  if(age<=1){
+    block(c,-8,0,15,9,4,p.wood,p.side,p.top,ink);
+    line(c,[[-6,-1],[4,-8]],p.wall,1.9);
+  }else if(age<5){
+    block(c,-9,0,17,10,4,p.wall,p.side,p.top,ink);
+    tiledRoof(c,0,-9,23,4,p,2);
+  }else{
+    block(c,-10,0,19,9,4,p.wall,p.side,p.top,ink);
+    for(const x of [-7,-2,3])line(c,[[x,-2],[x+2,-5]],'#75968d',1);
+  }
+  polygon(c,[[-8,-9],[-9,-13],[-5,-16],[5,-16],[9,-13],[7,-10],[0,-8]],'#abc6b6','#668f89',.85);
+  crystal(c,-5,-13,.67,-1);crystal(c,4,-13,.82);crystal(c,0,-14,level>=3?1.17:1);
+  if(level>=2)crystal(c,10,-2,.46);
+}
+
+function drumTower(c,p,age,level,time) {
+  base(c,p,age,30);
+  const col=age===5?p.side:p.wood;
+  block(c,-12,0,21,4,4,p.wall,p.side,p.top,ink);
+  for(const x of [-9,9]){line(c,[[x,-2],[x,-19]],col,2.3);line(c,[[x,-2],[x-Math.sign(x)*3,-8]],col,1.4);}
+  if(age===0)thatch(c,0,-20,27,7);
+  else if(age<5)tiledRoof(c,0,-20,28,age>2?8:5,p,age>2?2.6:1);
+  else block(c,-13,-19,24,3,4,p.roof,p.shade,p.top,ink);
+  ellipse(c,1.8,-11,7.8,7.6,'#ac6146','#754c3d',.9);
+  ellipse(c,-.1,-11.2,7.4,7.1,'#e8bc77','#805a41',1.1);
+  ellipse(c,-.1,-11.2,5.2,5.0,null,'#bd8056',.9);
+  ellipse(c,-.1,-11.2,1.7,1.7,'#c57b55');
+  const swing=Math.sin(time*4)*.7;
+  line(c,[[8,-3],[10+swing,-8]],p.wood,1.1);ellipse(c,10+swing,-8.2,1.3,1.2,'#ae6650');
+  if(level>=2)flag(c,-12,-6,'#b27849',.67);
+}
+
+function barracks(c,p,age,level) {
+  base(c,p,age,39);
+  if(age===0){
+    polygon(c,[[-17,0],[-15,-14],[-4,-21],[10,-17],[14,-2],[4,1]],p.wall,p.side,1);
+    thatch(c,-3,-13,34,13);
+    polygon(c,[[-9,.3],[-6,-11],[-1,-.1]],'#66533c',p.side,.8);
+  }else if(age===5){
+    block(c,-17,0,28,14,6,p.wall,p.side,p.top,ink);
+    block(c,-18,-14,31,3.4,6,p.roof,p.shade,p.top,ink);
+    c.fillStyle='#536a62';c.fillRect(-12,-9,6,9);c.fillRect(0,-10,8,3.5);
+  }else{
+    block(c,-16,0,29,14,5,p.wall,p.side,p.top,ink);
+    c.fillStyle='#645743';c.fillRect(-9,-10,7.5,10);
+    line(c,[[-5.5,-9],[-5.5,-.7]],p.trim,.9);
+    if(age===1)thatch(c,-2,-13,36,11); else tiledRoof(c,-1,-13,36,age>=3?11:8,p,age>=3?3:1);
+    if(age===4){ellipse(c,7,-9,1.8,2.6,'#b65d46');}
+  }
+  // A tall teal watch standard and the paired shields read as a troop building.
+  line(c,[[16,1],[16,-27]],p.wood,1.7);
+  polygon(c,[[16,-26],[25,-24.7],[24,-14],[20,-15.6],[16,-14]],'#478083','#335e60',.75);
+  line(c,[[18,-24],[23,-23.3]],'#e7c785',.85);
+  for(const x of [-15,-10]){
+    polygon(c,[[x-2,0],[x-2,-4],[x,-5],[x+2,-4],[x+2,0],[x,1.4]],'#6c9290','#405f59',.65);
+  }
+  if(level>=2)flag(c,-16,-7,'#508787',.7);
+  if(level>=3)ellipse(c,20,-21,1.5,1.4,'#ebcb82');
+}
+
+const painters={archer,artillery,barracks,stable,fire:fireTower,frost:frostTower,drum:drumTower};
+function tower(c,t,age,sizes,time){
+  const scale=buildingScale(t.type,sizes);
+  c.save();c.translate(t.x,t.y);c.scale(scale,scale);
+  painters[t.type](c,palettes[age],age,t.level,time);
+  if(t.boost>0){
+    for(const x of [-1.8,1.8])line(c,[[9+x,-2],[10.8+x,-4.2],[12.6+x,-2]],'#e8b65e',1);
+  }
   if(t.level>1){
     const n=Math.min(3,t.level);
     for(let i=0;i<n;i++)ellipse(c,(i-(n-1)*.5)*4,5.2,1.4,1.25,'#efc363','#7a704b',.6);
@@ -797,8 +926,9 @@ function tower(c,t,age){
   c.restore();
 }
 
-function unit(c,u,friendly,time,age,map) {
+function unit(c,u,friendly,time,age,map,magnify) {
   if(u.hp<=0)return;
+  const mounted=friendly&&u.kind==='mounted';
   const kind=friendly?'soldier':u.kind;
   const big=kind==='brute'||kind==='captain';
   const seed=typeof u.id==='number'?u.id:String(u.id).length;
@@ -806,72 +936,116 @@ function unit(c,u,friendly,time,age,map) {
   const moving=friendly?.45:1;
   const step=beat*moving;
   c.save();c.translate(u.x,u.y);
-  const size=kind==='captain'?1.62:kind==='brute'?1.42:kind==='runner'?1.04:1.18;
+  const size=(mounted?1.02:kind==='captain'?1.62:kind==='brute'?1.42:kind==='runner'?1.04:1.18)*magnify;
   c.scale(size,size);ellipse(c,1.2,1.5,4.8,1.65,'rgba(60,62,45,.28)');
   c.translate(0,-Math.abs(step)*.55);
   const road=map.positionAt(u.distance), ahead=map.positionAt(u.distance+3);
   const pose=(ahead.x<road.x?-1:1)*(friendly?-1:1);
   c.scale(pose,1);
-  const coat=friendly?'#4b8384':kind==='captain'?'#833f42':kind==='brute'?'#8d664f':kind==='runner'?'#af724c':'#aa5345';
-  const shade=friendly?'#355958':'#634b3e';
-  line(c,[[-1.7,-2],[-2.1-step*1.2,1]],shade,1.85);
-  line(c,[[1.2,-2],[1.2+step,1]],shade,1.85);
-  if(kind==='captain')polygon(c,[[-2,-7],[-4.5,-8],[-6,0],[-1,-1]],'#9e4940',shade,.65);
-  polygon(c,[[-2.7,-7],[-.5,-8],[2.3,-7],[3.2,-2.8],[-2.8,-2.1]],coat,shade,.7);
-  line(c,[[-2,-3.6],[2,-3.9]],big?'#dfba77':'#c29469',.85);
-  ellipse(c,.1,-9,2.6,2.8,'#d1a581',shade,.65);
-  if((friendly&&age>=1)||big||age===5){
-    polygon(c,[[-3.1,-9],[-2.4,-11.4],[.1,-12.3],[2.1,-11],[3.4,-9.9],[2.3,-9]],friendly?'#637c71':'#75665b',shade,.65);
-    if(kind==='captain'&&age<5)polygon(c,[[-1,-12],[0,-14.7],[3,-15.7],[2,-13]],'#c88e54');
-    if(friendly&&age===4)polygon(c,[[-3.1,-10],[-.4,-13.5],[2,-11.5],[3.5,-10.1]],'#a85d45',shade,.55);
-  } else {
-    polygon(c,[[-2.8,-9],[-2.1,-11.1],[-.4,-11.9],[2,-11],[2.6,-9.9],[1,-10],[-.6,-9.5]],'#655341');
-    if(kind==='runner')line(c,[[-2.2,-9.8],[-4.4,-9]],coat,1.05);
-  }
-  if(friendly){
-    line(c,[[2.6,-2.4],[5,-9.2]],'#7c6c4b',1.18);
-    polygon(c,[[4.5,-8.5],[5.6,-11.2],[5.8,-8.6]],'#c7c8ac');
-    ellipse(c,-2.2,-4.2,1.7,2.2,'#709499',shade,.6);
-  }else if(kind==='brute'){
-    line(c,[[2.5,-3.4],[5.1,-8.4]],'#766044',1.5);
-    ellipse(c,5.3,-8.8,1.8,2.2,'#82796b',shade,.5);
+  if(mounted){
+    horse(c,0,0,1,beat*.65,true,age);
   }else{
-    line(c,[[2.5,-4.1],[4.4,-7]],'#b7b8a0',1.2);
+    const coat=friendly?'#4b8384':kind==='captain'?'#833f42':kind==='brute'?'#8d664f':kind==='runner'?'#af724c':'#aa5345';
+    const shade=friendly?'#355958':'#634b3e';
+    line(c,[[-1.7,-2],[-2.1-step*1.2,1]],shade,1.85);
+    line(c,[[1.2,-2],[1.2+step,1]],shade,1.85);
+    if(kind==='captain')polygon(c,[[-2,-7],[-4.5,-8],[-6,0],[-1,-1]],'#9e4940',shade,.65);
+    polygon(c,[[-2.7,-7],[-.5,-8],[2.3,-7],[3.2,-2.8],[-2.8,-2.1]],coat,shade,.7);
+    line(c,[[-2,-3.6],[2,-3.9]],big?'#dfba77':'#c29469',.85);
+    ellipse(c,.1,-9,2.6,2.8,'#d1a581',shade,.65);
+    if((friendly&&age>=1)||big||age===5){
+      polygon(c,[[-3.1,-9],[-2.4,-11.4],[.1,-12.3],[2.1,-11],[3.4,-9.9],[2.3,-9]],friendly?'#637c71':'#75665b',shade,.65);
+      if(kind==='captain'&&age<5)polygon(c,[[-1,-12],[0,-14.7],[3,-15.7],[2,-13]],'#c88e54');
+      if(friendly&&age===4)polygon(c,[[-3.1,-10],[-.4,-13.5],[2,-11.5],[3.5,-10.1]],'#a85d45',shade,.55);
+    } else {
+      polygon(c,[[-2.8,-9],[-2.1,-11.1],[-.4,-11.9],[2,-11],[2.6,-9.9],[1,-10],[-.6,-9.5]],'#655341');
+      if(kind==='runner')line(c,[[-2.2,-9.8],[-4.4,-9]],coat,1.05);
+    }
+    if(friendly){
+      line(c,[[2.6,-2.4],[5,-9.2]],'#7c6c4b',1.18);
+      polygon(c,[[4.5,-8.5],[5.6,-11.2],[5.8,-8.6]],'#c7c8ac');
+      ellipse(c,-2.2,-4.2,1.7,2.2,'#709499',shade,.6);
+    }else if(kind==='brute'){
+      line(c,[[2.5,-3.4],[5.1,-8.4]],'#766044',1.5);
+      ellipse(c,5.3,-8.8,1.8,2.2,'#82796b',shade,.5);
+    }else{
+      line(c,[[2.5,-4.1],[4.4,-7]],'#b7b8a0',1.2);
+    }
+  }
+  if(!friendly&&u.burnTime>0)blaze(c,-4.5,-3,.46,time+seed);
+  if(!friendly&&u.slowTime>0){
+    ellipse(c,0,1,6.4,2,null,'#96d9d6',.85);
+    line(c,[[4.6,-2.2],[4.6,-6.6]],'#c4eee0',.82);
+    line(c,[[2.7,-5.5],[6.4,-3.3]],'#c4eee0',.82);
+    line(c,[[2.7,-3.3],[6.4,-5.5]],'#c4eee0',.82);
   }
   c.restore();
   if(u.hp<u.maxHp*.97||kind==='captain'){
-    const w=big?15:10, y=u.y-15*size;
+    const w=(big||mounted?15:10)*magnify, y=u.y-(mounted?25:15)*size;
     c.fillStyle='rgba(55,61,45,.75)';c.fillRect(u.x-w/2,y,w,2.4);
     c.fillStyle=friendly?'#94cba3':'#e2ab77';c.fillRect(u.x-w/2+.5,y+.4,(w-1)*Math.max(0,u.hp/u.maxHp),1.6);
   }
 }
 
-function projectile(c,s) {
+function projectile(c,s,origin,sizes) {
   const remaining=Math.max(0,Math.min(1,s.life/(s.maxLife||1))),t=1-remaining;
-  const dx=s.toX-s.fromX,dy=s.toY-s.fromY;
-  const start=s.type==='artillery'?11:21;
-  const arc=s.type==='artillery'?Math.sin(t*Math.PI)*14:Math.sin(t*Math.PI)*3;
-  const x=s.fromX+dx*t,y=s.fromY-start+(dy+start-5)*t-arc;
-  const len=Math.hypot(dx,dy)||1;
-  if(s.type==='artillery'){
-    ellipse(c,x-dx/len*3,y-dy/len*3,2.9,2.4,'rgba(211,171,111,.72)');
-    ellipse(c,x,y,2.1,2.1,'#706758','#534f45',.65);
-  }else if(s.type==='barracks'){
-    line(c,[[s.toX-2,s.toY-3],[s.toX+2,s.toY-8]],'rgba(248,216,147,.85)',1.4);
+  const type=s.type, start=origin?origin.y-buildingScale(type,sizes)*({artillery:14,archer:25,fire:20,frost:25}[type]||10):s.fromY;
+  const dx=s.toX-s.fromX,dy=s.toY-5-start;
+  const arc=Math.sin(t*Math.PI)*(type==='artillery'?17:type==='fire'?13:3);
+  const x=s.fromX+dx*t,y=start+dy*t-arc,len=Math.hypot(dx,dy)||1;
+  const a=dx/len,b=dy/len;
+  if(type==='fire'){
+    line(c,[[x-a*12,y-b*12],[x,y]],'rgba(238,147,75,.64)',4.3);
+    ellipse(c,x,y,3.6,3.6,'#f3ac68','#ad6544',.75);
+    ellipse(c,x+a*.8,y+b*.8,1.7,1.7,'#ffe8a0');
+  }else if(type==='frost'){
+    line(c,[[x-a*12,y-b*12],[x,y]],'rgba(98,170,179,.82)',2.4);
+    polygon(c,[[x+a*4,y+b*4],[x-b*2.3,y+a*2.3],[x-a*5,y-b*5],[x+b*2.3,y-a*2.3]],'#bde8e3','#669da0',.7);
+  }else if(type==='artillery'){
+    ellipse(c,x-a*3,y-b*3,3.2,2.5,'rgba(211,171,111,.72)');
+    ellipse(c,x,y,2.6,2.6,'#706758','#534f45',.75);
+  }else if(type==='barracks'||type==='stable'){
+    line(c,[[s.toX-3,s.toY-3],[s.toX+3,s.toY-10]],'rgba(248,216,147,.88)',2);
   }else{
-    line(c,[[x-dx/len*7,y-dy/len*7],[x,y]],'#745d47',1.35);
-    ellipse(c,x,y,1.3,1.15,'#e9d9ad');
+    line(c,[[x-a*9,y-b*9],[x,y]],'#745d47',1.65);
+    ellipse(c,x,y,1.5,1.2,'#e9d9ad');
   }
 }
 
-function rangeCircle(c,x,y,r) {
+function rangeCircle(c,x,y,r,support=false) {
   if(!Number.isFinite(r)||r<=0)return;
-  c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle='rgba(52,115,108,.11)';c.fill();
-  c.setLineDash([5,5]);c.strokeStyle='rgba(56,105,87,.70)';c.lineWidth=1.5;c.stroke();c.restore();
+  c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=support?'rgba(189,130,49,.12)':'rgba(52,115,108,.11)';c.fill();
+  c.setLineDash([5,5]);c.strokeStyle=support?'rgba(159,111,46,.86)':'rgba(56,105,87,.70)';c.lineWidth=1.5;c.stroke();c.restore();
 }
 
-function ring(c,x,y,selected) {
+function showRally(c,map,plot,positions,reach) {
+  if(!positions.length||!reach)return;
+  const rally=map.positionAt(plot.rallyDistance);
   c.save();
+  c.setLineDash([3,4]);line(c,[[plot.x,plot.y],[rally.x,rally.y]],'rgba(51,104,93,.68)',1.4);c.setLineDash([]);
+  // Ranges are measured along the road. Merging overlapping spans avoids
+  // drawing the shared part of two foot soldiers' interception area twice.
+  const spans=positions.map(d=>[Math.max(0,d-reach),Math.min(map.length,d+reach)]).sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  for(const interval of spans){
+    const last=merged.at(-1);
+    if(last&&interval[0]<=last[1])last[1]=Math.max(last[1],interval[1]);
+    else merged.push(interval);
+  }
+  for(const [a,b] of merged){
+    const steps=Math.max(2,Math.ceil((b-a)/4));
+    const path=Array.from({length:steps+1},(_,i)=>{const p=map.positionAt(a+(b-a)*i/steps);return [p.x,p.y];});
+    line(c,path,'rgba(57,121,107,.36)',16);
+    line(c,path,'rgba(229,235,188,.93)',2.2);
+    for(const end of [path[0],path.at(-1)]){
+      ellipse(c,end[0],end[1],2.8,2.8,'#e5dfab','#518173',1.0);
+    }
+  }
+  c.restore();
+}
+
+function ring(c,x,y,selected,scale) {
+  c.save();c.translate(x,y);c.scale(scale,scale);x=0;y=0;
   ellipse(c,x,y-1,22.6,12.5,null,selected?'rgba(105,87,47,.75)':'rgba(115,103,58,.45)',3.1);
   ellipse(c,x,y-1,22.6,12.5,null,selected?'#f4d885':'#e9d89f',1.7);
   c.restore();
@@ -889,9 +1063,11 @@ export function createRenderer(canvas) {
   let stopped=false;
   let currentMap=CITY_BY_ID.jinzhou;
   let paintedMap=null,paintedEra=-1;
+  let occupied=new Map(),sizes=battleSizes(W);
 
   function resize(map,age) {
     const rect=canvas.getBoundingClientRect();
+    sizes=battleSizes(rect.width||W,canvas.hasAttribute?.('data-preview')||canvas.classList?.contains('city-preview'));
     const density=Math.min(2,canvas.ownerDocument.defaultView?.devicePixelRatio||1);
     const next=Math.max(.55,Math.min(2.5,(rect.width||W)*density/W));
     if(Math.abs(next-scale)<.01&&paintedMap===map&&paintedEra===age)return;
@@ -914,12 +1090,22 @@ export function createRenderer(canvas) {
     c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     c.lineJoin='round';c.lineCap='round';
     const selected=resolveId(options.selectedSlot),hover=resolveId(options.hoverSlot);
-    const active=currentMap.slots.find(p=>p.id===selected);
-    const occupied=new Map(g.towers.map(t=>[t.slotId,t]));
-    if(active&&options.showRange!==false)rangeCircle(c,active.x,active.y,options.range??occupied.get(selected)?.range);
+    occupied=new Map(g.towers.map(t=>[t.slotId,t]));
+    const target=options.previewType&&hover!=null&&!occupied.has(hover)?hover:selected;
+    const active=currentMap.slots.find(p=>p.id===target);
+    if(active&&options.showRange!==false){
+      const built=occupied.get(target),type=built?.type??options.previewType;
+      if(type){
+        const stats=built?.stats??getStats(g,type,1,active.id);
+        if(stats.troops){
+          const distances=built?g.soldiers.filter(s=>s.slotId===active.id).map(s=>s.distance):guardDistances(active,type);
+          showRally(c,currentMap,active,distances,stats.intercept);
+        }else rangeCircle(c,active.x,active.y,stats.range,type==='drum');
+      }else if(options.range)rangeCircle(c,active.x,active.y,options.range);
+    }
     for(const p of currentMap.slots){
-      if(!occupied.has(p.id))pad(c,p,p.id===selected||p.id===hover);
-      if(p.id===selected||p.id===hover)ring(c,p.x,p.y,p.id===selected);
+      if(!occupied.has(p.id))pad(c,p,p.id===selected||p.id===hover,sizes.pad);
+      if(p.id===selected||p.id===hover)ring(c,p.x,p.y,p.id===selected,sizes.pad);
     }
     const layer=[
       {y:currentMap.gate.y,kind:'fort'},
@@ -930,22 +1116,42 @@ export function createRenderer(canvas) {
     layer.sort((a,b)=>a.y-b.y);
     for(const item of layer){
       if(item.kind==='fort')fort(c,age,currentMap.gate);
-      else if(item.kind==='tower')tower(c,item.data,age);
-      else unit(c,item.data,item.kind==='soldier',g.time||0,age,currentMap);
+      else if(item.kind==='tower')tower(c,item.data,age,sizes,g.time||0);
+      else unit(c,item.data,item.kind==='soldier',g.time||0,age,currentMap,sizes.unit);
     }
-    for(const shot of g.shots)projectile(c,shot);
+    for(const shot of g.shots){
+      const origin=g.towers.find(t=>t.x===shot.fromX&&t.y-10===shot.fromY);
+      projectile(c,shot,origin,sizes);
+    }
   }
 
   function slotAt(clientX,clientY) {
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return null;
-    const x=(clientX-rect.left)*W/rect.width,y=(clientY-rect.top)*H/rect.height;
-    let nearest=null,best=Infinity;
-    // Feet and roof share a target so a tap on a built tower selects its pad.
-    for(const p of currentMap.slots){
-      const dx=x-p.x,dy=y-p.y+5,d=dx*dx+dy*dy*.83;
-      const radius=Math.min(42,Math.max(27,19*W/rect.width));
-      if(d<=radius*radius&&d<best){nearest=p;best=d;}
+    // Score visible models first. When neighbouring 44 CSS-pixel targets overlap,
+    // the nearest footprint/roof wins; density never reduces the CSS target.
+    const sx=rect.width/W,sy=rect.height/H;
+    const px=clientX-rect.left,py=clientY-rect.top;
+    if(px<0||py<0||px>rect.width||py>rect.height)return null;
+    let nearest=null,best=Infinity,visiblyHit=false;
+    for(const slot of currentMap.slots){
+      const t=occupied.get(slot.id),shape=t&&silhouettes[t.type];
+      const size=t?buildingScale(t.type,sizes):sizes.pad;
+      const dx=px-slot.x*sx,dy=py-slot.y*sy;
+      const footW=(shape?.foot??21)*size*sx,footH=(t?5.7:12.6)*size*sy;
+      const footScore=(dx/footW)**2+((dy+(t?0:1.5)*size*sy)/footH)**2;
+      const roof=shape?shape.height*size*sy:0;
+      const bodyW=(shape?.half??0)*size*sx;
+      const bodyScore=t?(dx/(bodyW||1))**2+((dy+roof*.5)/(roof*.55||1))**2:Infinity;
+      const visible=footScore<=1||bodyScore<=1;
+      const centerDy=dy+(t?roof*.42:0);
+      const hitW=Math.max(22,footW,bodyW),hitH=Math.max(22,footH,.60*roof);
+      if(!visible&&(Math.abs(dx)>hitW||Math.abs(centerDy)>hitH))continue;
+      if(visiblyHit&&!visible)continue;
+      const distance=visible?Math.min(footScore,bodyScore):Math.hypot(dx,centerDy);
+      if(visible&&!visiblyHit||distance<best){
+        nearest=slot;best=distance;visiblyHit=visible;
+      }
     }
     return nearest;
   }
