@@ -767,7 +767,10 @@ const silhouettes = {
   stable: { half:25, height:29, foot:25, production:true },
   fire: { half:15, height:33, foot:18 },
   frost: { half:15, height:33, foot:18 },
-  drum: { half:18, height:30, foot:20 }
+  drum: { half:18, height:30, foot:20 },
+  ballista: { half:17, height:28, foot:21 }, volley: { half:17, height:35, foot:20 },
+  mint: { half:18, height:23, foot:22 }, infirmary: { half:21, height:24, foot:22 },
+  beacon: { half:13, height:34, foot:19 }
 };
 function battleSizes(width,thumbnail=false) {
   if(thumbnail)return {pad:1,tower:1.24,production:1.24,unit:1};
@@ -911,7 +914,143 @@ function barracks(c,p,age,level) {
   if(level>=3)ellipse(c,20,-21,1.5,1.4,'#ebcb82');
 }
 
-const painters={archer,artillery,barracks,stable,fire:fireTower,frost:frostTower,drum:drumTower};
+function ballistaTower(c,p,age,level) {
+  base(c,p,age,35);
+  if(age<2){
+    for(const x of [-9,8]){
+      line(c,[[x,0],[x*.6,-9]],p.wood,3.5);
+      ellipse(c,x,0,3.5,3.2,p.side,ink,.8);
+    }
+  }else{
+    block(c,-12,0,22,age===5?8:5,4,p.wall,p.side,p.top,ink);
+    if(age===4)masonry(c,-11,0,19,5,p);
+    if(age===5)line(c,[[-7,-3],[0,-3]],p.shade,1.2);
+  }
+  polygon(c,[[-7,-5],[-3,-13],[2,-15],[6,-12],[7,-6],[2,-3]],p.wood,p.side,.9);
+  // The long cross-arm and single bright bolt distinguish the piercing post.
+  const bow=age===0?[[-14,-9],[-11,-16],[-4,-19],[1,-16],[8,-19],[13,-20]]:[[-16,-9],[-13,-15],[-4,-20],[1,-20],[7,-16],[16,-16]];
+  line(c,bow,ink,3.8);line(c,bow,age===5?'#92a69a':'#b39765',2.3);
+  if(age>0)line(c,[[-16,-9],[-5,-8],[16,-16]],'#d5bf8c',.95);
+  line(c,[[-7,-5],[11,-23]],'#72573e',3.3);
+  line(c,[[-5,-7],[10,-21]],'#acc8ba',1.5);
+  polygon(c,[[8,-22],[15,-26],[12,-19],[11,-22]],'#a0bbad','#547971',.7);
+  if(level>=2)flag(c,-12,-3,'#64877f',.63);
+}
+
+function volleyTower(c,p,age,level) {
+  base(c,p,age,32);
+  if(age<2){
+    block(c,-10,0,19,8,4,p.wood,p.side,p.top,ink);
+    line(c,[[-8,-2],[7,-7]],p.top,1.6);
+  }else{
+    block(c,-11,0,21,9,4,p.wall,p.side,p.top,ink);
+    if(age===5)block(c,-12,-8,23,2.6,4,p.roof,p.side,p.top,ink);
+    else tiledRoof(c,0,-8,26,3.5,p,age>=3?2.4:1);
+  }
+  polygon(c,[[-10,-10],[-12,-19],[-6,-21],[.3,-19],[6,-22],[10,-18],[8,-9],[0,-7]],'#93614d','#6c4b3e',1);
+  const tips=[[-15,-29],[-6,-32],[6,-34],[16,-28]];
+  for(const [i,tip] of tips.entries()){
+    const x=-7+i*4.5,dx=tip[0]-x,dy=tip[1]+14,len=Math.hypot(dx,dy),ax=dx/len,ay=dy/len;
+    line(c,[[x,-14],[tip[0],tip[1]]],age===5?'#6f8178':'#795440',1.75);
+    if(age===0){
+      line(c,[[tip[0]-2.6,tip[1]-1.7],[tip[0]-1.2,tip[1]+1.6],[tip[0]+1.8,tip[1]+1.8],[tip[0]+3,tip[1]-1.5]],'#8d7453',1.3);
+      ellipse(c,tip[0],tip[1]-.7,2.2,2,'#a5ab94','#6d7869',.65);
+      continue;
+    }
+    polygon(c,[[tip[0]+ax*1.7,tip[1]+ay*1.7],[tip[0]-ax*3.8-ay*1.7,tip[1]-ay*3.8+ax*1.7],[tip[0]-ax*3,tip[1]-ay*3],[tip[0]-ax*3.8+ay*1.7,tip[1]-ay*3.8-ax*1.7]],'#bfd0c0','#667c72',.55);
+  }
+  line(c,[[-9,-12],[0,-10],[8,-13]],'#d3a273',1.4);
+  if(level>=2)flag(c,-11,-3,'#a66e52',.65);
+}
+
+function cashCoin(c,x,y,r){
+  ellipse(c,x+.5,y+.6,r,r,'#b38b4f','#796442',.85);
+  ellipse(c,x,y,r-.4,r-.4,'#dfb76e','#a28249',.65);
+  ellipse(c,x,y,r*.74,r*.74,null,'#eccd87',.8);
+  c.fillStyle='#8b7045';c.fillRect(x-r*.26,y-r*.26,r*.52,r*.52);
+}
+function mintTower(c,p,age,level) {
+  base(c,p,age,34);
+  block(c,-14,0,25,13,5,age<2?p.wood:p.wall,p.side,p.top,ink);
+  if(age<2)thatch(c,-1,-12,30,9);
+  else if(age<5)tiledRoof(c,-1,-13,32,age>=3?9:6,p,age>=3?3:1);
+  else{
+    block(c,-14,-12,26,4,6,p.roof,p.side,p.top,ink);
+    line(c,[[-11,-7],[-5,-7]],'#84968a',1.7);
+  }
+  c.fillStyle=p.side;c.fillRect(-9,-7,5,7);
+  if(age<=1){
+    for(const [x,y,v] of [[3,-5,1],[9,-8,1.3],[14,-4,.85]]){
+      ellipse(c,x,y,2.5*v,4.3*v,'#e1c89c','#947c56',.8);
+      line(c,[[x+.8,y-2.5*v],[x-.5,y],[x+.2,y+2.9*v]],'#9d885f',.7);
+    }
+  }else if(age===5){
+    block(c,1,0,13,10,4,'#bc9c67','#977a56','#d5bc88',ink);
+    line(c,[[5,-8],[10,-3]],'#daca97',1.6);
+  }else cashCoin(c,8,-7,7.7);
+  for(const x of [-10,-5]){ellipse(c,x,.7,3.2,1.35,'#c29b59','#8c724b',.55);ellipse(c,x,-.4,3.2,1.35,'#dfbb76','#a98549',.5);}
+  if(level>=2)cashCoin(c,0,-1.8,3.4);
+}
+function infirmaryTower(c,p,age,level) {
+  base(c,p,age,34);
+  block(c,-15,0,25,13,5,age<2?'#beab78':p.wall,p.side,p.top,ink);
+  c.fillStyle='#6d7f68';c.fillRect(-9,-8,5.4,8);
+  const shade={...p,roof:'#779c85',shade:'#56796d',trim:'#bfd2a6'};
+  if(age===0)thatch(c,-1,-12,34,10);
+  else if(age<5)tiledRoof(c,-1,-13,34,age<3?6.5:10,shade,age>=3?2.8:1.4);
+  else{block(c,-16,-13,29,3.3,5,shade.roof,shade.shade,shade.trim,ink);line(c,[[-.6,-7],[4,-7]],'#759489',1.7);}
+  polygon(c,[[-15,-12],[-3,-12],[-1,-8],[-13,-8]],'#80a695','#547c70',.7);
+  for(const x of [-12,-7])line(c,[[x,-11.5],[x+1.6,-8.6]],'#d9dec1',1.4);
+  // A hanging double gourd and a new leaf are the infirmary's sign.
+  line(c,[[11,-18],[17,-18],[17,-12]],p.wood,1.6);
+  ellipse(c,17,-10,2.25,2.4,'#c2aa66','#7b8057',.65);
+  ellipse(c,17,-5.9,3.7,3.55,'#d0b777','#7b8057',.7);
+  polygon(c,[[17,-12],[18,-17],[22,-17.8],[21,-14.2]],'#79a270','#5b845e',.55);
+  if(level>=2){block(c,-15,-.1,4,2.1,2,'#91ab80','#668563','#b5c99a');}
+}
+
+function beaconTower(c,p,age,level,time) {
+  base(c,p,age,28);
+  if(age<=1){
+    for(const x of [-6,6])line(c,[[x,0],[x*.74,-17]],p.wood,2.8);
+    line(c,[[-5,-3],[5,-14]],p.side,1.5);
+  }else{
+    polygon(c,[[-8,0],[-5,-18],[4,-20],[8,-1],[2,1]],p.wall,p.side,.9);
+    if(age===5)line(c,[[-4,-4],[-2,-15]],p.shade,1.3);
+    if(age===4)masonry(c,-4,-4,7,9,p);
+  }
+  const purple={...p,roof:'#8a7b91',shade:'#655e75',trim:'#caac88'};
+  block(c,-9,-15,16,3,4,purple.shade,p.side,purple.roof,ink);
+  if(age===0){
+    for(const x of [-6,6])line(c,[[x,-17],[x,-26]],p.wood,1.6);
+    line(c,[[-8,-26],[8,-26]],p.wood,2);
+    line(c,[[0,-26],[0,-23]],p.trim,1.1);
+    polygon(c,[[-3,-23],[3,-24],[5,-21],[2,-18],[-4,-20]],'#aaa58c','#716f61',.8);
+  }else if(age===1||age===4){
+    line(c,[[-2,-18],[-2,-34]],p.wood,1.7);
+    polygon(c,[[-1,-33],[11,-30],[7,-27],[9,-24],[-1,-26]],purple.roof,purple.shade,.85);
+    line(c,[[0,-31.5],[7,-30]],purple.trim,.95);
+  }else if(age===5){
+    line(c,[[0,-18],[0,-28]],p.shade,2);
+    polygon(c,[[-7,-26],[-6,-30],[4,-28],[8,-23],[4,-21],[-2,-21]],'#99849c','#6c647a',1);
+    ellipse(c,-3,-27,3,2,'#dfba79');
+  }else{
+    block(c,-5,-18,9,8,3,'#d9a25f','#af805a','#ebc485',ink);
+    for(const x of [-4.8,4])line(c,[[x,-18],[x,-25]],purple.shade,1.3);
+    tiledRoof(c,0,-26,18,age>=3?7:4.5,purple,2);
+    ellipse(c,0,-22,1.8,2.6,'#f6d799');
+  }
+  const pulse=(1+Math.sin(time*3))*.5;
+  c.save();c.globalAlpha=.4+.28*pulse;
+  for(const side of [-1,1])line(c,[[side*9,-25],[side*(11+pulse),-23],[side*(12+pulse),-20]],'#c28d59',1.1);
+  c.restore();
+  if(level>=2)flag(c,-8,-7,'#897485',.7);
+}
+
+const painters={
+  archer,artillery,barracks,stable,fire:fireTower,frost:frostTower,drum:drumTower,
+  ballista:ballistaTower,volley:volleyTower,mint:mintTower,infirmary:infirmaryTower,beacon:beaconTower
+};
 function tower(c,t,age,sizes,time){
   const scale=buildingScale(t.type,sizes);
   c.save();c.translate(t.x,t.y);c.scale(scale,scale);
@@ -972,6 +1111,12 @@ function unit(c,u,friendly,time,age,map,magnify) {
       line(c,[[2.5,-4.1],[4.4,-7]],'#b7b8a0',1.2);
     }
   }
+  if(!friendly&&u.markTime>0){
+    const yy=big?-17.5:-14;
+    polygon(c,[[-2.35,yy-2.1],[0,yy-4.8],[2.35,yy-2.1],[0,yy+.4]],'#e9c394','#80647e',.85);
+    line(c,[[-3.6,yy-3.6],[-4.8,yy-2],[-3.6,yy-.5]],'#9a799a',.7);
+    line(c,[[3.6,yy-3.6],[4.8,yy-2],[3.6,yy-.5]],'#9a799a',.7);
+  }
   if(!friendly&&u.burnTime>0)blaze(c,-4.5,-3,.46,time+seed);
   if(!friendly&&u.slowTime>0){
     ellipse(c,0,1,6.4,2,null,'#96d9d6',.85);
@@ -987,14 +1132,35 @@ function unit(c,u,friendly,time,age,map,magnify) {
   }
 }
 
-function projectile(c,s,origin,sizes) {
+function projectile(c,s,origin,sizes,age) {
   const remaining=Math.max(0,Math.min(1,s.life/(s.maxLife||1))),t=1-remaining;
-  const type=s.type, start=origin?origin.y-buildingScale(type,sizes)*({artillery:14,archer:25,fire:20,frost:25}[type]||10):s.fromY;
+  const type=s.type, start=origin?origin.y-buildingScale(type,sizes)*({artillery:14,archer:25,fire:20,frost:25,ballista:16,volley:23,beacon:23,infirmary:12}[type]||10):s.fromY;
   const dx=s.toX-s.fromX,dy=s.toY-5-start;
-  const arc=Math.sin(t*Math.PI)*(type==='artillery'?17:type==='fire'?13:3);
+  const arc=Math.sin(t*Math.PI)*({artillery:17,fire:13,volley:19,infirmary:11,ballista:0,beacon:0}[type]??3);
   const x=s.fromX+dx*t,y=start+dy*t-arc,len=Math.hypot(dx,dy)||1;
   const a=dx/len,b=dy/len;
-  if(type==='fire'){
+  if(type==='ballista'){
+    line(c,[[x-a*20,y-b*20],[x+a*2,y+b*2]],'#746c51',2.9);
+    line(c,[[x-a*12,y-b*12],[x,y]],'#cfcea1',1.2);
+    polygon(c,[[x+a*5,y+b*5],[x-b*3.1,y+a*3.1],[x-a*2,y-b*2],[x+b*3.1,y-a*3.1]],'#aecbb6','#597c72',.8);
+  }else if(type==='volley'&&age===0){
+    ellipse(c,x-a*2,y-b*2,2.9,2.3,'rgba(158,143,99,.40)');
+    ellipse(c,x,y,2.2,2,'#aab49a','#6b7c6d',.65);
+  }else if(type==='volley'){
+    line(c,[[x-a*9,y-b*9],[x,y]],'#8f614c',1.85);
+    polygon(c,[[x+a*3,y+b*3],[x-b*1.8,y+a*1.8],[x-a*2,y-b*2],[x+b*1.8,y-a*1.8]],'#c5d0b3','#6b7c6d',.58);
+  }else if(type==='infirmary'){
+    line(c,[[x-a*8,y-b*8],[x,y]],'rgba(128,180,127,.70)',2.8);
+    polygon(c,[[x-3.8,y+1],[x-1.5,y-2.2],[x+3.9,y-2.4],[x+1.2,y+.9]],'#a5c986','#628966',.6);
+    if(t>.66){
+      line(c,[[s.toX-3,s.toY-9],[s.toX+3,s.toY-9]],'#b7db9c',1.7);
+      line(c,[[s.toX,s.toY-12],[s.toX,s.toY-6]],'#b7db9c',1.7);
+    }
+  }else if(type==='beacon'){
+    c.save();c.globalAlpha=.65*remaining;
+    line(c,[[s.fromX,start],[s.toX,s.toY-5]],'#ac8baf',1.5);c.restore();
+    polygon(c,[[x-2.8,y],[x,y-3.5],[x+2.8,y],[x,y+3.5]],'#e3c69e','#9b7b9f',.75);
+  }else if(type==='fire'){
     line(c,[[x-a*12,y-b*12],[x,y]],'rgba(238,147,75,.64)',4.3);
     ellipse(c,x,y,3.6,3.6,'#f3ac68','#ad6544',.75);
     ellipse(c,x+a*.8,y+b*.8,1.7,1.7,'#ffe8a0');
@@ -1012,10 +1178,17 @@ function projectile(c,s,origin,sizes) {
   }
 }
 
-function rangeCircle(c,x,y,r,support=false) {
+const rangeTints={
+  drum:['rgba(189,130,49,.12)','rgba(159,111,46,.86)'],
+  mint:['rgba(197,147,66,.13)','rgba(157,119,55,.86)'],
+  infirmary:['rgba(108,166,114,.13)','rgba(76,131,92,.84)'],
+  beacon:['rgba(150,118,161,.14)','rgba(128,95,139,.83)'],
+};
+function rangeCircle(c,x,y,r,type) {
   if(!Number.isFinite(r)||r<=0)return;
-  c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=support?'rgba(189,130,49,.12)':'rgba(52,115,108,.11)';c.fill();
-  c.setLineDash([5,5]);c.strokeStyle=support?'rgba(159,111,46,.86)':'rgba(56,105,87,.70)';c.lineWidth=1.5;c.stroke();c.restore();
+  const tint=rangeTints[type];
+  c.save();c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=tint?.[0]??'rgba(52,115,108,.11)';c.fill();
+  c.setLineDash([5,5]);c.strokeStyle=tint?.[1]??'rgba(56,105,87,.70)';c.lineWidth=1.5;c.stroke();c.restore();
 }
 
 function showRally(c,map,plot,positions,reach) {
@@ -1063,6 +1236,13 @@ function drawRewards(c, rewards, scale) {
     const remaining = Math.max(0, Math.min(1, reward.life / reward.maxLife));
     if (!remaining) continue;
     const progress = 1 - remaining;
+    if(reward.bonus>0&&Number.isFinite(reward.mintX)&&Number.isFinite(reward.mintY)&&progress<.5){
+      c.save();c.globalAlpha=.8-1.5*progress;
+      const sparkX=reward.mintX+12, sparkY=reward.mintY-15-progress*15;
+      const radius=(2.3+progress*2)*scale;
+      polygon(c,[[sparkX,sparkY-radius],[sparkX+radius,sparkY],[sparkX,sparkY+radius],[sparkX-radius,sparkY]],'#f1d898','#9a7949',.55*scale);
+      c.restore();
+    }
     const lateral = ((reward.id % 3) - 1) * 3 * scale;
     const x = Math.max(11 * scale, Math.min(W - 23 * scale, reward.x + lateral));
     const y = Math.max(10 * scale, reward.y - (12 + 13 * progress) * scale);
@@ -1135,7 +1315,7 @@ export function createRenderer(canvas) {
         if(stats.troops){
           const distances=built?g.soldiers.filter(s=>s.slotId===active.id).map(s=>s.distance):guardDistances(active,type);
           showRally(c,currentMap,active,distances,stats.intercept);
-        }else rangeCircle(c,active.x,active.y,stats.range,type==='drum');
+        }else rangeCircle(c,active.x,active.y,stats.range,type);
       }else if(options.range)rangeCircle(c,active.x,active.y,options.range);
     }
     for(const p of currentMap.slots){
@@ -1156,7 +1336,7 @@ export function createRenderer(canvas) {
     }
     for(const shot of g.shots){
       const origin=g.towers.find(t=>t.x===shot.fromX&&t.y-10===shot.fromY);
-      projectile(c,shot,origin,sizes);
+      projectile(c,shot,origin,sizes,age);
     }
     drawRewards(c,g.rewards,rewardScale);
   }

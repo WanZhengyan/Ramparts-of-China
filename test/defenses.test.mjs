@@ -5,7 +5,10 @@ import {
   startCampaign, statRows, tick, typeText, upgrade,
 } from '../engine.mjs';
 
-const types = ['archer','artillery','barracks','fire','frost','drum','stable'];
+const types = ['archer','artillery','barracks','fire','frost','drum','stable','ballista','volley','mint','infirmary','beacon'];
+function sandbox() {
+  return createGame('jinzhou',2,{allowedTypes:types,startingGold:120,healthScale:1,damageScale:1,speedScale:1,spacingScale:1,rewardScale:1});
+}
 
 function near(actual, expected) {
   assert.ok(Math.abs(actual-expected) < 0.0001, `expected ${actual} to be close to ${expected}`);
@@ -24,10 +27,10 @@ function isolatedTarget(game, distance) {
   return enemy;
 }
 
-test('all seven buildings are purchasable from the first era and have localized attributes', () => {
+test('all twelve earned buildings expose bilingual names, costs and upgrade effects', () => {
   assert.deepEqual(Object.keys(TYPES),types);
   for (const type of types) {
-    const game = createGame();
+    const game = sandbox();
     assert.equal(getOptions(game,1).build[type],typeText(type,'en').cost);
     assert.ok(build(game,1,type));
     for (let era=0; era<6; era++) {
@@ -53,7 +56,7 @@ test('all seven buildings are purchasable from the first era and have localized 
 });
 
 test('overlapping fire preserves the stronger burn after selling its source', () => {
-  const game = createGame();
+  const game = sandbox();
   game.gold = 500;
   assert.ok(build(game,4,'fire'));
   assert.ok(upgrade(game,4));
@@ -84,7 +87,7 @@ test('overlapping fire preserves the stronger burn after selling its source', ()
 });
 
 test('frost changes the actual distance traveled for the displayed slow duration', () => {
-  const game = createGame();
+  const game = sandbox();
   assert.ok(build(game,4,'frost'));
   const stats = getStats(game,'frost',1,4);
   const enemy = isolatedTarget(game,game.map.slots[4].rallyDistance);
@@ -102,7 +105,7 @@ test('frost changes the actual distance traveled for the displayed slow duration
 });
 
 test('drum coverage uses the strongest bonus, updates on sale, and improves firing cadence', () => {
-  const game = createGame();
+  const game = sandbox();
   game.gold = 500;
   assert.ok(build(game,5,'archer'));
   const archer = game.towers[0], base = getStats(game,'archer',1,5).interval;
@@ -123,7 +126,7 @@ test('drum coverage uses the strongest bonus, updates on sale, and improves firi
   near(getStats(game,'archer',1,5).interval,base);
 
   function damageOverTenSeconds(withDrum) {
-    const sample = createGame();
+    const sample = sandbox();
     assert.ok(build(sample,5,'archer'));
     if(withDrum) assert.ok(build(sample,4,'drum'));
     const enemy = isolatedTarget(sample,sample.map.slots[5].rallyDistance);
@@ -135,7 +138,7 @@ test('drum coverage uses the strongest bonus, updates on sale, and improves firi
 });
 
 test('cavalry intercepts at a longer distance, can fall and return, and disbands on sale', () => {
-  const game = createGame();
+  const game = sandbox();
   const foot = getStats(game,'barracks',1), horse = getStats(game,'stable',1);
   assert.equal(foot.troops,2);
   assert.equal(horse.troops,1);
@@ -166,30 +169,72 @@ test('cavalry intercepts at a longer distance, can fall and return, and disbands
   assert.ok(sell(game,5));
   assert.equal(game.soldiers.length,0);
 
-  const other = createGame();
+  const other = sandbox();
   assert.ok(build(other,5,'barracks'));
   assert.deepEqual(other.soldiers.map(s=>s.kind),['foot','foot']);
   assert.ok(other.soldiers.every(s=>s.hp===foot.troopHp));
 });
 
-test('a seven-building roster can hold Jinzhou throughout one uninterrupted campaign', () => {
-  const game = createGame();
-  const order = [
-    [1,'archer'],[3,'artillery'],[4,'fire'],[5,'drum'],
-    [7,'frost'],[8,'stable'],[6,'barracks'],
-  ];
-  let next = 0;
-  assert.ok(startCampaign(game));
-  for (let i=0; i<3000 && game.phase==='wave'; i++) {
-    while(next<order.length && build(game,...order[next])) next++;
-    if(next===order.length) {
-      for(const level of [1,2]) {
-        for(const tower of game.towers) if(tower.level===level) upgrade(game,tower.slotId);
-      }
-    }
-    tick(game,.25);
-  }
-  assert.equal(Object.keys(TYPES).length,game.towers.length);
-  assert.equal(game.era,5);
-  assert.equal(game.phase,'won');
+test('ballista pierces the nearest collinear enemies and respects its limit', () => {
+  const g=sandbox();build(g,4,'ballista');
+  const t=g.towers[0], e=isolatedTarget(g,0);
+  // Hold positions for the firing frame to measure a single bolt.
+  g.enemies=Array.from({length:5},(_,i)=>({...e,id:100+i,x:t.x+35+i*15,y:t.y+(i===4 ? 35 : 0),distance:100-i,hp:1000,speed:0}));
+  tick(g,.001);
+  assert.deepEqual(g.enemies.map(e=>e.hp<1000),[true,true,true,false,false]);
+});
+
+test('volley attacks different targets only once per attack', () => {
+  const g=sandbox();build(g,4,'volley');
+  const t=g.towers[0], e=isolatedTarget(g,0);
+  g.enemies=Array.from({length:4},(_,i)=>({...e,id:100+i,x:t.x+30,y:t.y+i*8,distance:100-i,hp:1000,speed:0}));
+  tick(g,.001);
+  assert.equal(g.shots.filter(s=>s.type==='volley').length,2);
+  assert.deepEqual(g.enemies.map(e=>e.hp<1000),[true,true,false,false]);
+  near(1000-g.enemies[0].hp,t.stats.damage);
+});
+
+test('mints pay one local bonus, including on the final enemy', () => {
+  const g=sandbox();g.gold=500;
+  build(g,4,'mint');build(g,5,'mint');upgrade(g,5);
+  const e=isolatedTarget(g,0);
+  Object.assign(e,{x:485,y:322,hp:0});
+  const before=g.gold;g.spawned=g.totalEnemies;
+  tick(g,.01);
+  assert.equal(g.phase,'won');
+  const reward=g.rewards.at(-1);
+  assert.equal(reward.bonus,g.towers[1].stats.bonusGold);
+  assert.equal(g.gold-before,reward.amount);
+  assert.equal(reward.amount,6+reward.bonus);
+  assert.equal(reward.mintX,g.towers[1].x);
+});
+
+test('infirmary treats living wounded defenders and never revives a fallen unit', () => {
+  const g=sandbox();g.gold=500;
+  build(g,4,'infirmary');build(g,5,'barracks');
+  isolatedTarget(g,0);
+  const [dead,injured]=g.soldiers;
+  Object.assign(dead,{hp:0,respawn:5,x:481,y:280});
+  Object.assign(injured,{hp:1,x:486,y:281});
+  tick(g,.001);
+  near(injured.hp,1+g.towers[0].stats.heal);
+  assert.equal(dead.hp,0);
+  assert.equal(g.shots.at(-1).type,'infirmary');
+});
+
+test('beacons increase damage to marked targets, including damage over time', () => {
+  const g=sandbox();g.gold=500;
+  build(g,4,'beacon');build(g,5,'fire');
+  const e=isolatedTarget(g,0);
+  Object.assign(e,{x:484,y:335,hp:1000,speed:0});
+  const [beacon,fire]=g.towers;
+  tick(g,.01);
+  const multiplier=1+beacon.stats.markPercent/100;
+  near(1000-e.hp,(fire.stats.damage+.01*fire.stats.burnDps)*multiplier);
+  assert.ok(e.markTime>0);
+  assert.equal(e.markFraction,beacon.stats.markPercent/100);
+  sell(g,4);sell(g,5);
+  const before=e.hp;
+  tick(g,.2);
+  near(before-e.hp,.2*fire.stats.burnDps*multiplier);
 });

@@ -5,7 +5,8 @@
  */
 const definitions = [
   {
-    id: 'jinzhou', name: { en: 'Jinzhou', zh: '锦州' },
+    id: 'jinzhou', reinforcements: ['aaaraaraa', 'rrabarraa', 'abarrbaarc', 'rbabarrbaac', 'rrbrrabbarc', 'abrbacrrbarc'],
+    name: { en: 'Jinzhou', zh: '锦州' },
     tagline: { en: 'Liaoxi Pass', zh: '辽西关道' },
     tactic: { en: 'Cover both bends with watchtowers. Keep a garrison near the second bend for the final captains.', zh: '哨塔卡住两处弯道，在后段留一座兵营拦截领队。' },
     controls: [[0,345],[120,345],[207,298],[222,190],[287,156],[385,166],[421,231],[404,349],[430,411],[520,445],[632,428],[674,374],[655,269],[685,195],[774,174],[825,211],[842,272],[897,285],[935,285]],
@@ -17,7 +18,8 @@ const definitions = [
     ],
   },
   {
-    id: 'xian', name: { en: 'Xi’an', zh: '西安' },
+    id: 'xian', reinforcements: ['aaabaaab', 'abaabraaab', 'babaarbabc', 'abaabbraabc', 'bbarrbabbac', 'babrcbabrbc'],
+    name: { en: 'Xi’an', zh: '西安' },
     tagline: { en: 'Loess Terraces', zh: '关中塬道' },
     tactic: { en: 'Heavy columns circle the terraces. Meet them inside the bends, where one tower can cover two stretches of road.', zh: '重兵沿塬道迂回前进。将火力建在弯道内侧，一座塔就能照应两段道路。' },
     controls: [[0,205],[104,208],[155,241],[158,376],[208,426],[330,422],[385,382],[387,214],[426,165],[551,158],[597,204],[594,343],[635,383],[729,377],[772,343],[786,256],[835,244],[871,272],[889,324],[935,335]],
@@ -29,7 +31,8 @@ const definitions = [
     ],
   },
   {
-    id: 'chengdu', name: { en: 'Chengdu', zh: '成都' },
+    id: 'chengdu', reinforcements: ['rararrarra', 'rrarrrbarra', 'rrrbrrarbrr', 'rbrrrabrarrc', 'rrbrrarrbrrrc', 'rrrcarrrbrrrac'],
+    name: { en: 'Chengdu', zh: '成都' },
     tagline: { en: 'Bamboo Switchbacks', zh: '蜀地竹径' },
     tactic: { en: 'Runners thread the bamboo turns. Slow the front of the column with frost while guards hold the next bend.', zh: '快兵穿行竹林窄弯。先用寒雾拖慢前队，再让守军拦住下一个弯口。' },
     controls: [[0,398],[78,398],[143,357],[180,265],[255,257],[302,299],[306,385],[355,447],[440,437],[468,376],[451,302],[433,221],[461,151],[541,137],[603,171],[614,242],[605,306],[650,353],[727,338],[765,266],[821,209],[874,199],[935,205]],
@@ -41,7 +44,8 @@ const definitions = [
     ],
   },
   {
-    id: 'hangzhou', name: { en: 'Hangzhou', zh: '杭州' },
+    id: 'hangzhou', reinforcements: ['aaarrraaa', 'aarraabbaa', 'aaabbrrraac', 'rrraaabbrrrac', 'rrrbbbrrraaac', 'rrrbaarrrbbbac'],
+    name: { en: 'Hangzhou', zh: '杭州' },
     tagline: { en: 'Lake Causeway', zh: '湖畔长堤' },
     tactic: { en: 'Groups arrive in short bursts on the causeway. Catch a cluster with artillery before the next group arrives.', zh: '敌军分批涌上长堤，在弯道用重塔打散密集的队列。' },
     controls: [[0,239],[113,239],[209,222],[294,164],[383,149],[458,191],[463,263],[419,318],[343,353],[315,406],[348,456],[451,475],[561,456],[643,396],[688,319],[718,242],[782,219],[831,244],[850,311],[889,348],[935,354]],
@@ -54,7 +58,8 @@ const definitions = [
     groupSize: 4, groupRest: 1.8,
   },
   {
-    id: 'nanjing', name: { en: 'Nanjing', zh: '南京' },
+    id: 'nanjing', reinforcements: ['aarbaarac', 'aabarraabc', 'rraacbaarac', 'abrarbcaarac', 'brraacbarabc', 'abrcbarbcrrac'],
+    name: { en: 'Nanjing', zh: '南京' },
     tagline: { en: 'Riverbank Ramparts', zh: '江岸山城' },
     tactic: { en: 'The road doubles back above the river. Save overlapping fire for the captains and their escorts.', zh: '江岸道路来回折返。让多座塔照应同一处弯道，拦截领队与随从。' },
     controls: [[0,159],[108,162],[173,201],[187,273],[159,354],[189,417],[282,435],[365,407],[388,339],[365,260],[394,200],[474,188],[542,226],[568,307],[587,393],[666,429],[751,398],[777,322],[760,245],[793,189],[853,174],[895,197],[935,208]],
@@ -66,7 +71,8 @@ const definitions = [
     ],
   },
   {
-    id: 'beijing', name: { en: 'Beijing', zh: '北京' },
+    id: 'beijing', reinforcements: ['aarbarrab', 'abbarrabrc', 'abrarrbbrac', 'rarbcarbabrc', 'brrabrcarbarc', 'cbrarbbcrrabc'],
+    name: { en: 'Beijing', zh: '北京' },
     tagline: { en: 'Capital Gate Road', zh: '京畿门道' },
     tactic: { en: 'Mixed columns follow three gate approaches. Place a war drum within reach of several towers to quicken their fire.', zh: '混合兵种沿三段门道逼近京城。把鼓台设在几座远程塔之间，帮助它们更快出手。' },
     controls: [[0,293],[120,293],[169,270],[173,191],[201,158],[312,156],[348,179],[357,257],[357,362],[389,399],[512,404],[551,377],[554,267],[554,175],[594,149],[700,150],[735,182],[736,274],[748,349],[790,374],[847,352],[866,288],[889,266],[935,265]],

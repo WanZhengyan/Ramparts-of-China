@@ -452,3 +452,21 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
     transition: none;
   }
 }
+
+.campaign-progress {color:var(--ink);font-weight:650;margin:0 0 1rem}
+.city-card:hover {transform:none}
+.chapter-status {color:#665632;font-weight:650;font-size:.85rem;margin:.35rem 0}
+.chapter-eras {display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.85rem}
+.era-chip {border:1px solid #c8cdbc;border-radius:.32rem;padding:.35rem .5rem;font-size:.82rem;text-decoration:none}
+a.era-chip {color:#1f4838;background:#edf3e6;border-color:#8ba893}
+a.era-chip:hover {text-decoration:underline}
+.era-chip.next-stage {background:#284d3c;color:white}
+.era-chip[aria-disabled="true"] {background:#f2f0e8;color:#6b7065;border-style:dashed}
+.locked-chapter canvas {filter:saturate(.7)}
+@media(max-width:620px) {
+  .city-card {display:block}
+  .city-card canvas {display:block;object-fit:cover;height:auto;max-height:140px}
+  a.era-chip {display:inline-flex;min-height:44px;align-items:center}
+}
+
+.era-rank {margin-inline-start:.3em;color:#785b16;font-size:.85em}
