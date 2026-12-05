@@ -1,107 +1,24 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#193e37">
-  <title>九州城防 · Ramparts of Jiuzhou</title>
-  <meta name="description" content="沿道设防、调兵固守，从远古木寨守到现代堡垒的中国历史题材塔防游戏。">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23193e37'/%3E%3Cpath d='m5 21 19-12 19 12-7 1H12zm6 1h26v3H11zm4 5h4v9h-4zm7 0h4v9h-4zm8 0h4v9h-4zM9 38h30v3H9z' fill='%23e7c785'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#263c31">
+  <meta name="description" content="Defend six Chinese cities in a free browser tower defense game. Build towers and garrisons from prehistory to the modern era.">
+  <title>Ramparts of China · City tower defense</title>
+  <link rel="icon" href="./assets/gate.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="./assets/ramparts-landscape.webp">
+  <link rel="stylesheet" href="./home.css">
 </head>
 <body>
-  <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <symbol id="i-gate" viewBox="0 0 48 48"><path d="M4 20c7-.6 12.5-3.7 20-11.4C31.2 16 37.3 19.6 44 20l-4.6 4H8.5z" fill="currentColor"/><path d="M11 25h26v3H11zm3 4h4v8h-4zm8 0h4v8h-4zm8 0h4v8h-4zM9 39h30v3H9z" fill="currentColor"/><path d="m22 8 2-3 2 3" fill="currentColor"/></symbol>
-      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.7 4.9a5.3 5.3 0 0 0-7.5 0L12 6l-1.2-1.1a5.3 5.3 0 0 0-7.5 7.5l1.2 1.2L12 21l7.5-7.4 1.2-1.2a5.3 5.3 0 0 0 0-7.5z" fill="currentColor"/></symbol>
-      <symbol id="i-coin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22ZM8.7 8.7v6.6h6.6V8.7z"/></symbol>
-      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3m1 1c5.5-4 7 4 13 0v10c-6 4-7.5-4-13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9c.3-2.8 5.3-3.1 5.4.1 0 2.6-3 2.4-3 4.6m0 2.6h.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-      <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c3.4-1 6.4-.5 9 1.4C14.6 4.5 17.6 4 21 5v13.5c-3.4-1-6.4-.5-9 1.4-2.6-1.9-5.6-2.4-9-1.4zM12 6.4v13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 10h4l5-4v12l-5-4H3zm13-2a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 10h4l5-4v12l-5-4H3zm13-1 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-play" viewBox="0 0 24 24"><path d="m7.5 4 13 8-13 8z" fill="currentColor"/></symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor"/></symbol>
-      <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4 9a8.6 8.6 0 1 1 .3 7M4 3v6h6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7m-7-7v14M5 3h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-      <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 3h14M5 21h14M7 3v3c0 3 2 4 5 6-3 2-5 3-5 6v3M17 3v3c0 3-2 4-5 6 3 2 5 3 5 6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-      <symbol id="i-pad" viewBox="0 0 24 24"><path d="m2 15 10-5 10 5-10 6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 2v8M8 6h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
-      <symbol id="i-archer" viewBox="0 0 52 52"><path d="m7 42 18-6 20 5-17 7z" fill="#b5ad82"/><path d="M15 23h5v17l-5 2zm17 0h5v16l-5 2z" fill="#876047"/><path d="m18 24 15 13m0-13L19 38" fill="none" stroke="#ac7951" stroke-width="3"/><path d="m12 21 16-6 13 6-13 6z" fill="#c38155"/><path d="m12 21 16 6v4l-16-6z" fill="#7a513f"/><path d="m28 27 13-6v4l-13 6z" fill="#936348"/><path d="M17 13v8m17-8v8" stroke="#805441" stroke-width="2.7"/><path d="m8 15 11-5 7-7 9 6 9 5-15 5z" fill="#487667"/><path d="m8 15 21 4 15-5-12 8-17-3z" fill="#315a50"/><path d="m16 14 10-8 7 6" stroke="#84a183" stroke-width="1.5" fill="none"/></symbol>
-      <symbol id="i-artillery" viewBox="0 0 52 52"><path d="m5 41 21-7 21 7-18 6z" fill="#b5ad82"/><path d="m12 35 23-7 7 5-23 8z" fill="#ad7752"/><path d="m12 35 7 6v4l-7-6zm7 6 23-8v4l-23 8z" fill="#795442"/><path d="m21 35 5-15 8 11m-12 4 6-13" stroke="#89613e" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="m14 13 23 20" stroke="#744d35" stroke-width="4" stroke-linecap="round"/><path d="M11 10q-1 7 7 7l2-2" stroke="#a8794b" stroke-width="4" fill="none"/><circle cx="13" cy="9" r="5" fill="#69736c"/><circle cx="22" cy="42" r="3.3" fill="#62503e"/><circle cx="38" cy="37" r="3.3" fill="#62503e"/></symbol>
-      <symbol id="i-barracks" viewBox="0 0 52 52"><path d="m5 40 20-8 22 8-21 7z" fill="#b5ad82"/><path d="m8 37 10-19 12-3 12 18-15 6z" fill="#c2ac78"/><path d="m18 18 10 19-20 0z" fill="#e6d6a5"/><path d="m18 23-5 13h10z" fill="#795c48"/><path d="m27 38-5-20 7-3 13 18z" fill="#b39969"/><path d="m16 20 3-6 2 5m9-5-2-3" stroke="#816344" fill="none" stroke-width="2"/><path d="M36 9v23" stroke="#6c5942" stroke-width="2.5"/><path d="M36 8q5-3 12 .6l-4 3 3 2.4q-6-3-11 .3z" fill="#ab583e"/></symbol>
-    </defs>
-  </svg>
-
-  <header class="masthead">
-    <div class="nav-inner">
-      <a class="brand" href="#main" aria-label="九州城防首页"><span class="brand-icon"><svg aria-hidden="true"><use href="#i-gate"/></svg></span><span class="brand-type"><strong>九州城防</strong><small lang="en">Ramparts of Jiuzhou</small></span></a>
-      <nav aria-label="游戏导航">
-        <button id="codex-open" class="nav-btn"><svg class="ic"><use href="#i-book"/></svg><span>城防图鉴</span></button>
-        <button id="help-open" class="nav-btn"><svg class="ic"><use href="#i-help"/></svg><span>玩法</span></button>
-        <span class="nav-rule"></span>
-        <button id="sound" class="nav-btn icon-btn" aria-label="开启音效" title="开启音效" aria-pressed="false"><svg class="ic"><use href="#i-mute"/></svg></button>
-      </nav>
-    </div>
-  </header>
-
-  <main class="content" id="main">
-    <section class="battle-heading" aria-label="战役状态">
-      <div class="battle-identity"><span class="campaign-badge"><svg class="ic"><use href="#i-flag"/></svg>守城战役</span><h1>山河关</h1></div>
-      <div class="stats">
-        <div class="stat"><svg class="ic health"><use href="#i-heart"/></svg><span>城防</span><b id="lives">—</b></div>
-        <div class="stat"><svg class="ic gold"><use href="#i-coin"/></svg><span>军资</span><b id="gold">—</b></div>
-        <div class="stat"><svg class="ic wave"><use href="#i-flag"/></svg><span>波次</span><b id="wave">—</b></div>
-      </div>
-    </section>
-
-    <div class="game-layout">
-      <section class="battle-col" aria-label="战场">
-        <div class="battle-frame">
-          <div class="map-wrap" id="map-wrap">
-            <canvas id="battle" width="1000" height="600" aria-label="山河关战场，选择带加号的建造点。键盘可通过下方的选择地块菜单操作。"></canvas>
-            <div class="field-badge"><span class="phase-light"></span><span id="map-status">整备中</span></div>
-            <div id="board-overlay" class="board-overlay" hidden>
-              <div class="board-modal"><svg class="modal-mark"><use id="overlay-icon" href="#i-pause"/></svg><h2 id="overlay-title"></h2><p id="overlay-detail"></p><button id="overlay-button" class="main-btn"></button></div>
-            </div>
-          </div>
-          <div class="battle-bar">
-            <div class="time-controls">
-              <button id="pause" class="small-control" title="暂停（空格）" aria-label="暂停"><svg class="ic"><use href="#i-pause"/></svg></button>
-              <button id="speed" class="small-control speed" title="切换游戏速度" aria-label="游戏速度 1 倍">1×</button>
-              <button id="restart" class="small-control" title="重新开始" aria-label="重新开始"><svg class="ic"><use href="#i-restart"/></svg></button>
-            </div>
-            <p id="status-line" aria-live="polite">先在沿路空地上布防</p>
-            <button id="start" class="main-btn"><svg class="ic"><use href="#i-play"/></svg><span>迎击第 1 波</span></button>
-          </div>
-        </div>
-        <div class="eras">
-          <div class="era-heading"><div><svg class="ic"><use href="#i-hourglass"/></svg><h2>时代进程</h2></div><button class="text-btn" id="era-details">查看图鉴 <span aria-hidden="true">↗</span></button></div>
-          <ol id="era-track" aria-label="六个历史时代"></ol>
-        </div>
-      </section>
-
-      <aside class="panel" id="command-panel">
-        <div class="panel-head"><div class="panel-eyebrow"><span></span><span id="era-context">远古</span></div><h2 id="panel-title">营造工事</h2><p id="panel-desc">选好工事，再点战场上的空地。</p></div>
-        <div class="slot-line"><label for="slot"><svg class="ic"><use href="#i-pad"/></svg>建造点</label><select id="slot"><option value="">选择地块</option></select></div>
-        <div id="build-options" class="build-options" aria-label="工事选择"></div>
-        <div id="tower-options" class="tower-options" hidden></div>
-        <div class="era-action">
-          <button id="fort-thumb" class="fort-thumb" type="button" aria-label="查看当前时代城防概念画"></button>
-          <div class="era-action-head"><svg class="ic"><use href="#i-gate"/></svg><div><span>当前城防</span><strong id="fort-name">—</strong></div></div>
-          <p id="next-era-info"></p>
-          <button id="advance" class="era-btn" hidden><svg class="ic"><use href="#i-up"/></svg><span>推进时代</span></button>
-        </div>
-      </aside>
-    </div>
-    <p id="sr-status" class="sr-only" aria-live="polite"></p>
-    <noscript>此游戏需要启用 JavaScript。</noscript>
-  </main>
-
-  <dialog id="dialog" aria-labelledby="dialog-title">
-    <div class="dialog-inner"><header><h2 id="dialog-title"></h2><button id="dialog-close" class="small-control" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button></header><div id="dialog-body"></div></div>
-  </dialog>
-  <script type="module" src="./app.mjs"></script>
-</body>
-</html>
+<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/gate.svg" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#eras" data-key="forts">City walls</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
+<main id="top">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-paint" aria-hidden="true"></div>
+    <div class="hero-inner wrap"><div class="hero-copy"><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Choose a city. Place watchtowers at the bends and send guards into the road. Hold the gate for twelve waves as your fortress moves through six eras.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en" data-key="first">Start campaign</a><a class="hero-secondary" href="#cities" data-key="choose">Choose a city</a></div></div></div>
+  </section>
+  <section id="cities" class="city-section wrap" aria-labelledby="cities-title"><div class="section-head"><h2 id="cities-title" data-key="citiesTitle">Choose your city</h2><p data-key="citiesIntro">Each city has its own road, building sites and enemy waves. Pick any battlefield to begin.</p></div><div id="city-grid" class="city-grid"></div></section>
+  <section id="eras" class="era-section" aria-labelledby="eras-title"><div class="era-wrap wrap"><div class="era-copy"><h2 id="eras-title" data-key="erasTitle">Six eras of city walls</h2><p data-key="erasIntro">Wood gives way to rammed earth, brick and concrete. Every two waves, your gate takes a new form and the towers you have built grow stronger.</p><p id="era-list" data-key="erasList">Prehistory · Shang–Zhou · Qin–Han · Tang–Song · Ming–Qing · Modern</p><a class="art-link" href="./assets/fortress-eras.webp" data-key="openArt">View the full illustration</a></div><img id="atlas" src="./assets/fortress-eras.webp" width="1536" height="1024" loading="lazy" alt="Six illustrated Chinese gatehouses, from a timber palisade to a modern concrete fort."></div></section>
+</main>
+<footer class="wrap foot"><a class="wordmark" href="#top"><img src="./assets/gate.svg" alt="" width="26" height="26"><span data-key="brand">Ramparts of China</span></a><span data-key="footer">An independent browser game inspired by Chinese cities and architecture.</span></footer>
+<script type="module" src="./home.mjs"></script>
+</body></html>

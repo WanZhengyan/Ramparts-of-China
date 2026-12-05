@@ -187,3 +187,70 @@ dialog::backdrop { background:#172c2780; }
 .fort-thumb:hover { border-color:#8a724f; }
 .full-atlas { display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:5px; }
 @media (max-width:720px) { .era-action { display:grid; grid-template-columns:70px 1fr auto; gap:2px 9px; align-items:center; justify-content:start; }.fort-thumb { float:none; width:70px; height:53px; margin:0; grid-row:1/3; grid-column:1; }.era-action-head { grid-column:2; }.era-action-head>.ic { display:none; }.era-action p { grid-column:2; grid-row:2; }.era-btn { grid-column:3; grid-row:1/3; } }
+.battle-identity { flex-direction:row; }
+.campaign-badge { gap:6px; border:1px solid #b8b9a0; min-height:30px; padding:5px 8px; border-radius:5px; }
+.campaign-badge:hover { background:#dfe5d0; }
+.campaign-badge span:last-child { font-family:system-ui,sans-serif; font-size:14px; transform:translateY(-2px); }
+.language { font-size:12px; font-weight:650; min-width:40px; }
+.masthead .language { border:1px solid #83947d; padding-inline:8px; }
+html[lang=en] .brand-type strong { font-family:Georgia,'Times New Roman',serif; font-weight:650; font-size:24px; letter-spacing:-.025em; white-space:nowrap; }
+html[lang=en] h1 { letter-spacing:-.035em; }
+html[lang=en] .panel-head h2 { font-size:26px; letter-spacing:-.035em; }
+html[lang=en] .campaign-badge { letter-spacing:0; }.board-modal #overlay-replay { display:block; margin:7px auto 0; }
+.dialog-head-actions { display:flex;align-items:center;gap:8px; }
+.dialog-head-actions .language { padding:0 9px; }
+.mission-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px; }
+.mission-card { display:flex;flex-direction:column;align-items:stretch;overflow:hidden;border:1px solid var(--line);border-radius:7px;background:#f8f3e5;padding:0;text-align:left; }
+.mission-card:hover,.mission-card.current { border-color:#608268; }
+.mission-card.current { box-shadow:0 0 0 1px #608268; }
+.mission-art { display:block;aspect-ratio:5/2.75;background:#becab0;overflow:hidden; }
+.mission-art img,.mission-art canvas { display:block;width:100%;height:100%;object-fit:cover; }
+.mission-copy { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 4px;padding:8px 9px 10px; }
+.mission-copy strong { font:700 19px/1.3 var(--serif); }
+.mission-copy small { color:#507246; font-size:10px; }
+.mission-copy>span { grid-column:1/-1;font-size:11px;line-height:1.45;color:var(--muted); }
+html[lang=en] .build-copy strong { overflow-wrap:anywhere; }
+html[lang=en] .era-node { font-size:11px; }
+@media (max-width:720px) {
+  .battle-identity { gap:7px; align-items:center; flex-direction:row; }
+  .campaign-badge { min-height:27px; font-size:10px; }
+  html[lang=en] .brand-type strong { font-size:20px; }
+  .board-modal #overlay-replay { margin-top:3px; }
+  .build-card { min-height:100px; }
+  html[lang=en] .build-copy strong { line-height:1.2; font-size:12px; }
+  .mission-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:540px) {
+  .nav-btn#codex-open span,.nav-btn#help-open span { display:none; }
+  .nav-btn#codex-open,.nav-btn#help-open,.nav-btn#sound { width:31px; min-width:31px; }
+  .masthead .language { font-size:11px; min-width:36px; }
+  .campaign-badge { padding:3px 6px; gap:4px; }
+  html[lang=en] .era-node { font-size:9px; }
+  .content .battle-identity h1 { font-size:23px; }
+  html[lang=en] #status-line { font-size:10px; }
+}
+@media (max-width:365px) {
+  html[lang=en] .brand-type strong { font-size:16px; }.brand-icon { width:30px; height:32px; }.brand-icon svg { width:27px; }
+  .campaign-badge .ic { display:none; }.battle-identity { gap:4px; }
+  .stats .stat { padding-inline:5px; }
+}
+.campaign-badge,.stat b,.language { white-space:nowrap; }
+.scout-report { border-top:1px solid var(--line); padding-top:9px; margin-top:12px; font-size:11px; color:var(--muted); }
+.scout-report summary { cursor:pointer; line-height:1.55; }
+#scout-label { color:var(--jade); font-weight:650; } #scout-road { padding-left:7px; }
+.scout-report p { margin:7px 0 0; line-height:1.6; }
+@media (max-width:720px) {
+  html[lang=en] .panel-head h2 { font-size:21px; }.scout-report { grid-column:1/-1; margin-top:0; }
+}
+@media (max-width:365px) {
+  .nav-inner { gap:3px; }.brand { gap:5px; } nav { gap:1px; }
+  .nav-btn#codex-open,.nav-btn#help-open,.nav-btn#sound { width:26px; min-width:26px; }
+  .masthead .language { padding-inline:5px; }
+}
+@media (max-width:365px) {
+  .battle-heading { flex-direction:column; align-items:stretch; gap:6px; }
+  .battle-identity { justify-content:space-between; }
+  .stats { min-height:29px; align-self:stretch; justify-content:space-around; }
+  .stats .stat { flex:1; justify-content:center; }
+  .stats .stat span { display:inline; font-size:9px; }
+}

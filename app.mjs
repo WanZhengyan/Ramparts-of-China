@@ -1,11 +1,27 @@
-import { ERAS, TYPES, SLOTS, TOTAL_WAVES, createGame, startWave, advanceEra, build, upgrade, sell, tick, getOptions } from './engine.mjs';
+import { CITIES, CITY_BY_ID, ERAS, TYPES, TOTAL_WAVES, eraText, typeText, getMessage, createGame, startWave, advanceEra, build, upgrade, sell, tick, getOptions } from './engine.mjs';
 import { createRenderer } from './renderer.mjs';
 
 const $ = id => document.getElementById(id);
 const icon = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const unitIcon = type => `<span class="unit-icon"><svg aria-hidden="true"><use href="#i-${type}"/></svg></span>`;
 const typeOrder = ['archer', 'artillery', 'barracks'];
-const shortDescription = { archer: '快速单攻', artillery: '范围攻击', barracks: '守军拦截' };
+const params = new URLSearchParams(location.search);
+const localeKey = 'ramparts-lang';
+const clearKey = 'ramparts-cleared';
+function readLocal(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function writeLocal(key, value) { try { localStorage.setItem(key,value); } catch { /* file URLs and private tabs can disable storage */ } }
+const requestedLang = params.get('lang');
+let lang = ['en','zh'].includes(requestedLang) ? requestedLang : readLocal(localeKey) === 'zh' ? 'zh' : 'en';
+if (['en','zh'].includes(requestedLang)) writeLocal(localeKey,lang);
+const L = (en,zh) => lang === 'zh' ? zh : en;
+const getEra = (i = game.era) => eraText(i,lang);
+const cityName = () => game.map.name[lang];
+const shortDescription = type => ({
+  archer:L('Rapid single shots','快速单攻'), artillery:L('Area damage','范围攻击'), barracks:L('Blocks enemies','守军拦截')
+})[type];
+let clearedCities;
+try { const value = JSON.parse(readLocal(clearKey)); clearedCities = new Set(Array.isArray(value) ? value.filter(id => Object.hasOwn(CITY_BY_ID,id)) : []); }
+catch { clearedCities = new Set(); }
 const speeds = [1, 2, 4];
 const atlasURL = './assets/fortress-eras.webp';
 const atlas = new Image();
@@ -14,7 +30,7 @@ const canvas = $('battle');
 const renderer = createRenderer(canvas);
 const dialog = $('dialog');
 
-let game = createGame();
+let game = createGame(Object.hasOwn(CITY_BY_ID,params.get('city')) ? params.get('city') : CITIES[0].id);
 let speed = 1;
 let paused = false;
 let soundOn = false;
@@ -24,7 +40,7 @@ let hoverSlot = null;
 let pendingType = null;
 let statusOverride = '';
 let snapshot = '';
-let dialogMode = '';
+let dialogMode = '', cityTarget = '', galleryFocus = 0;
 let lastFrame = performance.now();
 
 function setText(id, text) {
@@ -62,28 +78,31 @@ function terminal() {
   return game.phase === 'won' || game.phase === 'lost';
 }
 
-function announce(text) {
-  statusOverride = text;
-  setText('sr-status', text);
+function liveMessage() {
+  if (statusOverride === 'poor') return L('Defeat enemies to earn more funds.','军资不足，先迎击来敌获取军资。');
+  if (statusOverride === 'tower') return L('Defense selected. You can upgrade or sell it.','已选中工事，可加固或拆除。');
+  if (statusOverride === 'site') return L('Site selected. Choose a defense to build.','已选中空地，请选择要建造的工事。');
+  if (statusOverride === 'type' && pendingType) return L(`Place ${getEra().units[pendingType]} on a + site.`,`已选${getEra().units[pendingType]}，请点战场上的加号。`);
+  if (statusOverride === 'audio') return L('Sound is unavailable in this browser.','当前浏览器无法启用音效。');
+  return getMessage(game,lang);
+}
+
+function announce(key = '') {
+  statusOverride = key;
+  setText('sr-status',liveMessage());
 }
 
 function selectSlot(id) {
   if (terminal() || paused) return;
   const tower = towerAt(id);
   if (id !== null && pendingType && !tower) {
-    const type = pendingType;
     selectedSlot = id;
-    if (build(game, id, type)) {
-      pendingType = null;
-      announce(game.message);
-      signal('build');
-    } else {
-      announce('军资不足，先迎击来敌获取军资。');
-    }
+    if (build(game,id,pendingType)) { pendingType = null; announce(); signal('build'); }
+    else announce('poor');
   } else {
     selectedSlot = id;
     pendingType = null;
-    announce(id === null ? '' : tower ? '已选中工事，可加固或拆除。' : '已选中空地，请选择要建造的工事。');
+    announce(id === null ? '' : tower ? 'tower' : 'site');
     if (id !== null) signal('pick');
   }
   updateUI();
@@ -91,22 +110,13 @@ function selectSlot(id) {
 
 function chooseType(type) {
   if (terminal() || paused) return;
-  if (game.gold < TYPES[type].cost) {
-    announce('军资不足，先迎击来敌获取军资。');
-  } else if (selectedSlot !== null && !towerAt(selectedSlot)) {
-    if (build(game, selectedSlot, type)) {
-      pendingType = null;
-      announce(game.message);
-      signal('build');
-    }
+  if (game.gold < TYPES[type].cost) announce('poor');
+  else if (selectedSlot !== null && !towerAt(selectedSlot)) {
+    if (build(game,selectedSlot,type)) { pendingType = null; announce(); signal('build'); }
   } else if (pendingType === type) {
-    pendingType = null;
-    announce('');
+    pendingType = null; announce();
   } else {
-    selectedSlot = null;
-    pendingType = type;
-    announce(`已选${ERAS[game.era].units[type]}，请点战场上的加号。`);
-    signal('pick');
+    selectedSlot = null; pendingType = type; announce('type'); signal('pick');
   }
   updateUI();
 }
@@ -114,11 +124,7 @@ function chooseType(type) {
 function beginWave() {
   if (paused || dialog.open) return;
   const era = game.era;
-  if (startWave(game)) {
-    announce(game.message);
-    signal(game.era === era ? 'wave' : 'era');
-    updateUI();
-  }
+  if (startWave(game)) { announce(); signal(game.era === era ? 'wave' : 'era'); updateUI(); }
 }
 
 function togglePause() {
@@ -132,186 +138,302 @@ function changeSpeed(direction = 1) {
   updateUI();
 }
 
-function resetGame() {
-  game = createGame();
-  selectedSlot = hoverSlot = pendingType = null;
-  speed = 1;
-  paused = false;
-  announce('');
-  updateUI();
+function updateAddress() {
+  const url = new URL(location.href);
+  url.searchParams.set('city',game.cityId);
+  url.searchParams.set('lang',lang);
+  try { history.replaceState(null,'',url); } catch { /* Standalone file URLs may restrict URL updates. */ }
 }
 
-function openDialog(title, content, mode) {
+function hasProgress() {
+  return !terminal() && (game.wave > 0 || game.towers.length > 0 || game.gold !== createGame(game.cityId).gold);
+}
+
+function resetGame(cityId = game.cityId) {
+  game = createGame(cityId);
+  selectedSlot = hoverSlot = pendingType = null;
+  speed = 1; paused = false; snapshot = '';
+  rebuildSlots();
+  updateAddress();
+  announce(); updateUI();
+  renderer.draw(game,{lang});
+}
+
+function openDialog(title,content,mode) {
   dialogMode = mode;
-  setText('dialog-title', title);
+  setText('dialog-title',title);
   $('dialog-body').innerHTML = content;
   if (!dialog.open) dialog.showModal();
 }
 
 function showGallery(focus = game.era) {
-  const cards = ERAS.map((era, i) => {
-    const column = (i % 3) * 50, row = Math.floor(i / 3) * 100;
-    return `<article class="gallery-card ${i === focus ? 'focus-era' : ''}"><div class="gallery-art" role="img" aria-label="${era.name}时期城防概念画" style="background-image:url('${atlasURL}'); background-position:${column}% ${row}%"></div><div class="gallery-copy"><h3>${era.name}</h3><p>${era.fort}</p></div></article>`;
+  galleryFocus = focus;
+  const cards = ERAS.map((unused,i) => {
+    const era = getEra(i);
+    const alt = L(`${era.name} fortress artwork`,`${era.name}时期城防概念画`);
+    return `<article class="gallery-card ${i === focus ? 'focus-era' : ''}"><div class="gallery-art" role="img" aria-label="${alt}" style="background-image:url('${atlasURL}'); background-position:${(i%3)*50}% ${Math.floor(i/3)*100}%"></div><div class="gallery-copy"><h3>${era.name}</h3><p>${era.fort}</p></div></article>`;
   }).join('');
-  openDialog('历代城防图鉴', `<p class="dialog-intro">每守住两波，就能推进一个时代。关城、工事和守军随时代一起升级。</p><div class="gallery">${cards}</div>${atlas.complete && !atlas.naturalWidth ? '' : `<button class="art-link text-btn" type="button" data-open-art>查看完整城防概念图 ↗</button>`}`, 'gallery');
+  const intro = L('Hold two waves to reach the next era. Your fortress, towers, and garrison evolve together.','每守住两波，就能推进一个时代。关城、工事和守军随时代一起升级。');
+  openDialog(L('Fortress atlas','历代城防图鉴'), `<p class="dialog-intro">${intro}</p><div class="gallery">${cards}</div>${atlas.complete && !atlas.naturalWidth ? '' : `<button class="art-link text-btn" type="button" data-open-art>${L('View the complete illustration','查看完整城防概念图')} ↗</button>`}`, 'gallery');
+}
+
+function showFullArt() {
+  const alt = L('Fortress designs from Prehistory, Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and the Modern era, in reading order.','上排为远古、商周、秦汉，下排为唐宋、明清、现代的城防概念图。');
+  openDialog(L('Fortresses through the ages','历代城防概念图'),`<img class="full-atlas" src="${atlasURL}" alt="${alt}"><button type="button" class="art-link text-btn" data-back-gallery>← ${L('Back to the atlas','返回图鉴')}</button>`,'full-art');
 }
 
 function showHelp() {
-  openDialog('守城玩法', `<ol class="help-list"><li><strong>沿路布防。</strong>点战场上的加号，再选工事。也可以先选工事，再点空地。</li><li><strong>搭配三类工事。</strong>哨塔适合打单个敌人，重塔能同时击中多个敌人。兵营派守军堵路，给附近的塔争取时间。</li><li><strong>迎击敌军。</strong>点「迎击」开始下一波。消灭敌人获得军资，战斗中也可以建造、加固和拆除。</li><li><strong>跨时代守关。</strong>每守住两波可推进时代，修复城门、强化全军。守完十二波且城防仍大于零，即获胜。</li></ol><p class="hotkeys">键盘操作 · 空格暂停或继续，N 迎击，1 / 2 / 3 选工事，+ / − 调速，Esc 取消选择。</p>`, 'help');
+  const tips=[
+    [L('Build along the road.','沿路布防。'),L('Select a + site, then choose a defense. You can also pick a defense first and tap a site to place it.','点战场上的加号，再选工事。也可以先选工事，再点空地。')],
+    [L('Mix your defenses.','搭配工事。'),L('Watchtowers pick off lone enemies. Heavy towers damage groups. Garrisons send guards to hold enemies within range.','哨塔适合打单个敌人，重塔能同时击中多个敌人。兵营派守军堵路，给附近的塔争取时间。')],
+    [L('Fight each wave.','迎击敌军。'),L('Start a wave when ready. Defeat enemies to earn funds. You can build, upgrade, or sell during combat.','准备好后点击「迎击」开始下一波。消灭敌人获得军资，战斗中也可以建造、加固和拆除。')],
+    [L('Advance through six eras.','跨时代守关。'),L('Every two waves, advance your era to repair the gate and improve your defenses. Hold all twelve waves to clear a city.','每守住两波可推进时代，修复城门、强化全军。守完十二波且城防仍大于零，就能守住这座城市。')]
+  ];
+  const keys=L('Keys: Space to pause, N for the next wave, 1–3 to pick a defense, + / − for speed, Esc to cancel.','键盘操作：空格暂停或继续，N 迎击，1 / 2 / 3 选工事，+ / − 调速，Esc 取消选择。');
+  openDialog(L('How to play','守城玩法'), `<ol class="help-list">${tips.map(([heading,body])=>`<li><strong>${heading}</strong> ${body}</li>`).join('')}</ol><p class="hotkeys">${keys}</p>`,'help');
+}
+
+const thumbnails = new Map();
+function showCities() {
+  const cards = CITIES.map(city => {
+    const current = city.id === game.cityId;
+    const tag = clearedCities.has(city.id) ? L('Cleared ✓','已守住 ✓') : current ? L('Current','当前') : '';
+    return `<button class="mission-card${current ? ' current' : ''}" data-city="${city.id}" aria-current="${current}"><span class="mission-art">${thumbnails.has(city.id) ? `<img src="${thumbnails.get(city.id)}" alt="">` : `<canvas data-preview="${city.id}" aria-hidden="true"></canvas>`}</span><span class="mission-copy"><strong>${city.name[lang]}</strong>${tag ? `<small>${tag}</small>` : ''}<span>${city.tagline[lang]}</span></span></button>`;
+  }).join('');
+  openDialog(L('Choose a city','选择城池'),`<p class="dialog-intro">${L('Every city has its own road and building sites. Each mission spans six eras and twelve waves.','六座城各有自己的道路和建造点，每场战役包含六个时代、十二波来敌。')}</p><div class="mission-grid">${cards}</div>`,'cities');
+  for (const preview of dialog.querySelectorAll('[data-preview]')) {
+    const painter = createRenderer(preview);
+    painter.draw(createGame(preview.dataset.preview),{showRange:false,lang});
+    thumbnails.set(preview.dataset.preview,preview.toDataURL('image/webp',.72));
+    painter.destroy();
+  }
 }
 
 function confirmAction(mode) {
-  if (mode === 'restart') {
-    openDialog('重新开始战役？', '<p class="confirm-detail">本场的工事、军资和时代进度将重置。</p><div class="dialog-actions"><button class="small-control" data-cancel>继续本场</button><button class="main-btn" data-confirm>重新开始</button></div>', mode);
-  } else {
+  let title,detail,keep,action;
+  if (mode === 'sell') {
     const tower = towerAt(selectedSlot);
     if (!tower) return;
-    openDialog('拆除这座工事？', `<p class="confirm-detail">拆除${ERAS[game.era].units[tower.type]}可收回 ${getOptions(game, selectedSlot).sellValue} 军资，地块可重新建造。</p><div class="dialog-actions"><button class="small-control" data-cancel>保留工事</button><button class="main-btn" data-confirm>拆除</button></div>`, mode);
+    const name = getEra().units[tower.type], funds = getOptions(game,selectedSlot).sellValue;
+    title=L('Sell this defense?','拆除这座工事？'); detail=L(`Sell ${name} for ${funds} funds and reopen this site.`,`拆除${name}可收回 ${funds} 军资，地块可重新建造。`);
+    keep=L('Keep defense','保留工事'); action=L('Sell','拆除');
+  } else {
+    title=mode === 'home' ? L('Return to the home page?','返回首页？') : mode === 'city' ? L(`Move to ${CITY_BY_ID[cityTarget].name[lang]}?`,`转战${CITY_BY_ID[cityTarget].name[lang]}？`) : L('Restart this mission?','重新开始战役？');
+    detail=L('Your current defenses, funds, and wave progress will reset. Cleared cities stay on record.','当前工事、军资和本场进度将重置。已守住的城市仍会保留记录。');
+    keep=L('Keep playing','继续本场'); action=mode === 'home' ? L('Return home','返回首页') : mode === 'city' ? L('Change city','转战新城') : L('Restart','重新开始');
   }
+  openDialog(title,`<p class="confirm-detail">${detail}</p><div class="dialog-actions"><button class="small-control" data-cancel>${keep}</button><button class="main-btn" data-confirm>${action}</button></div>`,mode);
   dialog.querySelector('[data-cancel]').focus();
 }
 
 function renderBuild(tower, options, era) {
-  const showTower = Boolean(tower);
-  $('tower-options').hidden = !showTower;
-  $('build-options').hidden = showTower;
-  $('command-panel').classList.toggle('with-tower', showTower);
+  $('tower-options').hidden = !tower;
+  $('build-options').hidden = Boolean(tower);
   $('slot').value = selectedSlot === null ? '' : String(selectedSlot);
   if (!tower) {
-    setText('panel-title', '营造工事');
-    setText('panel-desc', pendingType ? '点击沿路的加号，安放已选工事。' : selectedSlot === null ? '选好工事，再点战场上的空地。' : `第 ${selectedSlot + 1} 号空地 · 选择工事即可建造。`);
+    setText('panel-title',L('Build defenses','营造工事'));
+    setText('panel-desc', pendingType ? L('Tap a + site on the road to place it.','点击沿路的加号，安放已选工事。') : selectedSlot === null ? L('Pick a defense, then an empty site.','选好工事，再点战场上的空地。') : L(`Site ${selectedSlot+1} · Choose a defense.`,`第 ${selectedSlot+1} 号空地 · 选择工事即可建造。`));
     for (const type of typeOrder) {
       const card = $('build-options').querySelector(`[data-build="${type}"]`);
-      card.disabled = terminal() || paused || game.gold < options.build[type];
-      card.classList.toggle('selected', pendingType === type);
-      card.setAttribute('aria-pressed', String(pendingType === type));
-      card.setAttribute('aria-label', `建造${era.units[type]}，${shortDescription[type]}，${options.build[type]} 军资`);
-      setText(`type-${type}`, era.units[type]);
+      const name=era.units[type], cost=options.build[type], desc=shortDescription(type);
+      card.disabled = terminal() || paused || game.gold < cost;
+      card.classList.toggle('selected',pendingType === type);
+      card.setAttribute('aria-pressed',String(pendingType === type));
+      card.setAttribute('aria-label',L(`Build ${name}, ${desc}, ${cost} funds`,`建造${name}，${desc}，${cost} 军资`));
+      setText(`type-${type}`,name); setText(`role-${type}`,desc);
     }
   } else {
-    setText('panel-title','工事管理');
-    setText('panel-desc', `第 ${selectedSlot + 1} 号地块 · ${TYPES[tower.type].name}`);
-    const node = $('tower-options');
-    const sig = [tower.slotId,tower.type,tower.level,game.era,options.upgradeCost,options.sellValue].join('|');
+    const role=typeText(tower.type,lang);
+    setText('panel-title',L('Manage defense','工事管理'));
+    setText('panel-desc',L(`Site ${selectedSlot+1} · ${role.name}`,`第 ${selectedSlot+1} 号地块 · ${role.name}`));
+    const node=$('tower-options');
+    const sig=[lang,tower.slotId,tower.type,tower.level,game.era,options.upgradeCost,options.sellValue].join('|');
     if (node.dataset.signature !== sig) {
-      node.dataset.signature = sig;
-      node.innerHTML = `<div class="building">${unitIcon(tower.type)}<div><h3>${era.units[tower.type]}</h3><strong class="level">${tower.level} 级工事</strong></div></div><p>${TYPES[tower.type].desc}</p><div class="tower-actions"><button id="upgrade" class="main-btn">${icon('up')}${options.upgradeCost === null ? '已加固至最高级' : `加固 · ${options.upgradeCost} 军资`}</button><button id="sell" class="sell-btn">拆除 · 回收 ${options.sellValue} 军资</button></div>`;
+      node.dataset.signature=sig;
+      const up=options.upgradeCost === null ? L('Fully upgraded','已加固至最高级') : L(`Upgrade · ${options.upgradeCost}`,`加固 · ${options.upgradeCost} 军资`);
+      const refund=L(`Sell · ${options.sellValue} funds`,`拆除 · 回收 ${options.sellValue} 军资`);
+      node.innerHTML=`<div class="building">${unitIcon(tower.type)}<div><h3>${era.units[tower.type]}</h3><strong class="level">${L(`Level ${tower.level}`,`${tower.level} 级工事`)}</strong></div></div><p>${role.desc}</p><div class="tower-actions"><button id="upgrade" class="main-btn">${icon('up')}${up}</button><button id="sell" class="sell-btn">${refund}</button></div>`;
     }
-    $('upgrade').disabled = options.upgradeCost === null || game.gold < options.upgradeCost || terminal() || paused;
-    $('sell').disabled = terminal() || paused;
+    $('upgrade').disabled=options.upgradeCost === null || game.gold < options.upgradeCost || terminal() || paused;
+    $('sell').disabled=terminal() || paused;
   }
   for (const option of $('slot').options) {
-    if (!option.value) continue;
-    const id = Number(option.value);
-    const at = towerAt(id);
-    const label = `${id + 1} 号 · ${at ? era.units[at.type] : '空地'}`;
-    if (option.textContent !== label) option.textContent = label;
+    if (!option.value) { option.textContent=L('Select a site','选择地块'); continue; }
+    const id=Number(option.value), at=towerAt(id);
+    const label=L(`${id+1} · ${at ? era.units[at.type] : 'Empty'}`,`${id+1} 号 · ${at ? era.units[at.type] : '空地'}`);
+    if (option.textContent !== label) option.textContent=label;
   }
+}
+
+function nextCity() {
+  return CITIES[CITIES.findIndex(city=>city.id === game.cityId)+1];
+}
+
+function setLabel(id,text,title=false) {
+  $(id).setAttribute('aria-label',text);
+  if (title) $(id).title=text;
+}
+
+function soundLabel() {
+  setLabel('sound',soundOn ? L('Mute sound','关闭音效') : L('Turn sound on','开启音效'),true);
+}
+
+function refreshLanguage() {
+  document.documentElement.lang=L('en','zh-Hans');
+  document.title=L('Ramparts of China','九州城防');
+  const labels = [
+    ['brand-title','Ramparts of China','九州城防'],['nav-atlas','Fortress atlas','城防图鉴'],['nav-help','How to play','玩法'],
+    ['cities-label','Cities','城池'],['scout-label','Field notes','地形简报'],['health-label','Gate','城防'],['gold-label','Funds','军资'],['wave-label','Wave','波次'],
+    ['eras-title','Era progression','时代进程'],['view-atlas','View atlas','查看图鉴'],['fort-label','Current fortress','当前城防'],['site-label','Site','建造点'],['overlay-replay','Replay city','重守本城']
+  ];
+  for (const [id,en,zh] of labels) setText(id,L(en,zh));
+  for (const [id,en,zh] of [
+    ['game-nav','Game navigation','游戏导航'],['battle-heading','Campaign status','战役状态'],['battlefield','Battlefield','战场'],
+    ['battle','Battlefield. Select a plus sign or use the build site menu.','战场。选择带加号的建造点，也可以使用建造点菜单。'],['build-options','Available defenses','工事选择'],
+    ['era-track','Six historical eras','六个历史时代'],['home-link','Ramparts of China home','九州城防首页'],
+    ['help-open','How to play','玩法'],['codex-open','Fortress atlas','城防图鉴'],['restart','Restart mission','重新开始战役'],['dialog-close','Close','关闭']
+  ]) setLabel(id,L(en,zh),['help-open','codex-open','restart','dialog-close'].includes(id));
+  $('speed').title=L('Change game speed','切换游戏速度');
+  $('home-link').href=`./index.html?lang=${lang}`;
+  for (const id of ['language','dialog-language']) {
+    setText(id,L('中文','English'));
+    $(id).lang=L('zh-Hans','en');
+    setLabel(id,L('切换到中文','Switch to English'),true);
+  }
+  soundLabel();
+  const nodes=$('era-track').children;
+  for (let i=0;i<nodes.length;i++) {
+    const name=getEra(i).name, btn=nodes[i].firstElementChild;
+    btn.textContent=name;
+    btn.setAttribute('aria-label',L(`View ${name} fortress in atlas`,`查看${name}时代城防图鉴`));
+  }
+  const previousMode=dialog.open && dialogMode;
+  if (previousMode === 'gallery') showGallery(galleryFocus);
+  else if (previousMode === 'full-art') showFullArt();
+  else if (previousMode === 'help') showHelp();
+  else if (previousMode === 'cities') showCities();
+  else if (previousMode) confirmAction(previousMode);
+  snapshot='';
+  updateUI();
+  setText('sr-status',liveMessage());
 }
 
 function updateUI() {
-  const signature = [game.era,game.wave,game.phase,game.gold,game.lives,game.kills,game.towers.length,selectedSlot,selectedSlot === null ? '' : towerAt(selectedSlot)?.level,pendingType,paused,speed,statusOverride].join('|');
-  if (snapshot === signature) return;
-  snapshot = signature;
-  const era = ERAS[game.era], options = getOptions(game, selectedSlot), over = terminal();
-  setText('gold', String(game.gold));
-  setText('lives', String(game.lives));
-  setText('wave', `${game.wave} / ${TOTAL_WAVES}`);
-  setText('map-status', paused ? '已暂停' : over ? (game.phase === 'won' ? '已守住' : '已失守') : game.phase === 'wave' ? '交战中' : '整备中');
-  $('map-wrap').classList.toggle('in-wave', game.phase === 'wave');
-  setText('status-line', statusOverride || game.message);
-  setText('era-context', `${era.name}时期`);
-  setText('fort-name', era.fort);
-  $('fort-thumb').style.backgroundPosition = `${(game.era % 3) * 50}% ${Math.floor(game.era / 3) * 100}%`;
-  $('fort-thumb').setAttribute('aria-label', `查看${era.name}时期${era.fort}概念画`);
-  setText('next-era-info', game.era === ERAS.length-1 ? '已进入现代，守住最后的来敌。' : options.eraReady ? `城防可升级至${ERAS[game.era + 1].name}。` : `守住第 ${(game.era+1)*2} 波可进入${ERAS[game.era+1].name}。`);
-  $('advance').hidden = !options.eraReady;
-  $('advance').disabled = paused || over;
-  if (options.eraReady) $('advance').lastElementChild.textContent = `推进至${ERAS[game.era + 1].name}`;
-  $('start').disabled = paused || game.phase !== 'build';
-  $('start').lastElementChild.textContent = game.phase === 'wave' ? `第 ${game.wave} 波交战中` : over ? (game.phase === 'won' ? '战役胜利' : '战役结束') : `迎击第 ${game.wave + 1} 波`;
-  $('speed').textContent = speed + '×';
-  $('speed').setAttribute('aria-label', `游戏速度 ${speed} 倍，点击切换`);
-  $('pause').disabled = over;
-  $('pause').firstElementChild.firstElementChild.setAttribute('href', paused ? '#i-play' : '#i-pause');
-  $('pause').title = paused ? '继续（空格）' : '暂停（空格）';
-  $('pause').setAttribute('aria-label', paused ? '继续' : '暂停');
-  $('slot').disabled = paused || over;
-  const overlay = $('board-overlay');
-  overlay.hidden = !paused && !over;
-  if (!overlay.hidden) {
-    setText('overlay-title', over ? game.phase === 'won' ? '山河关大捷' : '关城失守' : '已暂停');
-    setText('overlay-detail', over ? `${era.name} · 第 ${game.wave} 波 · 击退 ${game.kills} 名敌军` : '战场与守军正在等候你的号令。');
-    setText('overlay-button', over ? '再战一局' : '继续战斗');
-    $('overlay-icon').setAttribute('href', over ? '#i-gate' : '#i-pause');
+  const signature=[lang,game.cityId,game.era,game.wave,game.phase,game.gold,game.lives,game.kills,game.towers.length,selectedSlot,towerAt(selectedSlot)?.level,pendingType,paused,speed,statusOverride].join('|');
+  if(snapshot === signature) return;
+  snapshot=signature;
+  const era=getEra(), options=getOptions(game,selectedSlot), over=terminal(), won=game.phase==='won';
+  const endOfEra=game.era === ERAS.length-1, nextEra=endOfEra ? null : getEra(game.era+1).name;
+  const status=paused ? L('Paused','已暂停') : over ? won ? L('Defended','已守住') : L('Fallen','已失守') : game.phase==='wave' ? L('In battle','交战中') : L('Preparing','整备中');
+  setText('scout-road',game.map.tagline[lang]);setText('scout-tactic',game.map.tactic[lang]);
+  setText('city-name',cityName());setText('gold',String(game.gold));setText('lives',String(game.lives));setText('wave',`${game.wave} / ${TOTAL_WAVES}`);
+  for(const [id,label,value] of [['lives',L('Gate health','城防'),game.lives],['gold',L('Funds','军资'),game.gold],['wave',L('Wave','波次'),game.wave]]) {
+    $(id).parentElement.title=`${label} · ${value}`;
+    $(id).parentElement.setAttribute('aria-label',`${label} ${value}`);
   }
-  [...$('era-track').children].forEach((li,i) => {
-    li.className = i === game.era ? 'current' : i < game.era ? 'past' : '';
-    if (i === game.era) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current');
+  setText('map-status',status); $('map-wrap').classList.toggle('in-wave',game.phase==='wave');
+  setText('status-line',liveMessage()); setText('era-context',L(era.name,`${era.name}时期`));setText('fort-name',era.fort);
+  $('fort-thumb').style.backgroundPosition=`${(game.era%3)*50}% ${Math.floor(game.era/3)*100}%`;
+  setLabel('fort-thumb',L(`View ${era.fort} artwork`,`查看${era.name}时期${era.fort}概念画`));
+  const waveGoal=(game.era+1)*2;
+  setText('next-era-info',endOfEra ? L('Hold the final waves in the modern era.','已进入现代，守住最后的来敌。') : options.eraReady ? L(`${nextEra} defenses are ready.`,`城防可升级至${nextEra}。`) : L(`Hold wave ${waveGoal} to reach ${nextEra}.`,`守住第 ${waveGoal} 波可进入${nextEra}。`));
+  $('advance').hidden=!options.eraReady;
+  $('advance').disabled=paused||over;
+  $('advance').lastElementChild.textContent=options.eraReady ? L(`Advance to ${nextEra}`,`推进至${nextEra}`):L('Advance era','推进时代');
+  $('start').disabled=paused || game.phase!=='build';
+  $('start').lastElementChild.textContent=game.phase==='wave' ? L(`Wave ${game.wave} in battle`,`第 ${game.wave} 波交战中`) : over ? won ? L('Mission cleared','战役胜利') : L('Mission ended','战役结束') : L(`Start wave ${game.wave+1}`,`迎击第 ${game.wave+1} 波`);
+  setText('speed',speed+'×');setLabel('speed',L(`Speed ${speed}×. Click to change.`,`游戏速度 ${speed} 倍，点击切换`));
+  $('pause').disabled=over;
+  $('pause').querySelector('use').setAttribute('href',paused?'#i-play':'#i-pause');
+  setLabel('pause',paused ? L('Resume','继续') : L('Pause','暂停'));
+  $('pause').title=paused ? L('Resume (Space)','继续（空格）') : L('Pause (Space)','暂停（空格）');
+  $('slot').disabled=paused||over;
+  $('board-overlay').hidden=!paused&&!over;
+  if (!$('board-overlay').hidden) {
+    const next=nextCity();
+    setText('overlay-title',over ? won ? L(`${cityName()} defended`,`${cityName()}大捷`):L('The gate has fallen','关城失守') : L('Paused','已暂停'));
+    setText('overlay-detail',over ? L(`${era.name} · Wave ${game.wave} · ${game.kills} defeated`,`${era.name} · 第 ${game.wave} 波 · 击退 ${game.kills} 名敌军`) : L('The battle is on hold.','战场与守军正在等候你的号令。'));
+    setText('overlay-button',won ? next ? L(`Next: ${next.name[lang]}`,`下一城：${next.name[lang]}`) : L('Choose a city','选择城池') : over ? L('Try again','再战一局') : L('Resume battle','继续战斗'));
+    $('overlay-replay').hidden=!won;
+    $('overlay-icon').setAttribute('href',over?'#i-gate':'#i-pause');
+  }
+  [...$('era-track').children].forEach((li,i)=>{
+    li.className=i===game.era?'current':i<game.era?'past':'';
+    if(i===game.era) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current');
   });
-  renderBuild(towerAt(selectedSlot), options, era);
+  renderBuild(towerAt(selectedSlot),options,era);
 }
 
-$('build-options').innerHTML = typeOrder.map(type => `<button type="button" data-build="${type}" class="build-card">${unitIcon(type)}<span class="build-copy"><strong id="type-${type}"></strong><small>${shortDescription[type]}</small></span><span class="cost">${icon('coin')}${TYPES[type].cost}</span></button>`).join('');
-$('era-track').innerHTML = ERAS.map((e,i) => `<li><button type="button" class="era-node" data-era="${i}" aria-label="查看${e.name}时代城防图鉴">${e.name}</button></li>`).join('');
-for (const slot of SLOTS) $('slot').add(new Option(`${slot.id + 1} 号 · 空地`, String(slot.id)));
-$('slot').addEventListener('change', () => selectSlot($('slot').value === '' ? null : Number($('slot').value)));
-$('build-options').addEventListener('click', event => {
-  const button = event.target.closest('[data-build]');
-  if (button) chooseType(button.dataset.build);
+function rebuildSlots() {
+  $('slot').replaceChildren(new Option('',''));
+  for (const slot of game.map.slots) $('slot').add(new Option('',String(slot.id)));
+}
+
+$('build-options').innerHTML=typeOrder.map(type=>`<button type="button" data-build="${type}" class="build-card">${unitIcon(type)}<span class="build-copy"><strong id="type-${type}"></strong><small id="role-${type}"></small></span><span class="cost">${icon('coin')}${TYPES[type].cost}</span></button>`).join('');
+$('era-track').innerHTML=ERAS.map((_,i)=>`<li><button type="button" class="era-node" data-era="${i}"></button></li>`).join('');
+rebuildSlots();
+$('slot').addEventListener('change',()=>selectSlot($('slot').value===''?null:Number($('slot').value)));
+$('build-options').addEventListener('click',event=>{
+  const button=event.target.closest('[data-build]');if(button)chooseType(button.dataset.build);
 });
-$('tower-options').addEventListener('click', event => {
-  const button = event.target.closest('button');
-  if (button?.id === 'upgrade' && upgrade(game, selectedSlot)) {
-    announce(game.message); signal('build'); updateUI();
-  } else if (button?.id === 'sell') confirmAction('sell');
+$('tower-options').addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(button?.id==='upgrade' && upgrade(game,selectedSlot)){announce();signal('build');updateUI();}
+  else if(button?.id==='sell')confirmAction('sell');
 });
-$('start').addEventListener('click', beginWave);
-$('advance').addEventListener('click', () => {
-  if (advanceEra(game)) { announce(game.message); signal('era'); updateUI(); }
+$('start').addEventListener('click',beginWave);
+$('advance').addEventListener('click',()=>{if(advanceEra(game)){announce();signal('era');updateUI();}});
+$('pause').addEventListener('click',togglePause);
+$('speed').addEventListener('click',()=>changeSpeed());
+$('restart').addEventListener('click',()=>hasProgress()?confirmAction('restart'):resetGame());
+$('overlay-button').addEventListener('click',()=>{
+  if(game.phase==='won'){ const next=nextCity(); if(next)resetGame(next.id);else showCities(); }
+  else if(terminal()) resetGame();else togglePause();
 });
-$('pause').addEventListener('click', togglePause);
-$('speed').addEventListener('click', () => changeSpeed());
-$('restart').addEventListener('click', () => confirmAction('restart'));
-$('overlay-button').addEventListener('click', () => terminal() ? resetGame() : togglePause());
-$('sound').addEventListener('click', async () => {
-  const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!Audio) return;
+$('overlay-replay').addEventListener('click',()=>resetGame());
+$('sound').addEventListener('click',async()=>{
+  const Audio=window.AudioContext||window.webkitAudioContext;
+  if(!Audio){announce('audio');updateUI();return;}
   try {
-    if (!audioContext) audioContext = new Audio();
-    await audioContext.resume();
-    soundOn = !soundOn;
-    $('sound').setAttribute('aria-label',soundOn ? '关闭音效' : '开启音效');
+    if(!audioContext) audioContext=new Audio();
+    await audioContext.resume();soundOn=!soundOn;soundLabel();
     $('sound').setAttribute('aria-pressed',String(soundOn));
-    $('sound').title = soundOn ? '关闭音效' : '开启音效';
-    $('sound').querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute');
-    if (soundOn) signal('pick');
-  } catch {
-    announce('当前浏览器无法启用音效。'); updateUI();
-  }
+    $('sound').querySelector('use').setAttribute('href',soundOn?'#i-sound':'#i-mute');if(soundOn)signal('pick');
+  } catch {announce('audio');updateUI();}
 });
-$('fort-thumb').style.backgroundImage = `url("${atlasURL}")`;
-$('fort-thumb').addEventListener('click', () => showGallery());
-$('codex-open').addEventListener('click', () => showGallery());
-$('era-details').addEventListener('click', () => showGallery());
-$('era-track').addEventListener('click', event => {
-  const button = event.target.closest('[data-era]');
-  if (button) showGallery(Number(button.dataset.era));
+function toggleLanguage(){
+  lang=L('zh','en');writeLocal(localeKey,lang);updateAddress();refreshLanguage();
+}
+$('language').addEventListener('click',toggleLanguage);
+$('dialog-language').addEventListener('click',toggleLanguage);
+$('home-link').addEventListener('click',event=>{
+  if (!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey&&hasProgress()){event.preventDefault();confirmAction('home');}
 });
-$('help-open').addEventListener('click', showHelp);
-$('dialog-close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', event => {
-  if (event.target === dialog || event.target.closest('[data-cancel]')) dialog.close();
-  if (event.target.closest('[data-open-art]')) {
-    openDialog('历代城防概念图', `<img class="full-atlas" src="${atlasURL}" alt="上排为远古、商周、秦汉，下排为唐宋、明清、现代的关城演变概念图"><button type="button" class="art-link text-btn" data-back-gallery>← 返回图鉴</button>`, 'full-art');
-    return;
+$('cities-open').addEventListener('click',showCities);
+$('fort-thumb').style.backgroundImage=`url("${atlasURL}")`;
+$('fort-thumb').addEventListener('click',()=>showGallery());
+$('codex-open').addEventListener('click',()=>showGallery());
+$('era-details').addEventListener('click',()=>showGallery());
+$('era-track').addEventListener('click',event=>{const btn=event.target.closest('[data-era]');if(btn)showGallery(Number(btn.dataset.era));});
+$('help-open').addEventListener('click',showHelp);
+$('dialog-close').addEventListener('click',()=>dialog.close());
+dialog.addEventListener('click',event=>{
+  if(event.target===dialog || event.target.closest('[data-cancel]')) {dialog.close();return;}
+  if(event.target.closest('[data-open-art]')) {showFullArt();return;}
+  if(event.target.closest('[data-back-gallery]')){showGallery(galleryFocus);return;}
+  const cityButton=event.target.closest('[data-city]');
+  if(cityButton){
+    cityTarget=cityButton.dataset.city;
+    if(cityTarget===game.cityId && !terminal()) {dialog.close();return;}
+    if(hasProgress()){confirmAction('city');return;}
+    dialog.close();resetGame(cityTarget);return;
   }
-  if (event.target.closest('[data-back-gallery]')) { showGallery(); return; }
-  if (!event.target.closest('[data-confirm]')) return;
-  const mode = dialogMode;
-  dialog.close();
-  if (mode === 'restart') resetGame();
-  if (mode === 'sell' && sell(game, selectedSlot)) { announce(game.message); signal('pick'); updateUI(); }
+  if(!event.target.closest('[data-confirm]'))return;
+  const mode=dialogMode;dialog.close();
+  if(mode==='restart')resetGame();
+  else if(mode==='city')resetGame(cityTarget);
+  else if(mode==='home')location.assign($('home-link').href);
+  else if(mode==='sell' && sell(game,selectedSlot)){announce();signal('pick');updateUI();}
 });
 canvas.addEventListener('pointermove', event => {
   if (event.pointerType === 'touch') return;
@@ -345,13 +467,14 @@ function frame(now) {
     if (game.phase !== before) {
       statusOverride = '';
       signal(game.phase === 'lost' ? 'lost' : 'era');
-      setText('sr-status',game.message);
+      if (game.phase === 'won') { clearedCities.add(game.cityId); writeLocal(clearKey,JSON.stringify([...clearedCities])); }
+      setText('sr-status',getMessage(game,lang));
     }
     updateUI();
   }
-  renderer.draw(game,{ selectedSlot, hoverSlot, showRange:true, lang:'zh' });
+  renderer.draw(game,{ selectedSlot, hoverSlot, showRange:true, lang });
   requestAnimationFrame(frame);
 }
 
-updateUI();
+refreshLanguage();
 requestAnimationFrame(frame);

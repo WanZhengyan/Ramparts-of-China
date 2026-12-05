@@ -1,3 +1,6 @@
+import { CITIES, CITY_BY_ID } from './cities.mjs';
+export { CITIES, CITY_BY_ID };
+
 /** All distances are game-world units and all times are simulation seconds. */
 export const WORLD = { width: 1000, height: 600 };
 export const TOTAL_WAVES = 12;
@@ -15,55 +18,61 @@ export const TYPES = {
   barracks: { name: '兵营', cost: 55, desc: '派出两名守军在路上拦敌，倒下后会重新集结。' },
 };
 
-const controlPoints = [
-  [0,345],[120,345],[207,298],[222,190],[287,156],[385,166],[421,231],
-  [404,349],[430,411],[520,445],[632,428],[674,374],[655,269],[685,195],
-  [774,174],[825,211],[842,272],[897,285],[935,285],
+// Legacy single-map exports use the opening campaign's battlefield.
+export const PATH = CITIES[0].path;
+export const SLOTS = CITIES[0].slots;
+export const PATH_LENGTH = CITIES[0].length;
+export const positionAt = CITIES[0].positionAt;
+
+const englishForts = [
+  ['Village Stockade', 'Slinger Lookout', 'Boulder Platform', 'Watch Hut'],
+  ['Rammed-Earth Wall', 'Timber Bow Tower', 'Stone Platform', 'Garrison Camp'],
+  ['Frontier Gate', 'Crossbow Tower', 'Stone Thrower', 'Frontier Garrison'],
+  ['Gatehouse Towers', 'Great Crossbow', 'Thunderbolt Tower', 'City Patrol'],
+  ['Brick Barbican', 'Matchlock Tower', 'Gate Cannon', 'Gate Garrison'],
+  ['Concrete Stronghold', 'Sentry Tower', 'Support Battery', 'Guard Post'],
 ];
 
-function curve(a, b, c, d, t) {
-  return 0.5 * (2 * b + (-a + c) * t + (2*a - 5*b + 4*c - d) * t*t + (-a + 3*b - 3*c + d) * t*t*t);
+const englishTypes = {
+  archer: { name:'Watchtower', desc:'Rapid single-target fire against the enemy closest to the gate.' },
+  artillery: { name:'Artillery', desc:'Slow attacks strike all enemies near the impact.' },
+  barracks: { name:'Garrison', desc:'Two guards block enemies on the road and return after falling.' },
+};
+
+export function eraText(index, lang='en') {
+  const era = ERAS[index];
+  if (lang === 'zh') return { name:era.name, fort:era.fort, units:era.units };
+  const [fort, archer, artillery, barracks] = englishForts[index];
+  return { name:era.en, fort, units:{ archer, artillery, barracks } };
 }
 
-export const PATH = [];
-for (let i = 0; i < controlPoints.length - 1; i++) {
-  const a = controlPoints[Math.max(0, i-1)], b = controlPoints[i];
-  const c = controlPoints[i+1], d = controlPoints[Math.min(controlPoints.length-1, i+2)];
-  for (let j = 0; j < 10; j++) {
-    const t = j / 10;
-    PATH.push({ x: curve(a[0],b[0],c[0],d[0],t), y: curve(a[1],b[1],c[1],d[1],t) });
-  }
-}
-PATH.push({ x: 935, y: 285 });
-const cumulative = [0];
-for (let i = 1; i < PATH.length; i++) {
-  cumulative.push(cumulative[i-1] + Math.hypot(PATH[i].x-PATH[i-1].x, PATH[i].y-PATH[i-1].y));
-}
-export const PATH_LENGTH = cumulative.at(-1);
-
-export function positionAt(distance) {
-  if (distance <= 0) return { ...PATH[0] };
-  if (distance >= PATH_LENGTH) return { ...PATH.at(-1) };
-  let lo = 0, hi = PATH.length-1;
-  while (hi-lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (cumulative[mid] <= distance) lo = mid;
-    else hi = mid;
-  }
-  const t = (distance-cumulative[lo]) / (cumulative[hi]-cumulative[lo]);
-  return { x: PATH[lo].x + t*(PATH[hi].x-PATH[lo].x), y: PATH[lo].y + t*(PATH[hi].y-PATH[lo].y) };
+export function typeText(type, lang='en') {
+  return lang === 'zh' ? TYPES[type] : { ...englishTypes[type], cost:TYPES[type].cost };
 }
 
-export const SLOTS = [
-  [132,272],[285,232],[344,99],[331,327],[482,279],
-  [487,373],[569,505],[603,351],[743,260],[789,108],
-].map(([x,y],id) => {
-  let nearest = 0;
-  for (let i = 1; i < PATH.length; i++) {
-    if ((PATH[i].x-x)**2 + (PATH[i].y-y)**2 < (PATH[nearest].x-x)**2 + (PATH[nearest].y-y)**2) nearest = i;
+// Store the event and its original parameters so switching language does not
+// replay an action or accidentally describe a different tower or era.
+function report(g, key, values={}) {
+  g.feedback = { key, ...values };
+  g.message = getMessage(g);
+}
+
+export function getMessage(g, lang='en') {
+  const { key, era, type, level, wave } = g.feedback;
+  const zh = lang === 'zh';
+  switch (key) {
+    case 'ready': return zh ? '选择道路旁的地基，建好防御后开始第一波。' : 'Choose a roadside plot and build before starting the first wave.';
+    case 'built': return zh ? eraText(era,lang).units[type]+'已建成。' : eraText(era,lang).units[type]+' built.';
+    case 'upgraded': return zh ? eraText(era,lang).units[type]+'升至 '+level+' 级。' : eraText(era,lang).units[type]+' upgraded to level '+level+'.';
+    case 'sold': return zh ? '已拆除建筑并收回部分军资。' : 'Structure sold. Part of its cost was recovered.';
+    case 'era': return zh ? '进入'+eraText(era,lang).name+'，全军强化，城门修复。' : eraText(era,lang).name+' reached. Defenses strengthened and the gate repaired.';
+    case 'wave': return zh ? '第 '+wave+' 波来袭。' : 'Wave '+wave+' is approaching.';
+    case 'won': return zh ? '十二波尽退，'+g.map.name.zh+'守住了。' : 'All twelve waves repelled. '+g.map.name.en+' holds.';
+    case 'canAdvance': return zh ? '关城守住了，可以进入下一个时代。' : 'Wave cleared. A new era is available.';
+    case 'cleared': return zh ? '本波守住了，整备城防后可开始下一波。' : 'Wave cleared. Prepare the city for the next assault.';
+    case 'lost': return zh ? '城门失守，再试一次不同的布防。' : 'The gate has fallen. Try a different defense.';
   }
-  return { id, x, y, rallyDistance: cumulative[nearest] };
-});
+}
 
 const FOES = {
   raider:  { health: 1,    speed: 49, damage: 6,  reward: 4, leak: 1 },
@@ -71,23 +80,18 @@ const FOES = {
   brute:   { health: 2.15, speed: 39, damage: 11, reward: 7, leak: 2 },
   captain: { health: 5,    speed: 34, damage: 16, reward: 14, leak: 3 },
 };
-// Authored waves alternate a new threat with a tougher mixed wave for that era.
-const WAVE_PLANS = [
-  ['aaaaaaa', 1.80], ['aarraaarra', 1.50],
-  ['rraarraarrar', 1.25], ['aabraarbaara', 1.25],
-  ['rrarraarrbrrar', 1.02], ['aabaarbraabarc', 1.15],
-  ['brarrbarrrbarrb', 1.04], ['aarbrarbbraarrac', 1.03],
-  ['rrrbarrrbarrrbaar', .85], ['abbarrrabbarrabrac', .96],
-  ['rrbrrbarrbarrbbrrra', .83], ['abrrbarbcrrabbrarrbac', .95],
-];
 const foeLetter = { a:'raider', r:'runner', b:'brute', c:'captain' };
 
-export function createGame() {
-  return {
+export function createGame(cityId='jinzhou') {
+  const map = Object.hasOwn(CITY_BY_ID,cityId) ? CITY_BY_ID[cityId] : CITIES[0];
+  const game = {
+    cityId:map.id, map,
     phase: 'build', era: 0, wave: 0, gold: 120, lives: 15, maxLives: 15, kills: 0,
-    time: 0, towers: [], enemies: [], shots: [], soldiers: [], message: '在道路旁选择地基，建好防御后开始第一波。',
+    time: 0, towers: [], enemies: [], shots: [], soldiers: [],
     nextId: 1, spawned: 0, waveCount: 0, spawnTimer: 0,
   };
+  report(game,'ready');
+  return game;
 }
 
 function eraReady(g) {
@@ -120,10 +124,10 @@ function canEdit(g) {
 function guardStats(g, tower) { return Math.round(47 * towerPower(g, tower)); }
 
 function stationGuards(g, tower) {
-  const rally = SLOTS[tower.slotId].rallyDistance;
+  const rally = g.map.slots[tower.slotId].rallyDistance;
   for (let i = 0; i < 2; i++) {
     const distance = rally + (i === 0 ? -8 : 8);
-    const p = positionAt(distance), next = positionAt(distance+1);
+    const p = g.map.positionAt(distance), next = g.map.positionAt(distance+1);
     const length = Math.hypot(next.x-p.x,next.y-p.y) || 1;
     const offset = i === 0 ? -7 : 7;
     const maxHp = guardStats(g, tower);
@@ -143,14 +147,14 @@ function refreshGuards(g, tower) {
 }
 
 export function build(g, slotId, type) {
-  const slot = SLOTS[slotId];
+  const slot = g.map.slots[slotId];
   if (!canEdit(g) || !slot || slot.id !== slotId || !Object.hasOwn(TYPES, type)) return false;
   if (g.towers.some(t => t.slotId === slotId) || g.gold < TYPES[type].cost) return false;
   g.gold -= TYPES[type].cost;
   const tower = { slotId, type, x:slot.x, y:slot.y, level:1, range:rangeFor(type,1), spent:TYPES[type].cost, cooldown:0 };
   g.towers.push(tower);
   if (type === 'barracks') stationGuards(g,tower);
-  g.message = ERAS[g.era].units[type] + '已建成。';
+  report(g,'built',{era:g.era,type});
   return true;
 }
 
@@ -163,7 +167,7 @@ export function upgrade(g, slotId) {
   tower.level++;
   tower.range = rangeFor(tower.type,tower.level);
   if (tower.type === 'barracks') refreshGuards(g,tower);
-  g.message = ERAS[g.era].units[tower.type] + '升至 ' + tower.level + ' 级。';
+  report(g,'upgraded',{era:g.era,type:tower.type,level:tower.level});
   return true;
 }
 
@@ -173,7 +177,7 @@ export function sell(g, slotId) {
   g.gold += Math.floor(tower.spent*.7);
   g.towers = g.towers.filter(t => t !== tower);
   g.soldiers = g.soldiers.filter(s => s.slotId !== slotId);
-  g.message = '已拆除建筑并收回部分铜钱。';
+  report(g,'sold');
   return true;
 }
 
@@ -182,7 +186,7 @@ export function advanceEra(g) {
   g.era++;
   g.lives = Math.min(g.maxLives,g.lives+2);
   for (const t of g.towers) if (t.type === 'barracks') refreshGuards(g,t);
-  g.message = '进入' + ERAS[g.era].name + '，全军强化，关门修复。';
+  report(g,'era',{era:g.era});
   return true;
 }
 
@@ -192,16 +196,16 @@ export function startWave(g) {
   g.phase = 'wave';
   g.wave++;
   g.spawned = 0;
-  g.waveCount = WAVE_PLANS[g.wave-1][0].length;
+  g.waveCount = g.map.waves[g.wave-1][0].length;
   g.spawnTimer = .2;
-  g.message = '第 ' + g.wave + ' 波来袭。';
+  report(g,'wave',{wave:g.wave});
   return true;
 }
 
 function spawn(g, letter) {
   const kind = foeLetter[letter], def = FOES[kind];
   const maxHp = Math.round(30 * 1.266**(g.wave-1) * def.health);
-  g.enemies.push({ id:g.nextId++, kind, ...positionAt(0), distance:0, hp:maxHp, maxHp,
+  g.enemies.push({ id:g.nextId++, kind, ...g.map.positionAt(0), distance:0, hp:maxHp, maxHp,
     speed:def.speed, damage:def.damage*(1+.19*(g.wave-1)), cooldown:0 });
 }
 
@@ -282,11 +286,11 @@ function march(g, dt, blocked) {
     e.cooldown = Math.max(0,e.cooldown-dt);
     if (!blocked.has(e.id)) {
       e.distance += e.speed*dt;
-      if (e.distance >= PATH_LENGTH) {
+      if (e.distance >= g.map.length) {
         g.lives = Math.max(0,g.lives-FOES[e.kind].leak);
         continue;
       }
-      Object.assign(e,positionAt(e.distance));
+      Object.assign(e,g.map.positionAt(e.distance));
     }
     survivors.push(e);
   }
@@ -296,11 +300,11 @@ function march(g, dt, blocked) {
 function finishWave(g) {
   if (g.wave === TOTAL_WAVES) {
     g.phase = 'won';
-    g.message = '十二波尽退，关城守住了。';
+    report(g,'won');
   } else {
     g.phase = 'build';
     g.gold += 17 + g.wave;
-    g.message = eraReady(g) ? '关城守住了，可以进入下一个时代。' : '本波守住了，整备城防后可开始下一波。';
+    report(g,eraReady(g) ? 'canAdvance' : 'cleared');
   }
   g.shots.length = 0;
   for (const s of g.soldiers) {
@@ -316,18 +320,19 @@ function step(g, dt) {
   g.time += dt;
   for (const p of g.shots) p.life -= dt;
   g.shots = g.shots.filter(p => p.life > 0);
-  const [plan, spacing] = WAVE_PLANS[g.wave-1];
+  const [plan, spacing] = g.map.waves[g.wave-1];
   g.spawnTimer -= dt;
   if (g.spawned < plan.length && g.spawnTimer <= 0) {
     spawn(g,plan[g.spawned++]);
     g.spawnTimer += spacing;
+    if (g.map.groupSize && g.spawned % g.map.groupSize === 0) g.spawnTimer += g.map.groupRest;
   }
   towersAct(g,dt);
   const blocked = troopsAct(g,dt);
   march(g,dt,blocked);
   if (g.lives <= 0) {
     g.phase = 'lost';
-    g.message = '关门失守，再试一次不同的布防。';
+    report(g,'lost');
   } else if (g.spawned === plan.length && g.enemies.length === 0) finishWave(g);
 }
 

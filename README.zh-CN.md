@@ -1,0 +1,42 @@
+# 九州城防
+
+一款以六座中国城市为舞台的网页塔防游戏。你可以守锦州的山口、杭州的湖堤，也可以去北京守通往城门的大道。每座城各有一条路线、一组建造点和十二波敌军。官网和游戏都支持中英切换。
+
+**[打开游戏官网](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh)** · [直接守卫锦州](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&lang=zh) · [English](./README.md)
+
+![河畔的中国城楼与石桥。](./assets/ramparts-landscape.webp)
+
+## 选择城市
+
+六关从一开始就可以任选。通关后可以进入下一座城市，也可以从战场菜单换关。
+
+| 城市 | 地图 | 守城提示 |
+| --- | --- | --- |
+| [锦州](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&lang=zh) | 辽西关道 | 哨塔照应两处弯道，后方留兵营拦住领队。 |
+| [西安](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=xian&lang=zh) | 关中塬道 | 重兵沿塬道迂回，弯道内侧的塔可以打到两段路。 |
+| [成都](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=chengdu&lang=zh) | 蜀地竹径 | 快兵容易冲过去，让守军把他们拦在哨塔射程内。 |
+| [杭州](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=hangzhou&lang=zh) | 湖畔长堤 | 敌人一簇簇上堤，用重塔打密集队列。 |
+| [南京](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=nanjing&lang=zh) | 江岸山城 | 领队与随从一起走回头弯，在弯道集中火力。 |
+| [北京](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=beijing&lang=zh) | 京畿门道 | 混合兵种沿三段门道推进，让三类工事互相照应。 |
+
+## 如何守城
+
+点路旁的地基建哨塔、重塔或兵营。哨塔打单个目标，重塔能打中一群敌人，兵营会派两名守军到路上拦敌。准备好后迎战下一波，所得军资可用于建新塔或原地升级。
+
+每一关都从远古走到商周、秦汉、唐宋、明清和现代。每守过两波，就可以推进时代、修复城门并强化已有工事。撑过第十二波且城防仍大于零，这座城市就算守住了。交战时也能切换语言，战局会继续。
+
+[查看六个时代的城防概念图](./assets/fortress-eras.webp)。城市为美术提供灵感，具体路线、战役和跨时代设定为原创游戏设计。
+
+## 本地运行
+
+进入项目目录后运行以下命令，打开[官网首页](http://localhost:8000/?lang=zh)或[游戏页面](http://localhost:8000/play.html?lang=zh)。
+
+```sh
+python3 -m http.server 8000
+```
+
+使用 Node.js 20 或更新版本运行战役测试，无需安装 npm 包。
+
+```sh
+node --test
+```
