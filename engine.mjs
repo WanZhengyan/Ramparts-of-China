@@ -3,7 +3,6 @@ export { CITIES, CITY_BY_ID };
 
 /** All distances are game-world units and all times are simulation seconds. */
 export const WORLD = { width: 1000, height: 600 };
-export const TOTAL_WAVES = 12;
 export const ERAS = [
   { name: '远古', en: 'Prehistory', fort: '聚落木栅', units: { archer: '投石望台', artillery: '滚石台', barracks: '守夜草庐', fire:'篝火台', frost:'冷泉台', drum:'石鼓台', stable:'牧骑营' } },
   { name: '商周', en: 'Shang–Zhou', fort: '夯土城垣', units: { archer: '木楼弓手', artillery: '擂石台', barracks: '戍卫营', fire:'燎火台', frost:'雾泉台', drum:'铜鼓楼', stable:'驯马营' } },
@@ -66,44 +65,68 @@ function report(g, key, values={}) {
 }
 
 export function getMessage(g, lang='en') {
-  const { key, era, type, level, wave } = g.feedback;
+  const { key, era, type, level } = g.feedback;
   const zh = lang === 'zh';
   switch (key) {
-    case 'ready': return zh ? '选择道路旁的地基，建好防御后开始第一波。' : 'Choose a roadside plot and build before starting the first wave.';
+    case 'ready': return zh ? '选择道路旁的地基，布防后开启守城。' : 'Choose a roadside plot and build before starting the defense.';
     case 'built': return zh ? eraText(era,lang).units[type]+'已建成。' : eraText(era,lang).units[type]+' built.';
     case 'upgraded': return zh ? eraText(era,lang).units[type]+'升至 '+level+' 级。' : eraText(era,lang).units[type]+' upgraded to level '+level+'.';
     case 'sold': return zh ? '已拆除建筑并收回部分军资。' : 'Structure sold. Part of its cost was recovered.';
     case 'era': return zh ? '进入'+eraText(era,lang).name+'，全军强化，城门修复。' : eraText(era,lang).name+' reached. Defenses strengthened and the gate repaired.';
-    case 'wave': return zh ? '第 '+wave+' 波来袭。' : 'Wave '+wave+' is approaching.';
-    case 'won': return zh ? '十二波尽退，'+g.map.name.zh+'守住了。' : 'All twelve waves repelled. '+g.map.name.en+' holds.';
-    case 'canAdvance': return zh ? '关城守住了，可以进入下一个时代。' : 'Wave cleared. A new era is available.';
-    case 'cleared': return zh ? '本波守住了，整备城防后可开始下一波。' : 'Wave cleared. Prepare the city for the next assault.';
+    case 'started': return zh ? '敌军已出发。击退来敌，随时补建防御。' : 'The enemy is on the march. Spend each bounty on defenses as you fight.';
+    case 'won': return zh ? '全线守住，'+g.map.name.zh+'守城成功。' : 'The last attackers are gone. '+g.map.name.en+' holds.';
     case 'lost': return zh ? '城门失守，再试一次不同的布防。' : 'The gate has fallen. Try a different defense.';
   }
 }
 
 const FOES = {
-  raider:  { health: 1,    speed: 49, damage: 6,  reward: 4, leak: 1 },
-  runner:  { health: .66,  speed: 77, damage: 4,  reward: 4, leak: 1 },
-  brute:   { health: 2.15, speed: 39, damage: 11, reward: 7, leak: 2 },
-  captain: { health: 5,    speed: 34, damage: 16, reward: 14, leak: 3 },
+  raider:  { health: 1,    speed: 49, damage: 6,  reward: 6, leak: 1 },
+  runner:  { health: .66,  speed: 77, damage: 4,  reward: 6, leak: 1 },
+  brute:   { health: 2.15, speed: 39, damage: 11, reward: 9, leak: 2 },
+  captain: { health: 5,    speed: 34, damage: 16, reward: 17, leak: 3 },
 };
 const foeLetter = { a:'raider', r:'runner', b:'brute', c:'captain' };
+
+// The encounter score is a continuous arrival timetable. Road traffic, combat
+// cooldowns, health, and status effects continue across every era boundary.
+function composeTimeline(city) {
+  const arrivals = [], eraStarts = [0];
+  let at = .2;
+  for (const [part,[line,spacing]] of city.waves.entries()) {
+    const era = Math.floor(part/2);
+    if (eraStarts[era] === undefined) eraStarts[era] = at;
+    for (const [index,letter] of Array.from(line).entries()) {
+      arrivals.push({ at,era,kind:foeLetter[letter] });
+      at += spacing;
+      if (city.groupSize && (index+1) % city.groupSize === 0) at += city.groupRest;
+    }
+  }
+  const lastArrival = arrivals.at(-1).at;
+  return { arrivals,eraStarts,lastArrival };
+}
+
+const timelines = new Map(CITIES.map(city=>[city.id,composeTimeline(city)]));
+
+export function eraProgress(g) {
+  const timeline = timelines.get(g.cityId);
+  const start = timeline.eraStarts[g.era];
+  const end = timeline.eraStarts[g.era+1] ?? timeline.lastArrival;
+  const duration = end-start;
+  const elapsed = Math.max(0,Math.min(duration,g.time-start));
+  return { elapsed,duration,remaining:duration-elapsed,fraction:elapsed/duration };
+}
 
 export function createGame(cityId='jinzhou') {
   const map = Object.hasOwn(CITY_BY_ID,cityId) ? CITY_BY_ID[cityId] : CITIES[0];
   const game = {
     cityId:map.id, map,
-    phase: 'build', era: 0, wave: 0, gold: 120, lives: 15, maxLives: 15, kills: 0,
-    time: 0, towers: [], enemies: [], shots: [], soldiers: [],
-    nextId: 1, spawned: 0, waveCount: 0, spawnTimer: 0,
+    phase: 'build', era: 0, gold: 120, lives: 15, maxLives: 15, kills: 0,
+    time: 0, towers: [], enemies: [], shots: [], soldiers: [], rewards: [],
+    nextId: 1, spawned: 0, totalEnemies:timelines.get(map.id).arrivals.length,
+    campaignDuration:timelines.get(map.id).lastArrival, spawnTimer: .2,
   };
   report(game,'ready');
   return game;
-}
-
-function eraReady(g) {
-  return g.phase === 'build' && g.era < ERAS.length-1 && g.wave >= 2*(g.era+1);
 }
 
 const combatProfiles = {
@@ -210,7 +233,7 @@ function improvementCost(t) {
 export function getOptions(g, slotId) {
   const t = g.towers.find(tower => tower.slotId === slotId);
   return { build: { ...buildPrices },
-    upgradeCost: improvementCost(t), sellValue: t ? Math.floor(t.spent*.7) : 0, eraReady: eraReady(g) };
+    upgradeCost: improvementCost(t), sellValue: t ? Math.floor(t.spent*.7) : 0 };
 }
 
 function canEdit(g) {
@@ -285,33 +308,27 @@ export function sell(g, slotId) {
   return true;
 }
 
-export function advanceEra(g) {
-  if (!eraReady(g)) return false;
-  g.era++;
+function enterEra(g,era) {
+  g.era = era;
   g.lives = Math.min(g.maxLives,g.lives+2);
   refreshTowers(g);
   for (const t of g.towers) if (t.stats.troops) refreshGuards(g,t);
-  report(g,'era',{era:g.era});
-  return true;
+  report(g,'era',{era});
 }
 
-export function startWave(g) {
-  if (g.phase !== 'build' || g.wave >= TOTAL_WAVES) return false;
-  advanceEra(g);
+export function startCampaign(g) {
+  if (g.phase !== 'build') return false;
   g.phase = 'wave';
-  g.wave++;
-  g.spawned = 0;
-  g.waveCount = g.map.waves[g.wave-1][0].length;
-  g.spawnTimer = .2;
-  report(g,'wave',{wave:g.wave});
+  report(g,'started');
   return true;
 }
 
-function spawn(g, letter) {
-  const kind = foeLetter[letter], def = FOES[kind];
-  const maxHp = Math.round(30 * 1.266**(g.wave-1) * def.health);
+function spawn(g,kind) {
+  const def = FOES[kind];
+  const strength = 11*g.spawned/(g.totalEnemies-1);
+  const maxHp = Math.round(30 * 1.25**strength * def.health);
   g.enemies.push({ id:g.nextId++, kind, ...g.map.positionAt(0), distance:0, hp:maxHp, maxHp,
-    speed:def.speed, damage:def.damage*(1+.19*(g.wave-1)), cooldown:0,
+    speed:def.speed, damage:def.damage*(1+.19*strength), cooldown:0,
     burnTime:0, burnDps:0, slowTime:0, slowFraction:0 });
 }
 
@@ -417,7 +434,9 @@ function march(g, dt, blocked) {
     }
     if (e.hp <= 0) {
       g.kills++;
-      g.gold += FOES[e.kind].reward;
+      const amount = FOES[e.kind].reward;
+      g.gold += amount;
+      g.rewards.push({ id:e.id,x:e.x,y:e.y,amount,life:1.2,maxLife:1.2 });
       continue;
     }
     e.cooldown = Math.max(0,e.cooldown-dt);
@@ -438,37 +457,23 @@ function march(g, dt, blocked) {
   g.enemies = survivors;
 }
 
-function finishWave(g) {
-  if (g.wave === TOTAL_WAVES) {
-    g.phase = 'won';
-    report(g,'won');
-  } else {
-    g.phase = 'build';
-    g.gold += 17 + g.wave;
-    report(g,eraReady(g) ? 'canAdvance' : 'cleared');
-  }
-  g.shots.length = 0;
-  for (const s of g.soldiers) {
-    s.hp = s.maxHp;
-    s.x = s.rallyX;
-    s.y = s.rallyY;
-    s.respawn = 0;
-    s.cooldown = 0;
-    s.enemyId = null;
-  }
-  for (const t of g.towers) t.cooldown = 0;
-}
-
 function step(g, dt) {
   g.time += dt;
   for (const p of g.shots) p.life -= dt;
   g.shots = g.shots.filter(p => p.life > 0);
-  const [plan, spacing] = g.map.waves[g.wave-1];
-  g.spawnTimer -= dt;
-  if (g.spawned < plan.length && g.spawnTimer <= 0) {
-    spawn(g,plan[g.spawned++]);
-    g.spawnTimer += spacing;
-    if (g.map.groupSize && g.spawned % g.map.groupSize === 0) g.spawnTimer += g.map.groupRest;
+  for (const reward of g.rewards) reward.life -= dt;
+  g.rewards = g.rewards.filter(reward => reward.life > 0);
+
+  if (g.spawned < g.totalEnemies) {
+    g.spawnTimer -= dt;
+    if (g.spawnTimer <= 1e-9) {
+      const timeline = timelines.get(g.cityId).arrivals;
+      const arrival = timeline[g.spawned];
+      if (arrival.era !== g.era) enterEra(g,arrival.era);
+      spawn(g,arrival.kind);
+      g.spawned++;
+      if (g.spawned < g.totalEnemies) g.spawnTimer += timeline[g.spawned].at-arrival.at;
+    }
   }
   towersAct(g,dt);
   const blocked = troopsAct(g,dt);
@@ -476,7 +481,10 @@ function step(g, dt) {
   if (g.lives <= 0) {
     g.phase = 'lost';
     report(g,'lost');
-  } else if (g.spawned === plan.length && g.enemies.length === 0) finishWave(g);
+  } else if (g.spawned === g.totalEnemies && g.enemies.length === 0) {
+    g.phase = 'won';
+    report(g,'won');
+  }
 }
 
 export function tick(g, dt) {

@@ -54,12 +54,16 @@
       <div class="battle-identity"><h1 id="city-name">Jinzhou</h1><button id="cities-open" class="campaign-badge" aria-haspopup="dialog"><svg class="ic"><use href="#i-flag"/></svg><span id="cities-label">Cities</span><span aria-hidden="true">⌄</span></button></div>
       <div class="stats">
         <div class="stat"><svg class="ic health"><use href="#i-heart"/></svg><span id="health-label">Gate</span><b id="lives">—</b></div>
-        <div class="stat"><svg class="ic gold"><use href="#i-coin"/></svg><span id="gold-label">Funds</span><b id="gold">—</b></div>
-        <div class="stat"><svg class="ic wave"><use href="#i-flag"/></svg><span id="wave-label">Wave</span><b id="wave">—</b></div>
+        <div class="stat funds-stat"><span id="income-pop" hidden></span><svg class="ic gold"><use href="#i-coin"/></svg><span id="gold-label">Funds</span><b id="gold">—</b></div>
+        <div class="stat"><svg class="ic wave"><use href="#i-flag"/></svg><span id="kills-label">Defeated</span><b id="kills">—</b></div>
       </div>
     </section>
     <div class="game-layout">
       <section class="battle-col" id="battlefield" aria-label="Battlefield">
+        <section id="tutorial-card" class="tutorial-card" hidden aria-labelledby="tutorial-title">
+          <div class="lesson-copy"><div class="lesson-heading"><svg class="ic" aria-hidden="true"><use href="#i-book"/></svg><span id="tutorial-kicker">Training</span></div><h2 id="tutorial-title"></h2><p id="tutorial-detail"></p></div>
+          <div class="lesson-actions"><button type="button" class="main-btn" id="tutorial-action"></button><button type="button" class="text-btn" id="tutorial-skip">Skip</button></div>
+        </section>
         <div class="battle-frame">
           <div class="map-wrap" id="map-wrap">
             <canvas id="battle" width="1000" height="600" aria-label="Battlefield. Choose a plus sign or select a build site using the site menu."></canvas>
@@ -75,7 +79,7 @@
               <button id="restart" class="small-control" title="Restart mission" aria-label="Restart mission"><svg class="ic"><use href="#i-restart"/></svg></button>
             </div>
             <p id="status-line" aria-live="polite">Build defenses along the road.</p>
-            <button id="start" class="main-btn"><svg class="ic"><use href="#i-play"/></svg><span>Start wave 1</span></button>
+            <button id="start" class="main-btn"><svg class="ic"><use href="#i-play"/></svg><span>Start defense</span></button>
           </div>
         </div>
         <div class="eras">
@@ -95,7 +99,7 @@
           <button id="fort-thumb" class="fort-thumb" type="button" aria-label="View fortress art"></button>
           <div class="era-action-head"><svg class="ic"><use href="#i-gate"/></svg><div><span id="fort-label">Current fortress</span><strong id="fort-name">—</strong></div></div>
           <p id="next-era-info"></p>
-          <button id="advance" class="era-btn" hidden><svg class="ic"><use href="#i-up"/></svg><span>Advance era</span></button>
+          <progress id="era-clock" value="0" max="1" aria-label="Era progress"></progress>
         </div>
         <details class="scout-report"><summary><span id="scout-label">Field notes</span><span id="scout-road"></span></summary><p id="scout-tactic"></p></details>
       </aside>

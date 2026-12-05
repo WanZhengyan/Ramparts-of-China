@@ -1,8 +1,8 @@
 # Ramparts of China
 
-A browser tower defense game set in six Chinese cities. Hold a mountain pass in Jinzhou, catch a rush on Hangzhou’s lake causeway, or defend the avenues of Beijing. Each city has its own road, building sites and twelve enemy waves. Every city can be played in English or Chinese.
+A browser tower defense game set in six Chinese cities. Hold a mountain pass in Jinzhou, catch a rush on Hangzhou’s lake causeway, or defend the avenues of Beijing. Each city has its own road, building sites and a continuous stream of attackers. Every city can be played in English or Chinese.
 
-**[Play in your browser](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en)** · [Start the first mission](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&lang=en) · [简体中文](./README.zh-CN.md)
+**[Play in your browser](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en)** · [Start the first mission](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&lang=en) · [Play the tutorial](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&lang=en&tutorial=1) · [简体中文](./README.zh-CN.md)
 
 ![An illustrated Chinese gatehouse overlooks a river and a stone bridge.](./assets/ramparts-landscape.webp)
 
@@ -33,9 +33,9 @@ Choose a roadside plot and compare seven defenses before spending your starting 
 | War drum | 50 | Speeds up nearby ranged towers. Where drums overlap, the strongest bonus applies. |
 | Cavalry camp | 70 | Fields one mounted defender to hold a tougher enemy. |
 
-Select a building to inspect its attributes and compare its next upgrade. In Chengdu, try a frost tower before a bend and let guards catch the runners that get through. Start each wave when you are ready and spend your earnings on additional plots or stronger defenses.
+Select a building to inspect its attributes and compare its next upgrade. In Chengdu, try a frost tower before a bend and let guards catch the runners that get through. Start the siege once. Each kill pays immediately. Raiders and runners earn 6 funds, brutes earn 9 and captains earn 17. Select an empty plot to build or select an existing defense to upgrade while enemies are still on the road. The interactive tutorial takes you through your first tower, kill and mid-battle purchase.
 
-Each mission spans prehistory, Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and the modern era. After every two waves you can advance, repair the gate and strengthen your existing defenses. Finish wave twelve with the gate standing to clear that city. Change the interface language during a wave without interrupting the battle.
+Each mission spans prehistory, Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and the modern era. As the attack progresses, the city advances automatically and existing defenses grow stronger. Repel the last attackers with the gate still standing to win. You can switch languages during battle.
 
 [View the six-era fortress illustration](./assets/fortress-eras.webp). The cities inspire the scenery. The routes, battles and journeys through time are original game designs.
 

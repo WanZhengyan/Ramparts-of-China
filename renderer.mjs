@@ -1051,6 +1051,39 @@ function ring(c,x,y,selected,scale) {
   c.restore();
 }
 
+// Draw at a consistent reading size while anchoring each payout to its enemy.
+function drawRewards(c, rewards, scale) {
+  if (!rewards?.length) return;
+  c.save();
+  c.font = 'bold 11px system-ui, sans-serif';
+  c.textAlign = 'left';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  for (const reward of rewards) {
+    const remaining = Math.max(0, Math.min(1, reward.life / reward.maxLife));
+    if (!remaining) continue;
+    const progress = 1 - remaining;
+    const lateral = ((reward.id % 3) - 1) * 3 * scale;
+    const x = Math.max(11 * scale, Math.min(W - 23 * scale, reward.x + lateral));
+    const y = Math.max(10 * scale, reward.y - (12 + 13 * progress) * scale);
+    c.save();
+    c.translate(x,y);
+    c.scale(scale,scale);
+    c.globalAlpha = Math.min(1, remaining * 3.5);
+    ellipse(c,-6,0,4.1,4.1,'#f3c777','#71502c',1.2);
+    c.fillStyle = '#986b36';
+    c.fillRect(-7.25,-1.25,2.5,2.5);
+    const label = '+' + reward.amount;
+    c.lineWidth = 2.6;
+    c.strokeStyle = '#55482e';
+    c.strokeText(label,0,.3);
+    c.fillStyle = '#ffe5a3';
+    c.fillText(label,0,.3);
+    c.restore();
+  }
+  c.restore();
+}
+
 function resolveId(value) {
   if(value==null)return null;
   return typeof value==='object'?value.id:value;
@@ -1064,9 +1097,11 @@ export function createRenderer(canvas) {
   let currentMap=CITY_BY_ID.jinzhou;
   let paintedMap=null,paintedEra=-1;
   let occupied=new Map(),sizes=battleSizes(W);
+  let rewardScale=1;
 
   function resize(map,age) {
     const rect=canvas.getBoundingClientRect();
+    rewardScale=Math.min(3.6,Math.max(1,W/(rect.width||W)));
     sizes=battleSizes(rect.width||W,canvas.hasAttribute?.('data-preview')||canvas.classList?.contains('city-preview'));
     const density=Math.min(2,canvas.ownerDocument.defaultView?.devicePixelRatio||1);
     const next=Math.max(.55,Math.min(2.5,(rect.width||W)*density/W));
@@ -1123,6 +1158,7 @@ export function createRenderer(canvas) {
       const origin=g.towers.find(t=>t.x===shot.fromX&&t.y-10===shot.fromY);
       projectile(c,shot,origin,sizes);
     }
+    drawRewards(c,g.rewards,rewardScale);
   }
 
   function slotAt(clientX,clientY) {

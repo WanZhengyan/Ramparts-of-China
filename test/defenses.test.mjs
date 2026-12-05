@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   TYPES, build, createGame, eraText, getOptions, getStats, sell,
-  startWave, statRows, tick, typeText, upgrade,
+  startCampaign, statRows, tick, typeText, upgrade,
 } from '../engine.mjs';
 
 const types = ['archer','artillery','barracks','fire','frost','drum','stable'];
@@ -11,9 +11,9 @@ function near(actual, expected) {
   assert.ok(Math.abs(actual-expected) < 0.0001, `expected ${actual} to be close to ${expected}`);
 }
 
-// Start an ordinary wave and isolate its first enemy to measure one effect at a time.
+// Start an ordinary campaign and isolate its first enemy to measure one effect at a time.
 function isolatedTarget(game, distance) {
-  assert.ok(startWave(game));
+  assert.ok(startCampaign(game));
   tick(game, .3);
   const enemy = game.enemies[0];
   assert.ok(enemy);
@@ -172,23 +172,22 @@ test('cavalry intercepts at a longer distance, can fall and return, and disbands
   assert.ok(other.soldiers.every(s=>s.hp===foot.troopHp));
 });
 
-test('a seven-building roster can clear the twelve-wave Jinzhou campaign', () => {
+test('a seven-building roster can hold Jinzhou throughout one uninterrupted campaign', () => {
   const game = createGame();
   const order = [
     [1,'archer'],[3,'artillery'],[4,'fire'],[5,'drum'],
     [7,'frost'],[8,'stable'],[6,'barracks'],
   ];
   let next = 0;
-  for(let wave=1; wave<=12; wave++) {
+  assert.ok(startCampaign(game));
+  for (let i=0; i<3000 && game.phase==='wave'; i++) {
     while(next<order.length && build(game,...order[next])) next++;
     if(next===order.length) {
       for(const level of [1,2]) {
         for(const tower of game.towers) if(tower.level===level) upgrade(game,tower.slotId);
       }
     }
-    assert.ok(startWave(game));
-    tick(game,240);
-    assert.notEqual(game.phase,'wave');
+    tick(game,.25);
   }
   assert.equal(Object.keys(TYPES).length,game.towers.length);
   assert.equal(game.era,5);

@@ -5,20 +5,20 @@ import { createRenderer } from './renderer.mjs';
 const copy = {
   en: {
     brand: 'Ramparts of China', title: 'Ramparts of China · City tower defense',
-    cities: 'Cities', forts: 'City walls', first: 'Start campaign', choose: 'Choose a city',
-    lead: 'Choose a city and hold its gate for twelve waves. Post guards at a bend, slow the enemy with frost, then set the column ablaze as your fortress advances through six eras.',
-    citiesTitle: 'Choose your city', citiesIntro: 'Each city has its own road, building sites and enemy waves. Pick any battlefield to begin.',
-    erasTitle: 'Six eras of city walls', erasIntro: 'Wood gives way to rammed earth, brick and concrete. Every two waves, your gate takes a new form and the towers you have built grow stronger.',
+    cities: 'Cities', forts: 'City walls', first: 'Start campaign', tutorial: 'Play tutorial', choose: 'Choose a city',
+    lead: 'Enemy scouts are on the road. Build a watchtower at the bend and use the coins from each kill to extend your defenses as the siege unfolds.',
+    citiesTitle: 'Choose your city', citiesIntro: 'Each city has its own road, building sites and mix of attackers. Pick any battlefield to begin.',
+    erasTitle: 'Six eras of city walls', erasIntro: 'As the siege continues, your city advances through six eras. Your timber gate becomes a stone gatehouse and eventually a concrete fort. Your defenses grow stronger with it.',
     erasList: 'Prehistory · Shang–Zhou · Qin–Han · Tang–Song · Ming–Qing · Modern', openArt: 'View the full illustration',
     atlasAlt: 'Six illustrated Chinese gatehouses, from a timber palisade to a modern concrete fort.',
     footer: 'An independent browser game inspired by Chinese cities and architecture.', navigation: 'Navigation',
   },
   zh: {
     brand: '九州城防', title: '九州城防 · 中国城市塔防游戏',
-    cities: '城市关卡', forts: '历代城防', first: '开始战役', choose: '选择城市',
-    lead: '选一座城，在弯道派兵拦敌，让寒雾拖慢队伍，再用火攻击退来兵。守住十二波，看城门从远古木寨变为现代堡垒。',
-    citiesTitle: '选择你要守的城', citiesIntro: '每座城各有一条进军路线、一组建造点和十二波敌军。六关都可以直接开始。',
-    erasTitle: '六个时代的城墙', erasIntro: '从木栅、夯土到砖城和混凝土堡垒，每守过两波，就能进入下一个时代。城门会改变模样，已经建好的工事也会增强。',
+    cities: '城市关卡', forts: '历代城防', first: '开始战役', tutorial: '新手教程', choose: '选择城市',
+    lead: '敌军正沿城外的道路逼近。在弯道架起第一座哨塔，用击败敌兵赚来的军资增建工事，一路守到现代。',
+    citiesTitle: '选择你要守的城', citiesIntro: '每座城的路线、建造点和敌军阵容各不相同。六关都可以直接开始。',
+    erasTitle: '六个时代的城墙', erasIntro: '守城过程中，时代会自动推进。城门从远古木栅变为砖石城楼，最终成为现代堡垒，已有的工事也随之增强。',
     erasList: '远古 · 商周 · 秦汉 · 唐宋 · 明清 · 现代', openArt: '查看完整城防概念图',
     atlasAlt: '六幅中国城防概念图，从远古木栅一直到现代混凝土堡垒。', footer: '一款以中国城市与城防建筑为灵感的独立网页游戏。', navigation: '主导航',
   },
@@ -67,6 +67,7 @@ function applyLanguage(next, updateURL) {
   document.querySelector('#home-nav').setAttribute('aria-label', t.navigation);
   document.querySelector('#atlas').alt = t.atlasAlt;
   document.querySelector('#hero-play').setAttribute('href', missionLink('jinzhou'));
+  document.querySelector('#hero-tutorial').href = missionLink('jinzhou') + '&tutorial=1';
   languageButton.textContent = lang === 'en' ? '中文' : 'English';
   languageButton.lang = lang === 'en' ? 'zh-Hans' : 'en';
   languageButton.setAttribute('aria-label', lang === 'en' ? '切换到中文' : 'Switch to English');

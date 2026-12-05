@@ -323,3 +323,27 @@ html[lang=en] .era-node { font-size:11px; }
 @media (min-width:431px) and (max-width:720px) {
   .group-towers .card-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+.tutorial-card { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; padding:11px 14px; border:1px solid #c7b98f; border-left:4px solid #a7763f; border-radius:7px; background:#fbf5e1; }
+.lesson-heading,.lesson-actions { display:flex;align-items:center;gap:6px; }
+.lesson-heading { font-size:10px; line-height:1.2; color:#785c36; font-weight:700; }
+.lesson-heading .ic { width:13px;height:13px; }
+.lesson-copy h2 { font-size:19px;line-height:1.2;margin:3px 0; }
+.lesson-copy p { font-size:12px;line-height:1.45;color:#58614f; }
+.lesson-actions { flex:0 0 auto; flex-direction:column; }
+.lesson-actions .main-btn,.lesson-actions .text-btn { min-height:34px; }
+.lesson-actions .main-btn { max-width:180px; font-size:12px; }
+.lesson-actions .text-btn { min-height:28px; }
+.lesson-replay { margin-top:12px; }
+.lesson-target { outline:2px solid #bc8742; outline-offset:2px; }
+.funds-stat { position:relative; }
+.stats .funds-stat #income-pop { position:absolute; top:100%;right:0;z-index:3;display:block;pointer-events:none; padding:2px 6px;margin-top:3px;background:#faf0bf;border:1px solid #c8a757;border-radius:4px;color:#73561d;font-size:12px;font-weight:750;line-height:1.2; }
+#era-clock { width:100%; height:5px; display:block; border:none; border-radius:3px; overflow:hidden; accent-color:#728666; background:#e8e5d5; margin-top:7px; }
+#era-clock::-webkit-progress-bar { background:#e8e5d5; } #era-clock::-webkit-progress-value { background:#728666; }
+@media(max-width:720px) {
+  #era-clock { grid-column:1/-1; margin-top:2px; }
+  .tutorial-card { align-items:stretch; flex-direction:column;gap:5px;padding:8px 10px; }
+  .lesson-copy h2 { font-size:17px; }.lesson-copy p { font-size:11px; }
+  .lesson-actions { flex-direction:row;justify-content:space-between; }
+  .lesson-actions .main-btn,.lesson-actions .text-btn { min-height:44px; }
+  .lesson-actions .main-btn { max-width:80%; }
+}
