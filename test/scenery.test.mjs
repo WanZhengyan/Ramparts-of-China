@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {createGame} from '../engine.mjs';
-import {ERA_COUNT,STAGE_ORDER} from '../campaign.mjs';
-import {paintEraEnvironment,paintEraAnimation,sceneryName} from '../scenery.mjs';
+import {createGame} from '../src/engine.mjs';
+import {ERA_COUNT,STAGE_ORDER} from '../src/campaign.mjs';
+import {paintEraEnvironment,paintEraAnimation,sceneryName} from '../src/scenery.mjs';
 
 // Record geometry in a browser-free drawing context. The same scene must
 // survive canvas resizing, repeated previews and mid-battle redraws.

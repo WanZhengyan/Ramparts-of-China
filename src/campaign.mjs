@@ -1,9 +1,9 @@
 import { CITIES } from './cities.mjs';
 
 // Public releases and the local-storage schema are independent.
-export const RELEASE = 4;
+export const VERSION = '1.4';
 const HISTORIC_ERA_COUNT = 6;
-export const ERA_COUNT = RELEASE >= 3 ? 7 : HISTORIC_ERA_COUNT;
+export const ERA_COUNT = 7;
 export const DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard']);
 export const PROGRESS_PREFIX = 'ramparts-campaign-v3:';
 export const V2_PROGRESS_PREFIX = 'ramparts-campaign-v2:';
@@ -40,16 +40,14 @@ const requirements = {
   volley:    { cityId: 'hangzhou',era: 3,    minEra: 1 },
   mint:      { cityId: 'xian',    era: 4,    minEra: 1 },
   beacon:    { cityId: 'jinzhou', era: 5,    minEra: 0 },
-};
 
-if (RELEASE >= 3) Object.assign(requirements, {
   repeater: { cityId: 'xian',    era: 3, minEra: 3 },
   tempest:  { cityId: 'chengdu', era: 4, minEra: 4 },
   drone:    { cityId: 'xian',    era: 5, minEra: 5 },
   laser:    { cityId: 'beijing', era: 5, minEra: 6 },
   pulse:    { cityId: 'jinzhou', era: 6, minEra: 6 },
   gravity:  { cityId: 'chengdu', era: 6, minEra: 6 },
-});
+};
 export const BLUEPRINT_COUNT = Object.keys(requirements).length;
 
 // Old saves earn these once from old victories only. A win played today must

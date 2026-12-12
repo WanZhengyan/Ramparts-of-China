@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITIES, TYPES, MODE_HP, callNextWave,earlyCallBonus, createGame, getStage, startCampaign, eraProgress, build, sell, upgrade, tick, getMessage } from '../engine.mjs';
-import { ERA_COUNT,createProgress, getAvailableBlueprints, recordVictory } from '../campaign.mjs';
+import { CITIES, TYPES, previewMarch, MODE_HP, callNextWave,earlyCallBonus, createGame, getStage, startCampaign, eraProgress, build, sell, upgrade, tick, getMessage } from '../src/engine.mjs';
+import { ERA_COUNT,createProgress, getAvailableBlueprints, recordVictory } from '../src/campaign.mjs';
 
-test('each city-era mission has five distinct waves, side-by-side formations and route-aware reinforcements', () => {
+test('each city-era mission has five distinct waves, individual arrivals and route-aware reinforcements', () => {
   assert.deepEqual(CITIES.map(c=>c.id),['jinzhou','xian','chengdu','hangzhou','nanjing','beijing']);
   const schedules=new Set();
   for (const [cityIndex,city] of CITIES.entries()) {
@@ -25,9 +25,7 @@ test('each city-era mission has five distinct waves, side-by-side formations and
       const rosters=mission.arrivals.map(entry=>entry.kind);
       schedules.add(rosters.join(','));
       assert.ok(getStage(city.id,era,{spacingScale:1}).duration>=150);
-      assert.ok(mission.arrivals.every((entry,i)=>i===0 || entry.at>=mission.arrivals[i-1].at));
-      const pair=mission.arrivals.find((a,i)=>i>0 && a.at===mission.arrivals[i-1].at);
-      assert.ok(pair && pair.columns>=2);
+      assert.ok(mission.arrivals.every((entry,i)=>!i || entry.at>mission.arrivals[i-1].at));
       assert.ok(mission.pushes.every(p=>p.routeCounts.reduce((a,b)=>a+b,0)===p.count));
       assert.equal(Object.values(mission.counts).reduce((sum,n)=>sum+n,0),rosters.length);
       const g=createGame(city.id,era,{startingGold:10000,allowedTypes:Object.keys(TYPES),healthScale:.02,spacingScale:1});
@@ -179,14 +177,58 @@ test('a cleared wave stops reinforcements, allows construction, grants the early
   assert.equal(g.pushIndex,2);
 });
 
-test('coordinated columns spawn on the same tick on one route and stay abreast in separate lanes',()=>{
-  const g=createGame('beijing',2,{difficulty:'hard',allowedTypes:['archer']});
-  const entry=g.stage.arrivals.find(a=>a.columns>=2);
-  startCampaign(g);tick(g,entry.at+.02);
-  const squad=g.enemies.filter(e=>e.formation===entry.formation);
-  assert.equal(squad.length,entry.columns);
-  assert.equal(new Set(squad.map(e=>e.routeId)).size,1);
-  assert.equal(new Set(squad.map(e=>e.distance)).size,1);
-  assert.equal(new Set(squad.map(e=>e.lane)).size,entry.columns);
-  assert.ok(Math.hypot(squad[0].x-squad[1].x,squad[0].y-squad[1].y)>8);
+test('randomness changes individual stride, lateral placement and timing but keeps a fair scouting report',()=>{
+  for(const city of CITIES)for(let era=0;era<ERA_COUNT;era++)for(const difficulty of ['easy','normal','hard']){
+    const a=getStage(city.id,era,{difficulty,seed:29});
+    const b=getStage(city.id,era,{difficulty,seed:30});
+    assert.deepEqual(a.exitCounts,b.exitCounts);
+    assert.deepEqual(a.counts,b.counts);
+    assert.equal(a.totalHp,b.totalHp);
+    assert.ok(Math.abs(a.duration-b.duration)<1e-8);
+    for(const p of a.pushes){
+      const rows=a.arrivals.slice(p.first,p.first+p.count);
+      assert.ok(rows.every(u=>u.speedFactor>=.945 && u.speedFactor<=1.055));
+      const gaps=rows.slice(1).map((u,i)=>u.at-rows[i].at);
+      assert.ok(Math.min(...gaps)>.05,'never spawn two on the same simulation step');
+      assert.ok(Math.max(...gaps)>Math.min(...gaps)*1.2);
+      assert.ok(new Set(rows.map(u=>u.speedFactor)).size>rows.length/2);
+      assert.notEqual(rows[1].at,b.arrivals[p.first+1].at);
+      assert.notEqual(rows[0].laneNoise,b.arrivals[p.first].laneNoise);
+    }
+  }
+});
+
+test('individual speed holds throughout the march and a seed reproduces a real run',()=>{
+  const create=seed=>createGame('jinzhou',0,{difficulty:'hard',seed});
+  const a=create(31),b=create(31),c=create(32);
+  for(const g of [a,b,c]) {
+    startCampaign(g);tick(g,8);
+    const speeds=g.enemies.map(e=>e.speed);
+    assert.ok(g.enemies.length>=5);
+    assert.ok(new Set(speeds).size>new Set(g.enemies.map(e=>e.kind)).size);
+    tick(g,1);
+    assert.deepEqual(g.enemies.slice(0,speeds.length).map(e=>e.speed),speeds);
+  }
+  assert.deepEqual(a.enemies,b.enemies);
+  assert.notDeepEqual(a.enemies,c.enemies);
+});
+
+test('an unopposed preview follows each real road without changing a locked stage',()=>{
+  const g=createGame('beijing',6,{difficulty:'hard',seed:33});
+  assert.equal(g.stageUnlocked,false);
+  for(const wave of g.stage.pushes){
+    const preview=previewMarch(g,wave.index);
+    const seen=g.map.exits.map(()=>new Set());
+    for(let t=0;t<preview.duration;t+=.8){
+      const all=preview.at(t);
+      for(const enemy of all)seen[enemy.exitId].add(enemy.id);
+      if(t<3)assert.deepEqual(preview.at(t,1),all.filter(e=>e.exitId===1));
+    }
+    assert.deepEqual(seen.map(s=>s.size),wave.exitCounts);
+    assert.deepEqual(preview.at(preview.duration),[]);
+  }
+  assert.equal(startCampaign(g),false);
+  assert.equal(g.spawned,0);
+  assert.equal(g.lives,15);
+  assert.equal(g.enemies.length,0);
 });

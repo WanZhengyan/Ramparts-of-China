@@ -5,9 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#193e37">
   <title>Ramparts of China</title>
-  <meta name="description" content="Defend six Chinese cities in a tower defense campaign from prehistory to the modern era.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23193e37'/%3E%3Cpath d='m5 21 19-12 19 12-7 1H12zm6 1h26v3H11zm4 5h4v9h-4zm7 0h4v9h-4zm8 0h4v9h-4zM9 38h30v3H9z' fill='%23e7c785'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="Defend six Chinese cities in a tower defense campaign from prehistory to the future.">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.4">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.4">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.4">
+  <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/play.html">
+  <link rel="manifest" href="./site.webmanifest?v=1.4">
+  <link rel="stylesheet" href="./src/style.css?v=1.4">
+  <!-- A fresh HTML document should not mix old and new game modules. -->
+  <script type="importmap">
+{
+  "imports": {
+    "./src/balance.mjs": "./src/balance.mjs?v=1.4",
+    "./src/campaign.mjs": "./src/campaign.mjs?v=1.4",
+    "./src/characters.mjs": "./src/characters.mjs?v=1.4",
+    "./src/cities.mjs": "./src/cities.mjs?v=1.4",
+    "./src/deployment.mjs": "./src/deployment.mjs?v=1.4",
+    "./src/engine.mjs": "./src/engine.mjs?v=1.4",
+    "./src/exits.mjs": "./src/exits.mjs?v=1.4",
+    "./src/models.mjs": "./src/models.mjs?v=1.4",
+    "./src/music.mjs": "./src/music.mjs?v=1.4",
+    "./src/renderer.mjs": "./src/renderer.mjs?v=1.4",
+    "./src/roads.mjs": "./src/roads.mjs?v=1.4",
+    "./src/scenery.mjs": "./src/scenery.mjs?v=1.4"
+  }
+}
+  </script>
 </head>
 <body>
   <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
@@ -19,6 +42,7 @@
       <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9c.3-2.8 5.3-3.1 5.4.1 0 2.6-3 2.4-3 4.6m0 2.6h.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
       <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5c3.4-1 6.4-.5 9 1.4C14.6 4.5 17.6 4 21 5v13.5c-3.4-1-6.4-.5-9 1.4-2.6-1.9-5.6-2.4-9-1.4zM12 6.4v13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 10h4l5-4v12l-5-4H3zm13-2a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 16.5V6l11-3v11.5m-11-6L20 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="6.4" cy="17.8" rx="3.6" ry="2.8" fill="currentColor"/><ellipse cx="17.3" cy="15.8" rx="3.6" ry="2.8" fill="currentColor"/></symbol>
       <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 10h4l5-4v12l-5-4H3zm13-1 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="m7.5 4 13 8-13 8z" fill="currentColor"/></symbol>
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zm8 0h4v16h-4z" fill="currentColor"/></symbol>
@@ -75,15 +99,16 @@
 
   <main class="battle-shell" id="main">
     <header class="battle-hud" id="battle-heading" aria-label="Campaign status">
-      <a class="home-crest" id="home-link" href="./index.html?lang=en" aria-label="Ramparts of China home"><svg aria-hidden="true"><use href="#i-gate"/></svg><span class="sr-only" id="brand-title">Ramparts of China</span></a>
+      <a class="home-crest" id="home-link" href="./index.html?lang=en" aria-label="Ramparts of China home"><img src="./assets/ramparts.png" alt="" width="34" height="34"><span class="sr-only" id="brand-title">Ramparts of China</span></a>
       <div class="battle-location"><span id="stage-label">Stage 1 · Prehistory</span><h1 id="city-name">Jinzhou</h1></div>
       <div class="battle-stats">
-        <div class="hud-stat"><svg class="ic health"><use href="#i-heart"/></svg><b id="lives">15</b><span id="health-label">Gate</span></div>
+        <div class="hud-stat"><svg class="ic health"><use href="#i-heart"/></svg><b id="lives">15</b><span id="health-label">Defense</span></div>
         <div class="hud-stat funds-stat"><span id="income-pop" hidden></span><svg class="ic gold"><use href="#i-coin"/></svg><b id="gold">—</b><span id="gold-label">Funds</span></div>
         <div class="hud-stat kill-stat"><svg class="ic"><use href="#i-crossed"/></svg><b id="kills">0</b><span id="kills-label">Defeated</span></div>
       </div>
       <nav id="game-nav" aria-label="Game navigation">
         <button id="cities-open" class="hud-button" aria-haspopup="dialog"><svg class="ic"><use href="#i-flag"/></svg><span id="cities-label">Campaign</span></button>
+        <button id="music-quick" type="button" class="hud-button square quick-score" aria-label="Turn background music on" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg></button>
         <button id="menu-open" class="hud-button square" aria-haspopup="dialog" aria-label="Game menu"><svg class="ic"><use href="#i-menu"/></svg></button>
       </nav>
     </header>
@@ -97,7 +122,7 @@
           <progress id="era-clock" value="0" max="1"></progress>
         </button>
         <button type="button" id="camera-toggle" class="camera-toggle" aria-label="Zoom"><svg class="ic"><use href="#i-zoom"/></svg></button>
-        <button type="button" id="overview" class="overview" hidden aria-label="Overview"><canvas id="overview-map" width="180" height="108" aria-hidden="true"></canvas><span id="overview-label"></span></button>
+        <button type="button" id="overview" class="overview" hidden aria-label="Overview"><canvas id="overview-map" width="300" height="180" aria-hidden="true"></canvas><span id="overview-label"></span></button>
         <div id="route-notice" class="route-notice" hidden><p id="route-message"></p><button id="route-campaign" type="button" class="text-btn">View campaign</button></div>
         <aside id="command-panel" class="site-popup" aria-labelledby="panel-title" hidden>
           <header class="site-header"><span class="site-emblem"><svg class="ic"><use href="#i-pad"/></svg></span><div><small id="panel-desc"></small><h2 id="panel-title"></h2></div><button id="site-close" type="button" class="site-close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button></header>
@@ -111,6 +136,7 @@
     </section>
     <footer class="command-dock">
       <div class="battle-caption"><span class="phase-dot"></span><div><strong id="map-status">Preparing</strong><p id="status-line" aria-live="polite">Select a site to build.</p></div></div>
+      <div class="fort-rail" id="fort-rail" role="group" hidden><span id="fort-rail-label">Inbound</span><div id="fort-keys"></div></div>
       <div class="command-controls"><label class="dock-tool site-picker"><svg class="ic"><use href="#i-pad"/></svg><span id="site-label">Sites</span><select id="slot" aria-label="Select a site"><option value="">Select a site</option></select></label>
         <button type="button" id="scout-open" class="dock-tool" aria-haspopup="dialog"><svg class="ic"><use href="#i-spyglass"/></svg><span id="scout-button">Scout</span></button>
         <button id="pause" class="dock-tool" aria-label="Pause"><svg class="ic"><use href="#i-pause"/></svg></button><button id="speed" class="dock-tool speed" type="button" aria-label="Speed">1×</button>
@@ -121,14 +147,20 @@
   </main>
   <div id="sheet-store" hidden>
     <section id="operations" data-sheet="menu">
-      <div class="stage-summary"><button id="fort-thumb" type="button"><canvas id="fort-miniature" aria-hidden="true"></canvas></button><div><small id="era-context"></small><h3 id="fort-name"></h3><p id="stage-goal"></p></div></div>
-      <div class="menu-settings"><label class="difficulty-field"><span id="difficulty-label">Difficulty</span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><button id="language" class="sheet-link" lang="zh-Hans">中文</button><button id="sound" class="sheet-link" aria-pressed="false"><svg class="ic"><use href="#i-mute"/></svg><span id="sound-text">Sound</span></button></div>
+      <div class="stage-summary"><button id="fort-thumb" type="button"><canvas id="fort-miniature" aria-hidden="true"></canvas></button><div><div class="menu-stage-line"><small id="era-context"></small><small id="release-tag"></small></div><h3 id="fort-name"></h3><p id="stage-goal"></p></div></div>
+      <div class="menu-settings"><label class="difficulty-field"><span id="difficulty-label">Difficulty</span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label><button id="language" class="sheet-link" lang="zh-Hans">中文</button><button id="sound" class="sheet-link" aria-pressed="false"><svg class="ic"><use href="#i-mute"/></svg><span id="sound-text">Effects off</span></button></div>
+      <section class="score-card" aria-labelledby="music-heading">
+        <div class="score-header"><div class="score-mark" aria-hidden="true"><svg class="ic"><use href="#i-music"/></svg></div><div class="score-titles"><h3 id="music-heading">Background music</h3><strong id="music-track"></strong><span id="music-scene"></span></div>
+          <button id="music-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="music-heading"><span class="switch-track" aria-hidden="true"></span><span id="music-visible-state">Off</span></button></div>
+        <div class="score-settings"><label for="music-volume" id="music-volume-label">Music volume</label><input type="range" id="music-volume" min="0" max="100" value="40" step="1"><output id="music-level" for="music-volume">40%</output></div>
+        <p id="music-credit"></p><p id="music-error" role="status" hidden></p>
+      </section>
       <div class="menu-buttons"><button id="codex-open"><svg class="ic"><use href="#i-gate"/></svg><span id="nav-atlas">Fortress atlas</span></button><button id="defense-guide"><svg class="ic"><use href="#i-book"/></svg><span id="guide-label">Defense guide</span></button><button id="help-open"><svg class="ic"><use href="#i-help"/></svg><span id="nav-help">How to play</span></button><button id="restart"><svg class="ic"><use href="#i-restart"/></svg><span id="restart-text">Restart stage</span></button></div>
       <h3 id="eras-title">Cities in this era</h3><ol id="era-track"></ol>
     </section>
-    <section class="enemy-report" id="enemy-report" data-sheet="intel"><div class="intel-heading"><strong id="force-title">Enemy force</strong><span id="force-total"></span><span id="force-arrival"></span></div><p id="force-types"></p><p id="scout-routes"></p><section><h3 id="push-title"></h3><p id="push-help"></p><p id="mode-intel"></p><ol id="push-list"></ol></section><div class="scout-foot"><h3 id="scout-road"></h3><p id="scout-tactic"></p></div></section>
+    <section class="enemy-report" id="enemy-report" data-sheet="intel"><div class="intel-heading"><strong id="force-title">Enemy force</strong><span id="force-total"></span><span id="force-arrival"></span></div><p id="force-types"></p><p id="scout-routes"></p><section id="fort-intel" hidden></section><section><h3 id="push-title"></h3><p id="push-help"></p><p id="mode-intel"></p><ol id="push-list"></ol></section><div class="scout-foot"><h3 id="scout-road"></h3><p id="scout-tactic"></p></div></section>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner"><header><h2 id="dialog-title"></h2><div class="dialog-head-actions"><button id="dialog-language" class="small-control language" lang="zh-Hans">中文</button><button id="dialog-close" class="small-control" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button></div></header><div id="dialog-body"></div></div></dialog>
-  <script type="module" src="./app.mjs"></script>
+  <script type="module" src="./src/app.mjs?v=1.4"></script>
 </body>
 </html>

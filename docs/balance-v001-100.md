@@ -24,7 +24,7 @@ cd ../ramparts-042
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000` to play that revision through the normal website. The export must be a new directory outside the source tree. The live website uses revision 100. `node scripts/balance/run.mjs calibrate` reruns the adaptive search and writes the release profile, ledger and this report.
+Open `http://localhost:8000` to play that revision through the normal website. The export must be a new directory outside the source tree. The original release used revision 100. `node scripts/balance/run.mjs calibrate` reruns the adaptive search and writes the release profile, ledger and this report.
 
 ## Policies and metrics
 

@@ -1,7 +1,8 @@
+import { EXIT_COLORS, exitLabel } from './exits.mjs';
 import { sceneryName } from './scenery.mjs';
 import { CITIES } from './cities.mjs';
-import { createGame, eraText, typeText, getStage, TYPES } from './engine.mjs';
-import { DIFFICULTIES, STAGE_ORDER, BLUEPRINT_COUNT, ERA_COUNT, getNextStage, getStageProgress, getStageRewards, getBlueprintRequirement,
+import { createGame, previewMarch, eraText, typeText, stageLockText, getStage, TYPES } from './engine.mjs';
+import { VERSION, DIFFICULTIES, STAGE_ORDER, BLUEPRINT_COUNT, ERA_COUNT, getNextStage, getStageProgress, getStageRewards, getBlueprintRequirement,
   getUnlockedBlueprints, loadProgress, isProgressStorageKey } from './campaign.mjs';
 import { paintFortPortrait } from './models.mjs';
 import { createRenderer, paintTowerPortrait } from './renderer.mjs';
@@ -10,38 +11,48 @@ const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'Seven changing landscapes', future:'Beyond the city walls',
-    lookAhead:'Preview Future Hangzhou ↗', preview:'View map',
+    headline:'Hold every fort', landscapes:'Seven changing landscapes',
+    music:'Each era has a different score. In battle, open the menu to turn on Background music and adjust its volume. Travel to another city to hear a different melody.',
+    credits:'© 2026 Zhengyan Wan · An independent game made with ChatGPT.',
+    fronts:'29 stages have two forts and 13 have three. Each wave splits evenly between them, with at most one extra enemy heading to any fort. They all share 15 city defense points.',
+    marching:'Troops leave one at a time. Their spacing, speed and position on the road vary each run. Choose a wave on any map to preview the march, then tap a numbered fort to follow its routes.',
+    track:'Tap a fort to trace its routes', future:'Beyond the city walls',
+    lookAhead:'Watch the three-fort siege in Hangzhou ↗', preview:'View map',
     sceneryNote:'The same city changes from a firelit settlement to harvest fields, snowy outposts, a lantern market, vermilion courtyards, riverside blocks and a glowing skyline. Open a map to compare eras, including locked stages.', crossroads:'At the crossroads',
     catalog:'Blueprints', catalogLead:'Explore the defenses in unlock order. Choose a city on a blueprint to see the mission that awards it.',
     expansion:'Six Future missions follow Modern Beijing. Earn the Repeater and Storm Tower in earlier cities, then add drones, a laser beam, electromagnetic pulses and a gravity field to your defenses.', date:'December 13, 2026',
-    lead:'Choose a bend for your watchtower. Rally guards at the crossing. Hold six cities to reach the next era.',
-    citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. Tap any map to compare all seven eras.',
+    lead:'One road forks toward two forts. Send guards to the crossing, then watch for runners slipping through on the other bank.',
+    citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. Tap a map to preview any wave, even in locked cities.',
     erasTitle:'Seven eras of city walls', erasIntro:'Follow one city from timber gates to the Orbital Citadel. Compare its gatehouse in every era.',
     openArt:'View the historical concept art',
     route:'Hold Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing to advance an era. Each city has its own routes, building sites and gatehouse.',
     rally:'Drag guards, riders or a rally flag to a road within the camp’s reach. Upgrade to call in more troops. The infirmary attaches to a garrison or cavalry camp and leaves a site free.',
     fortNote:'Tap a site to build, upgrade or sell right on the battlefield. Cover both shoulders of the road and watch where the columns split and meet.',
-    records:'v1 · The original campaign', saves:'The original six-era campaign is now v1. Its balance experiments are archived separately. Wins, stars and blueprints carry over in the same browser on the same site.',
+    records:'v1.0 · The original campaign', saves:'The six-era campaign was the first release. Its balance experiments are archived separately. Wins, stars and blueprints carry over in the same browser on the same site.',
     footer:'An independent browser game inspired by Chinese cities and architecture.', navigation:'Navigation',
     easy:'Easy', normal:'Normal', hard:'Hard',
   },
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'一城七景', future:'未来六城',
-    lookAhead:'抢先看未来杭州 ↗', preview:'查看地图',
+    headline:'分兵围城', landscapes:'一城七景',
+    music:'七个时代各有配乐主题，换座城还能听见不同的旋律。进入战场后，在菜单里开启背景音乐并调节音量。',
+    credits:'© 2026 Zhengyan Wan · 独立游戏，由 ChatGPT 协助制作。',
+    fronts:'29 关设两座城寨，13 关设三座。每波按人数分兵，各寨来敌最多相差 1 人。全城共用 15 点城防，点编号能查看各寨的进攻路线。',
+    marching:'敌军逐个进场。每次重开，出兵间隔、个人步速和在路上的位置都会变化。即使是同一兵种，也有脚程快慢之分。在地图预览里选择波次，就能看他们如何分路。',
+    track:'点城寨编号查看路线', future:'未来六城',
+    lookAhead:'预演未来杭州三寨分兵 ↗', preview:'查看地图',
     sceneryNote:'远古有篝火聚落，商周有黍田粮仓，秦汉边关飘雪，唐宋夜市灯火映水，明清朱墙映晚霞，现代街区通车，未来城亮起霓虹。点击战场缩略图，未解锁的时代也能预览。', crossroads:'岔路守城',
     catalog:'工事图鉴', catalogLead:'按解锁顺序查看各建筑的作用，点击图纸上的城市可找到对应关卡。',
     expansion:'守住现代北京后进入未来六城。唐宋起陆续解锁连发楼、风雷台和巡航站，未来用激光塔持续追击强敌，配合电磁塔和引力塔控场。', date:'2026 年 12 月 13 日',
-    lead:'在弯道旁立起望台，把守军调到两路交汇处。依次守住六城，带着新图纸进入下一个时代。',
-    citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。点击地图即可预览同一座城的七个时代。',
+    lead:'敌军在岔路口分兵，直奔各座城寨。把守军调到险要处，别让快兵从另一条路溜过去。',
+    citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。点开地图即可预演任意一波，未解锁的城市也能看。',
     erasTitle:'七个时代的城墙', erasIntro:'从木栅聚落到星环要塞，选一座城，看看它在历代的城门样式。',
     openArt:'查看历代城防概念图',
     route:'依次守住锦州、西安、成都、杭州、南京和北京，再进入下一个时代。每座城都有自己的道路、地块和城门。',
     rally:'拖动步兵、骑兵或集结旗到营地范围内的道路上，升级兵营可增加守军。医舍直接附建在兵营或骑营上，不再占用独立地块。',
     fortNote:'点地块即可在旁边建造、升级或出售。敌军能分路并排前进，注意岔路口和汇合点两侧的空当。',
-    records:'v1 · 初代战役',saves:'原来的六时代战役统一归为 v1，历次平衡测试单独归档。在原网站用同一浏览器打开，战绩、星级和图纸都会保留。',
+    records:'v1.0 · 初代战役',saves:'初版收录六个时代，历次平衡测试单独归档。使用同一浏览器打开官网，战绩、星级和图纸都会保留。',
     footer:'一款以中国城市与城防建筑为灵感的独立网页游戏。', navigation:'主导航',
     easy:'简单', normal:'普通', hard:'困难',
   },
@@ -130,7 +141,7 @@ function labelPlans(owned){
   for(const {type,tile,name,body,status,city,link,wonIn,minEra} of plans){
     const text=typeText(type,lang), unlocked=owned.includes(type);
     tile.classList.toggle('earned',unlocked);
-    status.textContent=(unlocked?L('✓ Owned','✓ 已获得'):L('Locked','未解锁'))+'  ·  '+text.cost+L(' gold',' 军资');
+    status.textContent=(unlocked?L('✓ Owned','✓ 已获得'):L('Locked','未解锁'))+'  ·  '+text.cost+L(' funds',' 军资');
     name.textContent=text.name;
     body.textContent=text.desc+(minEra?L(' From '+eraText(minEra,lang).name+' onward.','自'+eraText(minEra,lang).name+'起可用。'):'');
     link.textContent=city?eraText(wonIn,lang).name+' · '+city.name[lang]+' ↗':L('Starting blueprint','初始图纸');
@@ -186,9 +197,9 @@ function updateCampaign() {
     entry.inspect.setAttribute('aria-label',[copy[lang].preview,city.name[lang],eraText(era,lang).name,sceneryName(era,lang)].join(' · '));
     name.textContent=city.name[lang];
     region.textContent=city.tagline[lang];
-    const n=game.map.entrances.length;
-    caption.textContent=L('Stage '+(game.stageIndex+1)+'  ·  '+game.totalEnemies+' troops  ·  '+n+(n===1?' entrance':' entrances'),
-      '第 '+(game.stageIndex+1)+' 关  ·  '+game.totalEnemies+' 名来敌  ·  '+n+' 个入口');
+    const n=game.map.entrances.length, forts=game.map.exits.length;
+    caption.textContent=L('Stage '+(game.stageIndex+1)+'  ·  '+game.totalEnemies+' troops  ·  '+n+(n===1?' entry':' entries')+' · '+forts+' forts',
+      '第 '+(game.stageIndex+1)+' 关  ·  '+game.totalEnemies+' 名来敌  ·  '+n+' 个入口 · '+forts+' 座城寨');
     const strength=make('span','enemy-hp');
     const hp=game.stage.totalHp.toLocaleString(lang==='zh'?'zh-CN':'en-US');
     strength.textContent=L(copy[lang][difficulty]+' · '+hp+' total enemy HP',copy[lang][difficulty]+' · 敌军总生命 '+hp);
@@ -205,8 +216,7 @@ function updateCampaign() {
       link.textContent+=' · '+copy[lang][difficulty]+'  '+('★'.repeat(result.stars)||'→');
       link.setAttribute('aria-label',city.name[lang]+' · '+eraText(era,lang).name+' · '+link.textContent);
     } else {
-      link.textContent=i===0 ? L('Hold all six cities in '+eraText(era-1,lang).name,'先守住'+eraText(era-1,lang).name+'六城'):
-        L('Hold '+CITIES[i-1].name.en+' first','先守住'+CITIES[i-1].name.zh);
+      link.textContent=stageLockText(progress,city.id,era,lang);
     }
     action.replaceChildren(link);
   });
@@ -241,16 +251,77 @@ const mapEras=Array.from({length:ERA_COUNT},(_,i)=>{
   el('map-eras').append(btn);
   return btn;
 });
+const wavePicker=el('map-wave'),fortList=el('map-forts');
+let focusedExit=null, preview=null, previewStart=0;
+function paintMap(time=performance.now()){
+  if(!gallery.open || !scouted)return;
+  const seconds=Math.max(0,(time-previewStart)*.001);
+  const elapsed=preview?(seconds*4)%(preview.duration+1):0;
+  const enemies=preview?preview.at(elapsed,focusedExit):[];
+  mapRenderer.draw({...scouted,enemies,time:reduced.matches?0:seconds},{focusedExit});
+}
 function mapFrame(t){
-  if(!gallery.open || reduced.matches)return;
-  if(t-lastFrame>65) {
-    scouted.time=t*.001;
-    mapRenderer.draw(scouted);
+  if(!gallery.open)return;
+  if(t-lastFrame>(preview?33:65)) {
+    paintMap(t);
     lastFrame=t;
   }
-  frame=requestAnimationFrame(mapFrame);
+  if(preview || !reduced.matches)frame=requestAnimationFrame(mapFrame);
 }
-function drawMap(){
+function updatePreviewURL() {
+  const url=new URL(location.href),q=url.searchParams;
+  if(!gallery.open){
+    for(const key of ['view','wave','fort'])q.delete(key);
+    q.set('era',era);
+  }else{
+    q.set('view',scouted.cityId);
+    q.set('era',mapEra);
+    q.set('difficulty',difficulty);
+    if(preview)q.set('wave',wavePicker.value);else q.delete('wave');
+    if(focusedExit!=null)q.set('fort',focusedExit+1);else q.delete('fort');
+  }
+  try {history.replaceState(null,'',url);}catch{}
+}
+function focusFort(id){
+  focusedExit=id===focusedExit?null:id;
+  Array.from(fortList.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===focusedExit)));
+  paintMap();
+  updatePreviewURL();
+}
+function selectPreview(){
+  const wave=Number(wavePicker.value);
+  const distribution=wave?scouted.stage.pushes[wave-1].exitCounts:scouted.stage.exitCounts;
+  preview=wave?previewMarch(scouted,wave-1):null;
+  previewStart=performance.now();
+  fortList.replaceChildren();
+  distribution.forEach((n,id)=>{
+    const button=make('button'),badge=make('b');
+    button.type='button';
+    button.style.setProperty('--fort',EXIT_COLORS[id]);
+    const label=exitLabel(id,lang)+' · '+n+L(' attackers',' 名来敌');
+    button.title=label;
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-pressed',String(id===focusedExit));
+    badge.textContent=id+1;
+    button.append(badge,String(n)+L('',' 人'));
+    button.addEventListener('click',()=>focusFort(id));
+    fortList.append(button);
+  });
+  const n=distribution.reduce((a,b)=>a+b,0);
+  const info=el('map-details');
+  const force=make('span');
+  force.textContent=copy[lang][difficulty]+' · '+n+L(' troops',' 名敌人')+(wave?L(' · 4× preview',' · 4 倍速预演'):'');
+  const starts=scouted.map.entrances.length,forts=distribution.length;
+  info.replaceChildren(L(starts+(starts===1?' entry':' entries')+' · '+forts+' forts · '+scouted.map.slots.length+' sites',
+    starts+' 个入口 · '+forts+' 座城寨 · '+scouted.map.slots.length+' 个地块'),force);
+  updatePreviewURL();
+  cancelAnimationFrame(frame);
+  paintMap();
+  if(preview||!reduced.matches)frame=requestAnimationFrame(mapFrame);
+}
+wavePicker.addEventListener('change',selectPreview);
+mapCanvas.addEventListener('click',e=>focusFort(mapRenderer.exitAt(e.clientX,e.clientY)));
+function drawMap(initialFocus=null){
   const city=CITIES.find(c=>c.id===mapCity.value);
   const progress=loadProgress(),g=scouted=createGame(city.id,mapEra,{difficulty,progress});
   const title=sceneryName(mapEra,lang);
@@ -261,12 +332,8 @@ function drawMap(){
   el('map-kicker').textContent=eraText(mapEra,lang).name+'   /   '+eraText(mapEra,lang).fort;
   el('map-title').textContent=title;
   mapCanvas.setAttribute('aria-label',city.name[lang]+' · '+title);
-  const points=g.map.slots.length, starts=g.map.entrances.length, paths=g.map.routes.length;
-  const stats=L(starts+(starts===1?' entry':' entries')+' · '+paths+(paths===1?' path':' paths')+' · '+points+' sites',
-    starts+' 个入口 · '+paths+' 条路线 · '+points+' 个地块');
-  const pressure=make('span');
-  pressure.textContent=copy[lang][difficulty]+' · '+g.totalEnemies+L(' troops',' 名敌人');
-  el('map-details').replaceChildren(stats,pressure);
+  focusedExit=Number.isInteger(initialFocus) && initialFocus>=0 && initialFocus<g.map.exits.length?initialFocus:null;
+  selectPreview();
   const go=el('map-go');
   if(g.stageUnlocked) {
     go.href=missionLink(city.id,mapEra);
@@ -275,38 +342,35 @@ function drawMap(){
     go.removeAttribute('href');
     go.textContent=L('Preview only','尚未解锁');
   }
-  mapRenderer.draw(g);
-  remember('view',city.id);
-  remember('era',mapEra);
 }
-function openMap(id,age){
+function openMap(id,age,wave=0,focus=null){
   mapCity.value=id;
   mapEra=age;
+  wavePicker.value=String(wave);
   gallery.showModal();
-  drawMap();
-  if(!reduced.matches)frame=requestAnimationFrame(mapFrame);
+  drawMap(focus);
 }
 gallery.addEventListener('close',()=>{
   cancelAnimationFrame(frame);
-  const url=new URL(location.href);
-  url.searchParams.delete('view');
-  url.searchParams.set('era',era);
-  try{history.replaceState(null,'',url);}catch{}
+  updatePreviewURL();
+  preview=null;
+  scouted=null;
 });
 gallery.addEventListener('click',e=>{
   if(e.target!==gallery)return;
   const r=gallery.getBoundingClientRect();
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)gallery.close();
 });
-window.addEventListener('resize',()=>{if(gallery.open)mapRenderer.draw(scouted);});
-mapCity.addEventListener('change',drawMap);
+window.addEventListener('resize',()=>paintMap());
+mapCity.addEventListener('change',()=>drawMap());
 el('look-ahead').addEventListener('click',e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault();
-  openMap('hangzhou',ERA_COUNT-1);
+  openMap('hangzhou',ERA_COUNT-1,reduced.matches?0:1);
 });
 function applyLanguage() {
   const t=copy[lang];
+  document.querySelectorAll('[data-version]').forEach(el=>el.textContent='v'+VERSION);
   document.documentElement.lang=L('en','zh-Hans');
   document.title=t.title;
   document.querySelector('meta[name="description"]').content=t.lead;
@@ -320,10 +384,14 @@ function applyLanguage() {
   el('map-city').setAttribute('aria-label',L('Preview city','预览城市'));
   el('map-close').setAttribute('aria-label',L('Close preview','关闭预览'));
   el('map-eras').setAttribute('aria-label',L('Compare eras','切换时代'));
-  el('look-ahead').href='?'+new URLSearchParams({lang,era:ERA_COUNT-1,view:'hangzhou',difficulty});
+  wavePicker.setAttribute('aria-label',L('Preview an unopposed wave','选择波次预演分兵'));
+  fortList.setAttribute('aria-label',t.track);
+  wavePicker.replaceChildren(new Option(L('Overview','全关总览'),'0'));
+  for(let i=1;i<=5;i++)wavePicker.add(new Option(L('▶ Wave '+i,'▶ 第 '+i+' 波'),String(i)));
+  el('look-ahead').href='?'+new URLSearchParams({lang,era:ERA_COUNT-1,view:'hangzhou',difficulty,wave:1});
   drawGallery();
-  el('siege-note').textContent=L('Five waves per siege, with nine seconds to rebuild after each of the first four. Call the next wave early for gold. Hard sends '+counts.hard+' attackers per stage in larger groups with more time between them.',
-    '每关五波。前四波清场后各有 9 秒整备，提前开波可赚军资。困难模式每关有 '+counts.hard+' 名敌人，每队人数更多，出兵间隔更长。');
+  el('siege-note').textContent=L('Five waves per siege, with nine seconds to rebuild after each of the first four. Call the next wave early for funds. Hard sends '+counts.hard+' attackers per stage.',
+    '每关五波。前四波清场后各有 9 秒整备，提前开波可赚军资。困难模式每关有 '+counts.hard+' 名敌人。');
   el('home-lang').textContent=L('中文','English');
   el('home-lang').lang=L('zh-Hans','en');
   el('home-lang').setAttribute('aria-label',L('切换到中文','Switch to English'));
@@ -337,4 +405,7 @@ applyLanguage();
 if ('ResizeObserver' in window) new ResizeObserver(repaint).observe(el('city-grid'));
 else window.addEventListener('resize',repaint);
 
-if(CITIES.some(city=>city.id===params.get('view')))openMap(params.get('view'),era);
+if(CITIES.some(city=>city.id===params.get('view'))){
+  const wave=!reduced.matches && /^[1-5]$/.test(params.get('wave'))?Number(params.get('wave')):0;
+  openMap(params.get('view'),era,wave,Number(params.get('fort'))-1);
+}

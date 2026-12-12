@@ -1,8 +1,10 @@
+import { createMusicPlayer, getTrackInfo } from './music.mjs';
+import { EXIT_COLORS, exitLabel } from './exits.mjs';
 import { paintFortPortrait } from './models.mjs';
-import { CITIES, CITY_BY_ID, ERAS, TYPES, earlyCallBonus, callNextWave, attachInfirmary, upgradeInfirmary, sellInfirmary, eraText, typeText, getMessage, statRows, getStats, getStage, createGame, startCampaign, build, upgrade, sell, tick, getOptions } from './engine.mjs';
+import { CITIES, CITY_BY_ID, ERAS, TYPES, earlyCallBonus, callNextWave, attachInfirmary, upgradeInfirmary, sellInfirmary, eraText, typeText, stageLockText, getMessage, statRows, getStats, getStage, createGame, startCampaign, build, upgrade, sell, tick, getOptions } from './engine.mjs';
 import { nudgeRally, cycleRallyRoute, rallyPoint, rallyPreview, setRally } from './deployment.mjs';
 import { createRenderer } from './renderer.mjs';
-import { ERA_COUNT, DIFFICULTIES, STAGE_ORDER, getNextStageInOrder, isProgressStorageKey, createRunId, loadProgress, saveProgress, recordVictory, isStageUnlocked, getStageProgress, getNextStage, getStageRewards, getBlueprintRequirement, getAvailableBlueprints, getUnlockedBlueprints } from './campaign.mjs';
+import { VERSION, ERA_COUNT, DIFFICULTIES, STAGE_ORDER, getNextStageInOrder, isProgressStorageKey, createRunId, loadProgress, saveProgress, recordVictory, isStageUnlocked, getStageProgress, getNextStage, getStageRewards, getBlueprintRequirement, getAvailableBlueprints, getUnlockedBlueprints } from './campaign.mjs';
 
 const totalHealth=hp=>L(hp.toLocaleString('en-US')+' total HP','总生命 '+hp.toLocaleString('zh-CN'));
 const $ = id => document.getElementById(id);
@@ -55,7 +57,8 @@ if(hasRoute) {
   else routeNotice=validCity && validEra ? 'locked' : 'invalid';
 }
 function newMission(cityId,era) {
-  return createGame(cityId,era,{difficulty,progress,allowedTypes:getAvailableBlueprints(progress,era)});
+  const seed=Math.floor(Math.random()*0x100000000);
+  return createGame(cityId,era,{difficulty,progress,seed,allowedTypes:getAvailableBlueprints(progress,era)});
 }
 function stageName(cityId,era) {
   return `${CITY_BY_ID[cityId].name[lang]} · ${eraText(era,lang).name}`;
@@ -89,10 +92,17 @@ const dialog = $('dialog');
 let game=newMission(startStage.cityId,startStage.era);
 let runId=createRunId(), victory=null;
 let buildGroup='all';
+let focusedExit=null;
 let speed = 1;
 let paused = false;
 let soundOn = false;
 let audioContext = null;
+const musicKey='ramparts-music', volumeKey='ramparts-music-volume';
+const storedVolume=readLocal(volumeKey);
+let musicVolume=storedVolume!==null && /^\d{1,3}$/.test(storedVolume) ? Math.min(100,Number(storedVolume)) : 40;
+let musicEnabled=readLocal(musicKey)==='on';
+let musicScene='', musicPaused=null, musicUnlocking=false, musicUnlocked=false, musicFailed=false;
+const score=createMusicPlayer({volume:musicVolume/100,muted:!musicEnabled});
 let selectedSlot = null;
 let hoverSlot = null;
 let pendingType = null;
@@ -144,6 +154,7 @@ function terminal() {
 }
 
 function liveMessage() {
+  if(statusOverride==='watch-fort' && focusedExit!==null) return L(`Tracking the roads to ${exitLabel(focusedExit,lang)}.`,`正在追踪通往${exitLabel(focusedExit,lang)}的道路。`);
   if(statusOverride==='rallied' && game.phase==='build') return L('Guards deployed at the new post.','守军已在新驻点就位。');
   if(statusOverride==='rallied') return L('Orders sent. The defenders will move to their new post.','已下达指令，守军正移往新驻点。');
   if(statusOverride==='rally-invalid') return rallyInstruction(rallyFeedback);
@@ -152,7 +163,7 @@ function liveMessage() {
   if (statusOverride === 'tower') return L('Defense selected. You can upgrade or sell it.','已选中工事，可加固或拆除。');
   if (statusOverride === 'site') return L('Site selected. Choose a defense to build.','已选中空地，请选择要建造的工事。');
   if (statusOverride === 'type' && pendingType) return L(`Place ${getEra().units[pendingType]} on a + site.`,`已选${getEra().units[pendingType]}，请点战场上的加号。`);
-  if (statusOverride === 'audio') return L('Sound is unavailable in this browser.','当前浏览器无法启用音效。');
+  if (statusOverride === 'audio') return L('Sound effects are unavailable in this browser.','当前浏览器无法启用音效。');
   return getMessage(game,lang);
 }
 
@@ -229,7 +240,7 @@ function hasProgress() {
 
 function resetGame(cityId=game.cityId,era=game.era) {
   if(!isStageUnlocked(progress,cityId,era)) return;
-  clearRally(); game=newMission(cityId,era);
+  clearRally(); focusedExit=null;game=newMission(cityId,era);
   runId=createRunId(); victory=null; routeNotice=''; pickerEra=era;
   lastIncome=incomeUntil=0; lastClock=-1;
   selectedSlot = hoverSlot = pendingType = null;
@@ -253,6 +264,7 @@ function openDialog(title,content,mode) {
   storeSheet();
   clearRally();
   dialogMode = mode;
+  $('dialog-language').hidden=mode==='menu';
   setText('dialog-title',title);
   $('dialog-body').innerHTML = content;
   if (!dialog.open) dialog.showModal();
@@ -277,13 +289,15 @@ function showFullArt() {
 
 function showHelp() {
   const tips=[
-    [L('Build along the road.','沿路布防。'),L('Select a + site, then choose a defense. You can also pick a defense first and tap a site to place it.','点战场上的加号，再选工事。也可以先选工事，再点空地。')],
-    [L('Hold the road.','守住道路。'),L('Garrisons field infantry to block enemies. Cavalry camps send a mounted guard with a longer interception reach. Drag a soldier, rider or selected camp’s flag onto a nearby road. You can also select its camp, choose Move troops, then tap the road.','步兵营派守军堵路，骑营派出拦截距离更远的骑兵。拖动步兵、骑兵或选中营地的旗帜到附近道路，即可调兵。也可以选择营地，点击「调动守军」再点道路。')],
-    [L('Combine effects.','组合火力。'),L('Watchtowers hit single targets and heavy towers hit groups. Fire keeps damaging a target after impact. Frost slows the enemy so nearby defenses can attack for longer. Drums increase the attack speed of nearby ranged towers.','哨塔单攻，重塔群攻。火攻塔命中后造成持续伤害，寒雾塔减速，让敌军在火力范围内停留更久。战鼓提高邻近远攻塔的攻击速度。')],
+    [L('Build along the road.','沿路布防。'),L('Tap a + site or choose one from Sites. The construction menu opens beside the plot. Select a defense to build it there.','点地图上的加号，或从「地块」选择空地。建造菜单会出现在地块旁，点选工事即可建造。')],
+    [L('Hold the road.','守住道路。'),L('Garrisons field infantry to block enemies. Cavalry camps send riders with a longer interception reach. Drag a soldier, rider or selected camp’s flag onto a nearby road. You can also select its camp, choose Move troops, then tap the road.','步兵营派守军堵路，骑营派出拦截距离更远的骑兵。拖动步兵、骑兵或选中营地的旗帜到附近道路，即可调兵。也可以选择营地，点击「调兵」再点道路。')],
+    [L('Combine effects.','组合火力。'),L('Watchtowers hit single targets and heavy towers hit groups. Fire keeps damaging a target after impact. Frost slows the enemy so nearby defenses can attack for longer. Drums increase the attack speed of nearby ranged towers.','哨塔单攻，重塔群攻。火攻台命中后造成持续伤害，寒雾台减速，让敌军在火力范围内停留更久。战鼓提高邻近远攻塔的攻击速度。')],
     [L('Reinforce a camp.','营地救护。'),L('Once its blueprint is unlocked, attach an infirmary from an infantry or cavalry camp’s menu. Upgrade or remove it independently.','解锁救护图纸后，可在步兵营或骑营的菜单中附设医舍，并单独升级或拆除。')],
+    [L('Defend every fort.','分守各寨。'),L('Forts are numbered from north to south. Before a wave, the numbered counters show its planned split. During combat, they show how many enemies are on the road to each fort. Select a number to track those roads. Scout lists the exact forces assigned to each fort in every wave. All forts share the city’s 15 defense points.','各城寨由北向南编号。开战前，编号旁会显示本波各寨的预计来敌；交战时，「在途」显示各寨尚在路上的人数。点编号可追踪对应路线；「侦察」会列出每波分往各寨的确切人数。全城共用 15 点城防。')],
     [L('Read the routes.','查看行军路线。'),L('Open Scout to inspect entrances, branching roads and upcoming waves. Use the magnifier for a closer view. Drag empty ground to pan, or tap the overview to jump across the map.','点击「侦察」查看入口、岔路与各波来敌。用放大镜切换视图，拖动地图空白处平移，点击小地图可快速定位。')],
     [L('Read a defense.','查看属性。'),L('Open the Defense guide to compare your blueprints. Select a built defense to see its range on the map and the exact changes from its next upgrade.','打开工事图鉴可比较已知工事。选择已建工事即可查看地图上的作用范围和下一级的具体变化。')],
-    [L('Start the defense.','迎击敌军。'),L('Each wave ends when its last enemy falls or reaches the gate. Use the countdown to build, or call the next wave early for bonus funds.','击败本波来敌或等其抵达城门后进入备战倒计时。可继续布防，也可提前呼叫下一波获得军资。')],
+    [L('Start the defense.','迎击敌军。'),L('Attackers enter one at a time, with uneven gaps and small differences in pace. Once the last one falls or gets through, use the countdown to build or call the next wave early for funds.','敌军逐个入场，间隔有长有短，行军速度也略有差异。每波清场后进入备战倒计时，可继续布防，也可提前开战获得军资。')],
+    [L('Listen to the local score.','聆听城市配乐。'),L('Turn on Background music in the game menu and adjust its volume there. Each city has its own theme, with a different arrangement for each era. Pausing the battle or switching away from the tab pauses the music. Sound effects have their own switch.','在守城菜单开启「背景音乐」，可单独调节音量。每座城市都有自己的主题，各时代采用不同编曲。暂停战斗或切换到其他标签页时，配乐会暂停。音效可单独开关。')],
     [L('Advance through the eras.','跨时代守关。'),L('Defend Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing in each era. Clearing all six opens the next era. Easy, Normal and Hard share unlocks and track stars separately.','每个时代依次守卫锦州、西安、成都、杭州、南京、北京。守住六城即可进入下一时代。三种难度共享解锁进度，分别记录星级。')]
   ];
   const keys=L('Space pauses. N starts or calls the next wave. Use the site selector or a defense’s guide shortcut to build. + / − changes speed. Esc closes site orders.','空格暂停，N 开战或呼叫下一波。用地块选择器或图鉴显示的快捷键建造，+ / − 调速，Esc 关闭地块指令。');
@@ -293,10 +307,7 @@ function showHelp() {
 const thumbnails = new Map();
 
 function stageRequirement(cityId,era) {
-  const prerequisite=getStageProgress(progress,cityId,era).prerequisite;
-  if(!prerequisite) return '';
-  const name=stageName(prerequisite.cityId,prerequisite.era);
-  return L(`Clear ${name}`,`需通关${name}`);
+  return stageLockText(progress,cityId,era,lang);
 }
 
 function showCities(era=pickerEra) {
@@ -309,7 +320,7 @@ function showCities(era=pickerEra) {
     const stage=getStageProgress(progress,city.id,pickerEra,difficulty), current=city.id===game.cityId && pickerEra===game.era;
     const key=city.id+'-'+pickerEra;
     const scout=getStage(city.id,pickerEra,{difficulty});
-    const tag=!stage.unlocked ? stageRequirement(city.id,pickerEra) : stage.difficultyCleared ? L(`Best gate ${stage.bestLives}/15`,`最佳城防 ${stage.bestLives}/15`) : stage.cleared ? L(`Cleared · no ${modeName(difficulty)} score`,`已通关 · ${modeName(difficulty)}暂无战绩`) : current ? L('Current stage','当前关卡') : L('Ready to defend','可挑战');
+    const tag=!stage.unlocked ? stageRequirement(city.id,pickerEra) : stage.difficultyCleared ? L(`Best city defense ${stage.bestLives}/15`,`最佳城防 ${stage.bestLives}/15`) : stage.cleared ? L(`Cleared · no ${modeName(difficulty)} score`,`已通关 · ${modeName(difficulty)}暂无战绩`) : current ? L('Current stage','当前关卡') : L('Ready to defend','可挑战');
     const stars=stage.difficultyCleared ? `<b class="stage-stars" aria-label="${stage.stars}/3">${starText(stage.stars)}</b>` : '';
     const art=thumbnails.has(key)?`<img src="${thumbnails.get(key)}" alt="">`:`<canvas data-preview="${city.id}" aria-hidden="true"></canvas>`;
     return `<button type="button" class="mission-card ${current?'current':''} ${stage.unlocked?'':'locked-city'}" data-stage-city="${city.id}" data-stage-era="${pickerEra}" ${stage.unlocked?'':'disabled'}><span class="mission-art">${art}</span><span class="mission-copy"><strong>${city.name[lang]}</strong>${stars}<small>${L(`${scout.arrivals.length} attackers`,`${scout.arrivals.length} 名来敌`)} · ${timeLabel(scout.duration)}</small><small>${totalHealth(scout.totalHp)}</small><span>${stage.unlocked?'':icon('lock')}${tag}</span></span></button>`;
@@ -348,8 +359,8 @@ function confirmAction(mode) {
     title=L('Sell this defense?','拆除这座工事？'); detail=L(`Sell ${name} for ${funds} funds and reopen this site.`,`拆除${name}可收回 ${funds} 军资，地块可重新建造。`);
     keep=L('Keep defense','保留工事'); action=L('Sell','拆除');
   } else {
-    title=mode==='difficulty' ? L(`Restart on ${modeName(difficultyTarget)}?`,`以${modeName(difficultyTarget)}难度重新开始？`) : mode === 'home' ? L('Return to the home page?','返回首页？') : mode === 'city' ? L(`Move to ${stageName(cityTarget,eraTarget)}?`,`转战${stageName(cityTarget,eraTarget)}？`) : L('Restart this mission?','重新开始战役？');
-    detail=L('Your current defenses, funds, and mission progress will reset. Cleared stages and blueprints stay unlocked.','当前工事、军资和本场进度将重置。已通关记录和工事图纸仍会保留。');
+    title=mode==='difficulty' ? L(`Restart on ${modeName(difficultyTarget)}?`,`以${modeName(difficultyTarget)}难度重新开始？`) : mode === 'home' ? L('Return to the home page?','返回首页？') : mode === 'city' ? L(`Move to ${stageName(cityTarget,eraTarget)}?`,`转战${stageName(cityTarget,eraTarget)}？`) : L('Restart this stage?','重开本关？');
+    detail=L('Your current defenses, funds, and stage progress will reset. Cleared stages and blueprints stay unlocked.','当前工事、军资和本场进度将重置。已通关记录和工事图纸仍会保留。');
     keep=L('Keep playing','继续本场'); action=mode==='difficulty' ? L('Change difficulty','更改难度') : mode === 'home' ? L('Return home','返回首页') : mode === 'city' ? L('Enter stage','进入关卡') : L('Restart','重新开始');
   }
   openDialog(title,`<p class="confirm-detail">${detail}</p><div class="dialog-actions"><button class="small-control" data-cancel>${keep}</button><button class="main-btn" data-confirm>${action}</button></div>`,mode);
@@ -459,9 +470,73 @@ function setLabel(id,text,title=false) {
   if (title) $(id).title=text;
 }
 
+function refreshMusic() {
+  const info=getTrackInfo(game.cityId,game.era);
+  setText('music-heading',L('Background music','背景音乐'));
+  setText('music-track',info.title[lang]);
+  setText('music-scene',stageName(game.cityId,game.era));
+  setText('music-credit',info.credit[lang]);
+  setText('music-visible-state',musicEnabled ? L('On','开') : L('Off','关'));
+  setText('music-volume-label',L('Music volume','音乐音量'));
+  setText('music-level',musicVolume+'%');
+  $('music-volume').value=String(musicVolume);
+  $('music-volume').setAttribute('aria-valuetext',musicVolume+'%');
+  $('music-toggle').setAttribute('aria-checked',String(musicEnabled));
+  const action=musicEnabled ? L('Turn background music off','关闭背景音乐') : L('Turn background music on','开启背景音乐');
+  $('music-toggle').title=action;
+  setLabel('music-quick',action,true);
+  $('music-quick').setAttribute('aria-pressed',String(musicEnabled));
+  $('music-error').hidden=!musicFailed;
+  if(musicFailed) setText('music-error',L('Audio could not start. Turn music on to try again.','暂时无法播放，再次开启背景音乐即可重试。'));
+  setText('release-tag','v'+VERSION);
+}
+
+function syncMusic() {
+  const scene=game.cityId+'-'+game.era;
+  if(scene!==musicScene) {
+    musicScene=scene;
+    score.setScene(game.cityId,game.era);
+    refreshMusic();
+  }
+  if(musicPaused!==paused) {
+    musicPaused=paused;
+    score.setPaused(paused);
+  }
+}
+
+function unlockScore() {
+  if(!musicEnabled || musicUnlocking) return;
+  musicUnlocking=true;
+  // Web Audio must receive the request inside the same user gesture.
+  score.unlock().catch(()=>false).then(activated=>{
+    musicUnlocked=activated;
+    if(musicEnabled && !activated) {
+      musicFailed=true;musicEnabled=false;
+      score.setMuted(true);
+      writeLocal(musicKey,'off');
+    }
+    refreshMusic();
+  }).finally(()=>{musicUnlocking=false;});
+}
+
+function toggleMusic() {
+  musicEnabled=!musicEnabled;
+  writeLocal(musicKey,musicEnabled?'on':'off');
+  musicFailed=false;
+  score.setMuted(!musicEnabled);
+  if(musicEnabled) unlockScore();
+  refreshMusic();
+}
+
+function restoreMusicOnGesture(event) {
+  if(!event.isTrusted || musicUnlocked || !musicEnabled || document.hidden) return;
+  if(event.target instanceof Element && event.target.closest('#music-toggle,#music-quick')) return;
+  unlockScore();
+}
+
 function soundLabel() {
-  setText('sound-text',soundOn ? L('Sound on','音效开') : L('Sound off','音效关'));
-  setLabel('sound',soundOn ? L('Mute sound','关闭音效') : L('Turn sound on','开启音效'),true);
+  setText('sound-text',soundOn ? L('Effects on','音效开') : L('Effects off','音效关'));
+  setLabel('sound',soundOn ? L('Turn sound effects off','关闭音效') : L('Turn sound effects on','开启音效'),true);
 }
 
 function refreshLanguage() {
@@ -469,7 +544,7 @@ function refreshLanguage() {
   document.title=L('Ramparts of China','九州城防');
   const labels = [
     ['brand-title','Ramparts of China','九州城防'],['guide-label','Defense guide','工事图鉴'],['nav-atlas','Fortress atlas','城防图鉴'],['nav-help','How to play','玩法'],
-    ['cities-label','Campaign','战役'],['health-label','Gate','城防'],['gold-label','Funds','军资'],['kills-label','Defeated','击退'],
+    ['cities-label','Campaign','战役'],['health-label','Defense','城防'],['gold-label','Funds','军资'],['kills-label','Defeated','击退'],
     ['eras-title','Cities in this era','本时代城池'],['difficulty-label','Difficulty','难度'],['rally-cancel','Cancel','取消'],['site-label','Sites','地块'],['scout-button','Scout','侦察'],['restart-text','Restart stage','重开本关'],['overview-label','Move view','移动视野'],['overlay-replay','Replay stage','重打本关'],['route-campaign','View campaign','查看战役']
   ];
   for (const [id,en,zh] of labels) setText(id,L(en,zh));
@@ -477,7 +552,7 @@ function refreshLanguage() {
     ['game-nav','Game navigation','游戏导航'],['battle-heading','Campaign status','战役状态'],['battlefield','Battlefield','战场'],
     ['battle','Battlefield. Select a plus sign or use the build site menu.','战场。选择带加号的建造点，也可以使用建造点菜单。'],['build-options','Available defenses','工事选择'],
     ['era-track','Six cities in this era','本时代的六座城池'],['home-link','Ramparts of China home','九州城防首页'],
-    ['help-open','How to play','玩法'],['codex-open','Fortress atlas','城防图鉴'],['restart','Restart mission','重新开始战役'],['dialog-close','Close','关闭']
+    ['help-open','How to play','玩法'],['codex-open','Fortress atlas','城防图鉴'],['restart','Restart stage','重开本关'],['dialog-close','Close','关闭']
   ]) setLabel(id,L(en,zh),['help-open','codex-open','restart','dialog-close'].includes(id));
   $('speed').title=L('Change game speed','切换游戏速度');
   $('home-link').href=`./index.html?lang=${lang}&difficulty=${difficulty}`;
@@ -488,7 +563,7 @@ function refreshLanguage() {
     setLabel(id,L('切换到中文','Switch to English'),true);
   }
   setLabel('menu-open',L('Game menu','守城菜单'),true); setLabel('site-close',L('Close site orders','关闭地块菜单'),true); setLabel('slot',L('Select a site','选择地块')); setLabel('overview',L('Overview. Click to center the camera','小地图，点击移动视野'));
-  soundLabel();
+  soundLabel();refreshMusic();
   const nodes=$('era-track').children;
   for (let i=0;i<nodes.length;i++) {
     const name=CITIES[i].name[lang], btn=nodes[i].firstElementChild;
@@ -557,9 +632,9 @@ function lessonSite() {
 
 function startTutorial() {
   clearRally();
-  const saved=tutorial?.saved || {game,speed,paused,selectedSlot,hoverSlot,pendingType,statusOverride,lastIncome,camera:{mode:vision.mode,x:vision.x,y:vision.y}};
+  const saved=tutorial?.saved || {game,focusedExit,speed,paused,selectedSlot,hoverSlot,pendingType,statusOverride,lastIncome,camera:{mode:vision.mode,x:vision.x,y:vision.y}};
   tutorial={saved,step:'pick-first',payout:0};
-  game=createGame('jinzhou',0,{difficulty:'normal',allowedTypes:['archer','barracks']});
+  focusedExit=null;game=createGame('jinzhou',0,{difficulty:'normal',allowedTypes:['archer','barracks']});
   // One real bounty makes the second structure affordable in this practice scenario.
   game.gold=TYPES.archer.cost+TYPES.barracks.cost-1;
   selectedSlot=hoverSlot=pendingType=null;
@@ -572,7 +647,7 @@ function startTutorial() {
 function finishTutorial(completed=false) {
   if(tutorial) {
     const saved=tutorial.saved;
-    game=saved.game; speed=saved.speed; paused=saved.paused;
+    game=saved.game;focusedExit=saved.focusedExit; speed=saved.speed; paused=saved.paused;
     selectedSlot=saved.selectedSlot; pendingType=saved.pendingType; hoverSlot=saved.hoverSlot;
     statusOverride=saved.statusOverride; lastIncome=saved.lastIncome; incomeUntil=0;
     tutorial=null;Object.assign(vision,saved.camera);sizeCamera();
@@ -629,7 +704,7 @@ function renderTutorial() {
     'pick-second':[L('Spend your first bounty','使用第一笔赏金'),L(`You earned +${tutorial?.payout || 0} funds. Build ${camp} to block the road. Practice runs at half speed while you place it.`,`刚才的击杀获得 +${tutorial?.payout || 0} 军资。现在可以建「${camp}」派步兵拦路。练习暂缓为半速，方便布防。`),L(`Select ${camp}`,`选择${camp}`)],
     'place-second':[L('Add a garrison during combat','战斗中增派步兵'),L('Tap the second marked site while enemies are moving. Its guards will take up positions on the road.','趁敌军行进时点第二处标记地块，守军会自动走到路上拦截。'),L('Build at site 2','在 2 号地建造')],
     complete:[L('Reinforcements deployed','增援已到位'),L(`You built a second defense during combat with your kill income. Your ${nextCityName} mission is ready.`,`你已用击杀收益在战斗中建成第二座工事。现在可以回到${nextCityName}战役。`),L(`Return to ${nextCityName}`,`返回${nextCityName}`)],
-    retry:[L('Try the training again','再试一次'),L('The practice gate fell. Your city mission is waiting where you left it.','练习城门已失守。正式战役保留在进入教学前的位置。'),L('Retry tutorial','重新练习')]
+    retry:[L('Try the training again','再试一次'),L('The training city fell. Your city mission is waiting where you left it.','练习城市已失守。正式战役保留在进入教学前的位置。'),L('Retry tutorial','重新练习')]
   };
   const [title,detail,action]=stepContent[step];
   setText('tutorial-kicker',number ? L(`Training · ${number}/4`,`实战教学 · ${number}/4`) : L('Training grounds','练兵场'));
@@ -659,6 +734,90 @@ function enemyComposition(counts) {
   return Object.entries(counts).filter(([,count])=>count).map(([kind,count])=>`${names[kind]} ${count}`).join(' · ');
 }
 
+function fortBadge(id) {
+  return `<b class="fort-badge" aria-hidden="true" style="--fort-color:${EXIT_COLORS[id]}">${id+1}</b>`;
+}
+
+function renderFortReport(exits) {
+  const stage=game.stage, area=$('fort-intel');
+  const key=[stage.id,stage.seed,game.difficulty,lang,exits.length].join('|');
+  if(area.dataset.key===key) return;
+  area.dataset.key=key;
+  const heading=exits.map(exit=>`<th scope="col">${exitLabel(exit.id,lang)}</th>`).join('');
+  const waves=stage.pushes.map((wave,i)=>{
+    const counts=exits.map(exit=>`<td>${wave.exitCounts?.[exit.id] ?? 0}</td>`).join('');
+    return `<tr><th scope="row">${L(`Wave ${i+1}`,`第 ${i+1} 波`)}</th>${counts}</tr>`;
+  }).join('');
+  const totals=exits.map(exit=>`<td>${stage.exitCounts?.[exit.id] ?? 0}</td>`).join('');
+  const cards=exits.map(exit=>`<button type="button" class="fort-card" data-fort="${exit.id}">${fortBadge(exit.id)}<span><strong>${exitLabel(exit.id,lang)}</strong><small data-scout-status></small></span><span aria-hidden="true">↗</span></button>`).join('');
+  area.innerHTML=`<div class="fort-cards">${cards}</div><p id="shared-forts"></p><table class="fort-table"><caption>${L('Planned arrivals by fort','各波来敌去向')}</caption><thead><tr><th scope="col">${L('Wave','波次')}</th>${heading}</tr></thead><tbody>${waves}</tbody><tfoot><tr><th scope="row">${L('Total','总计')}</th>${totals}</tr></tfoot></table>`;
+}
+
+function renderForts() {
+  const rail=$('fort-rail'), area=$('fort-intel'), exits=game.map.exits;
+  const multiple=exits?.length>1;
+  rail.hidden=area.hidden=!multiple;
+  if(!multiple) return;
+  renderFortReport(exits);
+  const key=[exits.length,lang].join('|');
+  if(rail.dataset.key!==key) {
+    rail.dataset.key=key;
+    $('fort-keys').innerHTML=exits.map(exit=>`<button type="button" class="fort-key" data-fort="${exit.id}" style="--fort-color:${EXIT_COLORS[exit.id]}">${fortBadge(exit.id)}<span class="fort-load"></span></button>`).join('');
+  }
+  const nextWave=game.phase==='build' ? game.stage.pushes[0] : game.phase==='intermission' ? game.stage.pushes[game.pushIndex+1] : null;
+  const waveNumber=nextWave ? nextWave.index+1 : 0;
+  setText('fort-rail-label',nextWave ? L(`Wave ${waveNumber}`,`第 ${waveNumber} 波`) : L('Inbound','在途'));
+  setLabel('fort-rail',nextWave ? L(`Planned attackers in wave ${waveNumber}. Select a fort to track its approach.`,`第 ${waveNumber} 波各寨预计来敌。选择编号可追踪进攻路线。`) : L('Enemies on the road by fort. Select a fort to track its approach.','各寨在途敌军。选择编号可追踪进攻路线。'));
+  const inbound=exits.map(()=>0);
+  for(const e of game.enemies) if(e.hp>0 && Number.isInteger(e.exitId) && e.exitId<inbound.length) inbound[e.exitId]++;
+  for(const exit of exits) {
+    const id=exit.id,damage=game.exitDamage?.[id] ?? 0;
+    const summary=L(`${inbound[id]} on road · ${damage} defense lost`,`在途 ${inbound[id]} 人 · 已损 ${damage} 城防`);
+    const label=exitLabel(id,lang);
+    const track=focusedExit===id;
+    const card=area.querySelector(`[data-fort="${id}"]`);
+    const key=$('fort-keys').children[id];
+    key.disabled=card.disabled=Boolean(tutorial) || paused || terminal();
+    key.setAttribute('aria-pressed',String(track));
+    const action=track ? L('Show whole map','返回全图') : L('Track this fort','追踪此城寨');
+    const count=nextWave ? nextWave.exitCounts[id] : inbound[id];
+    const report=nextWave ? L(`Wave ${waveNumber}: ${count} attackers planned`,`第 ${waveNumber} 波预计 ${count} 人`) : summary;
+    key.setAttribute('aria-label',`${label} · ${report} · ${action}`);key.title=key.getAttribute('aria-label');
+    key.querySelector('.fort-load').textContent=String(count);
+    const hit=game.exitHitAt?.[id];
+    if(Number.isFinite(hit) && key.dataset.lastHit!==String(hit) && game.time-hit<.5) {
+      key.dataset.lastHit=String(hit);
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        key.animate([{boxShadow:'0 0 0 2px #f0ac7a',backgroundColor:'#854d3a'},{boxShadow:'0 0 0 0 transparent'}],{duration:720});
+      }
+      setText('sr-status',L(`${label} breached. City defense ${game.lives} of ${game.maxLives}.`,`${label}遭突破，全城剩余 ${game.lives} / ${game.maxLives} 城防。`));
+    }
+    if(!Number.isFinite(hit)) delete key.dataset.lastHit;
+    card.setAttribute('aria-label',`${label} · ${summary} · ${L('View on map','在地图上查看')}`);
+    card.querySelector('[data-scout-status]').textContent=summary;
+  }
+  [...area.querySelectorAll('tbody tr')].forEach((row,i)=>row.classList.toggle('active',game.phase==='wave' && i===game.pushIndex));
+  setText('shared-forts',L(`All forts share ${game.lives}/${game.maxLives} city defense points. A breach at any fort reduces this total.`,`全城共享城防 ${game.lives}/${game.maxLives}。敌军突破任何一座城寨，都会消耗这份城防。`));
+}
+
+function focusFort(id,toggle=true) {
+  const gate=game.map.exits?.find(exit=>exit.id===id);
+  if(!gate || terminal() || paused || tutorial) return;
+  if(dialog.open) dialog.close();
+  clearRally();
+  selectedSlot=hoverSlot=pendingType=null;
+  const previous=focusedExit;
+  focusedExit=toggle && previous===id ? null : id;
+  if(focusedExit===null) {
+    vision.mode='fit';vision.x=500;vision.y=300;
+  } else {
+    const route=game.map.routes.find(path=>path.exitId===id);
+    const approach=route?.path[Math.max(0,route.path.length-12)] ?? gate;
+    vision.mode='zoom';vision.x=gate.x*.8+approach.x*.2;vision.y=gate.y*.8+approach.y*.2;
+  }
+  sizeCamera();announce(focusedExit===null?'':'watch-fort');updateUI();
+}
+
 const normalStageHP=new Map();
 function renderEnemyReport() {
   const {stage}=game, index=game.pushIndex, push=stage.pushes[index];
@@ -668,7 +827,8 @@ function renderEnemyReport() {
   setText('force-types',enemyComposition(stage.counts)+' · '+totalHealth(stage.totalHp));
   const inBattle=game.phase==='wave';
   const entries=game.map.entrances?.length || 1, routes=game.map.routes?.length || 1;
-  setText('scout-routes',L(`${entries} entrance${entries===1?'':'s'} · ${routes} route${routes===1?'':'s'}. Roads join near the gate.`,`${entries} 个入口 · ${routes} 条行军路线。各路最终通向城门。`));
+  const forts=game.map.exits?.length || 1;
+  setText('scout-routes',L(`${entries} entrance${entries===1?'':'s'} · ${routes} route${routes===1?'':'s'} · ${forts} fort${forts===1?'':'s'}`,`${entries} 个入口 · ${routes} 条行军路线 · ${forts} 座城寨`));
   setText('push-title',inBattle ? L(`Wave ${index+1}/${stage.pushes.length} · ${push.name[lang]}`,`第 ${index+1}/${stage.pushes.length} 波 · ${push.name[lang]}`) : L(`Scout report · ${stage.pushes.length} waves`,`来敌阵容 · 共 ${stage.pushes.length} 波`));
   setText('push-help',inBattle ? L(`${game.spawned}/${game.totalEnemies} arrived`,`已入场 ${game.spawned}/${game.totalEnemies}`) : L('View forces','查看编成'));
   const hpKey=game.stage.id;
@@ -686,14 +846,14 @@ function renderEnemyReport() {
 }
 
 function updateUI() {
-  syncTutorial();
+  syncTutorial();syncMusic();
   renderClock();
-  const signature=[lang,tutorial?.step,offerTutorial,game.cityId,game.era,game.difficulty,game.pushIndex,game.spawned,game.phase,game.gold,game.lives,game.kills,game.towers.length,selectedSlot,towerAt(selectedSlot)?.level,towerAt(selectedSlot)?.infirmaryLevel,buildGroup,rallyMode,rallyDrag?.moved,pendingType,paused,speed,statusOverride].join('|');
+  const signature=[lang,tutorial?.step,offerTutorial,game.cityId,game.era,game.difficulty,game.pushIndex,game.spawned,game.phase,game.gold,game.lives,game.kills,game.towers.length,focusedExit,selectedSlot,towerAt(selectedSlot)?.level,towerAt(selectedSlot)?.infirmaryLevel,buildGroup,rallyMode,rallyDrag?.moved,pendingType,paused,speed,statusOverride].join('|');
   if(snapshot === signature) return;
   snapshot=signature;
   const era=getEra(), options=getOptions(game,selectedSlot), over=terminal(), won=game.phase==='won';
   const status=paused ? L('Paused','已暂停') : over ? won ? L('Defended','已守住') : L('Fallen','已失守') : game.phase==='intermission' ? L('Regrouping','备战中') : game.phase==='wave' ? L('In battle','交战中') : L('Preparing','整备中');
-  renderEnemyReport(); renderRally();
+  renderForts();renderEnemyReport(); renderRally();
   setText('scout-road',game.map.tagline[lang]);setText('scout-tactic',game.map.tactic[lang]);
   const position=stageNumber(game.cityId,game.era);
   setText('stage-label',L(`Stage ${position} / ${stageCount} · ${era.name}`,`第 ${position} / ${stageCount} 关 · ${era.name}`));
@@ -710,7 +870,7 @@ function updateUI() {
     setText('route-message',text);
   }
   setText('city-name',cityName());setText('gold',String(game.gold));setText('lives',String(game.lives));setText('kills',String(game.kills));
-  for(const [id,label,value] of [['lives',L('Gate health','城防'),game.lives],['gold',L('Funds','军资'),game.gold],['kills',L('Enemies defeated','击退敌军'),game.kills]]) {
+  for(const [id,label,value] of [['lives',L('Shared city defense','全城共享城防'),game.lives],['gold',L('Funds','军资'),game.gold],['kills',L('Enemies defeated','击退敌军'),game.kills]]) {
     $(id).parentElement.title=`${label} · ${value}`;
     $(id).parentElement.setAttribute('aria-label',`${label} ${value}`);
   }
@@ -731,15 +891,15 @@ function updateUI() {
   $('board-overlay').hidden=(!paused&&!over) || Boolean(tutorial && over);
   if (!$('board-overlay').hidden) {
     const following=followingStage(game.cityId,game.era);
-    setText('overlay-title',over ? won ? (getNextStage(progress) ? L('Stage cleared','守城胜利'):L('Campaign complete','战役通关')) : L('The gate has fallen','关城失守') : L('Paused','已暂停'));
-    setText('overlay-detail',over ? L(`${stageName(game.cityId,game.era)} · ${game.kills} defeated · Gate ${game.lives}/${game.maxLives}`,`${stageName(game.cityId,game.era)} · 击退 ${game.kills} 人 · 城防 ${game.lives}/${game.maxLives}`) : L('The battle is on hold.','战场与守军正在等候你的号令。'));
+    setText('overlay-title',over ? won ? (getNextStage(progress) ? L('Stage cleared','守城胜利'):L('Campaign complete','战役通关')) : L('The city has fallen','城池失守') : L('Paused','已暂停'));
+    setText('overlay-detail',over ? L(`${stageName(game.cityId,game.era)} · ${game.kills} defeated · City defense ${game.lives}/${game.maxLives}`,`${stageName(game.cityId,game.era)} · 击退 ${game.kills} 人 · 城防 ${game.lives}/${game.maxLives}`) : L('The battle is on hold.','战场与守军正在等候你的号令。'));
     $('stage-result').hidden=!won || !victory;
     if(won && victory) {
       const stage=getStageProgress(progress,game.cityId,game.era,game.difficulty);
       const prizes=victory.blueprints.map(id=>typeText(id,lang).name).join(L(', ','、'));
       const stars=starText(game.lives===game.maxLives ? 3 : game.lives>=8 ? 2 : 1);
       const benefit=prizes ? L(`New blueprint · ${prizes}`,`新图纸 · ${prizes}`) : '';
-      setText('stage-result',`${modeName(game.difficulty)} · ${stars} · ${L(`Best gate ${stage.bestLives}/15`,`最佳城防 ${stage.bestLives}/15`)}${benefit ? '\n'+benefit : ''}`);
+      setText('stage-result',`${modeName(game.difficulty)} · ${stars} · ${L(`Best city defense ${stage.bestLives}/15`,`最佳城防 ${stage.bestLives}/15`)}${benefit ? '\n'+benefit : ''}`);
     }
     setText('overlay-button',won ? following ? L(`Next · ${stageName(following.cityId,following.era)}`,`下一关 · ${stageName(following.cityId,following.era)}`) : L('View campaign','查看战役') : over ? L('Try again','再战一局') : L('Resume battle','继续战斗'));
     $('overlay-replay').hidden=!won;
@@ -777,6 +937,12 @@ $('tower-options').addEventListener('click',event=>{
   else if(button?.id==='upgrade' && upgrade(game,selectedSlot)){announce();signal('build');updateUI();}
   else if(button?.id==='sell')confirmAction('sell');
 });
+for(const [container,toggle] of [[$('fort-rail'),true],[$('fort-intel'),false]]) {
+  container.addEventListener('click',event=>{
+    const button=event.target.closest('[data-fort]');
+    if(button && !button.disabled) focusFort(Number(button.dataset.fort),toggle);
+  });
+}
 $('defense-guide').addEventListener('click',showDefenseGuide);
 $('site-close').addEventListener('click',()=>selectSlot(null));
 $('intel-open').addEventListener('click',()=>showSheet('intel')); $('scout-open').addEventListener('click',()=>showSheet('intel')); $('menu-open').addEventListener('click',()=>showSheet('menu'));
@@ -792,6 +958,18 @@ $('overlay-button').addEventListener('click',()=>{
   else if(terminal()) resetGame();else togglePause();
 });
 $('overlay-replay').addEventListener('click',()=>resetGame());
+$('music-toggle').addEventListener('click',toggleMusic);
+$('music-quick').addEventListener('click',toggleMusic);
+$('music-volume').addEventListener('input',()=>{
+  musicVolume=Number($('music-volume').value);
+  score.setVolume(musicVolume/100);
+  writeLocal(volumeKey,String(musicVolume));
+  refreshMusic();
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)musicUnlocked=false;});
+document.addEventListener('pointerup',restoreMusicOnGesture,{capture:true});
+document.addEventListener('keydown',restoreMusicOnGesture,{capture:true});
+window.addEventListener('pagehide',event=>{if(!event.persisted)score.destroy();});
 $('sound').addEventListener('click',async()=>{
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio){announce('audio');updateUI();return;}
@@ -967,7 +1145,11 @@ canvas.addEventListener('click',event=>{
   if(rallyMode!==null || rallyDrag) return;
   const slot=renderer.slotAt(event.clientX,event.clientY);
   if(slot) selectSlot(slot.id);
-  else if(!tutorial && !terminal() && !paused) {selectedSlot=pendingType=null;announce();updateUI();}
+  else if(!tutorial && !terminal() && !paused) {
+    const fort=pendingType ? null : renderer.exitAt(event.clientX,event.clientY);
+    if(fort!=null) {focusFort(fort);return;}
+    selectedSlot=pendingType=null;announce();updateUI();
+  }
 });
 document.addEventListener('keydown', event => {
   if(!dialog.open && keyboardOrder(event)) {event.preventDefault();return;}
@@ -998,6 +1180,7 @@ function sizeCamera() {
   vision.zoomed=vision.mode==='auto' ? defaultZoom : vision.mode==='zoom';
   const cover=Math.max(w/1000,h/600);
   vision.scale=vision.zoomed ? Math.max(fit*1.42,Math.min(cover,fit*3)) : fit;
+  if(focusedExit!==null && vision.zoomed) vision.scale=Math.max(vision.scale,Math.min(1.9,h/385));
   const cw=1000*vision.scale,ch=600*vision.scale;
   vision.left=cw<=w ? (w-cw)/2 : clamp(w/2-vision.x*vision.scale,w-cw,0);
   vision.top=ch<=h ? (h-ch)/2 : clamp(h/2-vision.y*vision.scale,h-ch,0);
@@ -1011,6 +1194,7 @@ function sizeCamera() {
   overviewDirty=true;anchorPopup();
 }
 function revealSite(id) {
+  if(focusedExit!==null){focusedExit=null;announce();updateUI();}
   if(!vision.zoomed)return;
   const slot=game.map.slots[id];vision.x=slot.x;vision.y=slot.y;sizeCamera();
 }
@@ -1039,29 +1223,49 @@ function drawOverview(now) {
   const minimap=$('overview-map'),ctx=minimap.getContext('2d');
   ctx.setTransform(minimap.width/1000,0,0,minimap.height/600,0,0);
   ctx.fillStyle='#475e4c';ctx.fillRect(0,0,1000,600);
-  const routes=game.map.routes || [game.map];
-  ctx.lineWidth=10;ctx.lineCap='round';ctx.strokeStyle='#d6c293';
+  const routes=[...(game.map.routes || [game.map])].sort((a,b)=>Number(a.exitId===focusedExit)-Number(b.exitId===focusedExit));
+  ctx.lineCap='round';
   for(const route of routes) {
+    const track=route.exitId===focusedExit;
+    ctx.lineWidth=track ? 18 : 10;ctx.strokeStyle=track ? EXIT_COLORS[route.exitId] : '#d6c293';
     ctx.beginPath();route.path.forEach((p,i)=>i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));ctx.stroke();
   }
   ctx.fillStyle='#d6e3b1';
   for(const plot of game.map.slots)ctx.fillRect(plot.x-5,plot.y-5,10,10);
   ctx.fillStyle='#e5a377';
-  for(const e of game.enemies)ctx.fillRect(e.x-7,e.y-7,14,14);
+  for(const e of game.enemies){ctx.fillStyle=focusedExit!==null && e.exitId===focusedExit ? '#ffe398' : '#e5a377';ctx.fillRect(e.x-8,e.y-8,16,16);}
   const w=mapWindow.clientWidth,h=mapWindow.clientHeight;
   const x=clamp(-vision.left/vision.scale,0,1000),y=clamp(-vision.top/vision.scale,0,600);
   const right=clamp((w-vision.left)/vision.scale,0,1000),bottom=clamp((h-vision.top)/vision.scale,0,600);
   ctx.fillStyle='#e7dba52a';ctx.fillRect(x,y,right-x,bottom-y);
   ctx.strokeStyle='#fff5c6';ctx.lineWidth=11;ctx.strokeRect(x+4,y+4,right-x-8,bottom-y-8);
+  ctx.font='bold 80px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const fort of game.map.exits || []) {
+    const mx=clamp(fort.x,58,942),my=clamp(fort.y,58,542);
+    ctx.beginPath();ctx.arc(mx,my,52,0,2*Math.PI);ctx.fillStyle='#fff2cf';ctx.fill();
+    ctx.strokeStyle=EXIT_COLORS[fort.id];ctx.lineWidth=fort.id===focusedExit ? 17 : 11;ctx.stroke();
+    ctx.fillStyle='#223d34';ctx.fillText(String(fort.id+1),mx,my);
+  }
 }
 $('camera-toggle').addEventListener('click',()=>{
+  if(focusedExit!==null){focusedExit=null;announce();updateUI();}
   vision.mode=vision.zoomed?'fit':'zoom';
   if(!vision.zoomed && selectedSlot!==null){vision.x=game.map.slots[selectedSlot].x;vision.y=game.map.slots[selectedSlot].y;}
   sizeCamera();
 });
 $('overview').addEventListener('click',event=>{
   const r=$('overview-map').getBoundingClientRect();
-  if(event.detail===0) {vision.mode='fit';sizeCamera();return;}
+  if(event.detail===0) {focusedExit=null;vision.mode='fit';sizeCamera();announce();updateUI();return;}
+  let nearest=null,best=14;
+  for(const fort of game.map.exits || []) {
+    const dx=event.clientX-(r.left+clamp(fort.x,58,942)*r.width/1000);
+    const dy=event.clientY-(r.top+clamp(fort.y,58,542)*r.height/600);
+    const distance=Math.hypot(dx,dy);
+    if(distance<best){nearest=fort.id;best=distance;}
+  }
+  if(nearest!==null && !tutorial){focusFort(nearest,false);return;}
+  if(focusedExit!==null){focusedExit=null;announce();updateUI();}
+
   vision.x=clamp((event.clientX-r.left)/r.width*1000,0,1000);
   vision.y=clamp((event.clientY-r.top)/r.height*600,0,600);
   if(selectedSlot!==null && !tutorial) selectSlot(null);
@@ -1081,6 +1285,7 @@ mapWindow.addEventListener('pointermove',event=>{
   const dx=event.clientX-pan.startX,dy=event.clientY-pan.startY;
   if(!pan.moved && Math.hypot(dx,dy)<7) return;
   if(!pan.moved) {
+    if(focusedExit!==null){focusedExit=null;announce();updateUI();}
     pan.moved=true;canvas.setPointerCapture(event.pointerId);
     if(selectedSlot!==null && !tutorial){selectedSlot=null;snapshot='';updateUI();}
     mapWindow.classList.add('panning');
@@ -1120,7 +1325,7 @@ function frame(now) {
   const range=pendingType ? getStats(game,pendingType,1,hoverSlot ?? selectedSlot).range : undefined;
   $('income-pop').hidden=!lastIncome || now>incomeUntil;
   const guidedSlot=tutorial && pendingType ? lessonSite() : null;
-  renderer.draw(game,{ selectedSlot:guidedSlot ?? selectedSlot, hoverSlot:guidedSlot ?? hoverSlot, showRange:true, previewType:pendingType, range, lang, rallySlotId:rallyMode ?? rallyDrag?.slotId, rallyPreview:rallyCandidate });
+  renderer.draw(game,{ focusedExit, selectedSlot:guidedSlot ?? selectedSlot, hoverSlot:guidedSlot ?? hoverSlot, showRange:true, previewType:pendingType, range, lang, rallySlotId:rallyMode ?? rallyDrag?.slotId, rallyPreview:rallyCandidate });
   drawOverview(now);
   requestAnimationFrame(frame);
 }

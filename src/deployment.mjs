@@ -16,16 +16,18 @@ function placePlots(map,city,transform){
   }
   const slots=[];
   function check(p){
-    if(p.x<46||p.x>889||p.y<60||p.y>550||gap(p,map.gate)<67||slots.some(s=>gap(p,s)<67))return null;
+    if(p.x<46||p.x>889||p.y<60||p.y>550||slots.some(s=>gap(p,s)<67))return null;
+    // Keep the roof, gate base and numbered standard clear of tap targets.
+    if(map.exits.some(e=>gap(p,e)<74 || (Math.abs(p.x-e.x)<78 && p.y>=e.y-92 && p.y<=e.y+51)))return null;
     const n=projectRoad(map,p.x,p.y);
     if(n.separation<map.roadWidth/2+24||n.separation>125)return null;
     return {id:slots.length,...p,rallyDistance:n.distance,rallyRouteId:n.routeId};
   }
-  for(const seed of seeds){
+  function place(seed,step=6){
     let plot=check(seed);
     // Prefer existing site positions, then the closest clear piece of land.
-    for(let r=6;!plot && r<=186;r+=6){
-      const steps=Math.max(12,Math.ceil(2*Math.PI*r/10));
+    for(let r=step;!plot && r<=186;r+=step){
+      const steps=Math.max(12,Math.ceil(2*Math.PI*r/(step*1.5)));
       for(let i=0;i<steps && !plot;i++){
         const a=i*2*Math.PI/steps;
         plot=check({x:seed.x+r*Math.cos(a),y:seed.y+r*Math.sin(a)});
@@ -33,6 +35,14 @@ function placePlots(map,city,transform){
     }
     if(!plot) throw new Error('No clear building site on '+map.id+' era '+map.era);
     slots.push(plot);
+  }
+  for(const seed of seeds)place(seed);
+  // A final position beside each independent approach lets the player cover
+  // a threatened fort without having to abandon every other gate.
+  for(const section of map.roadSegments.filter(s=>s.exitId!==undefined)){
+    const point=sampleLane(section,section.length-Math.min(65,section.length*.35));
+    if(slots.some(s=>gap(s,point)<=126))continue;
+    place(point,3);
   }
   return slots;
 }
@@ -64,18 +74,12 @@ export function stageMap(city,era=0){
   return map;
 }
 
-export function enemyRoute(spawnIndex,kind,map,pushIndex=0){
-  const count=map.routes?.length??1;
-  // Consecutive units alternate approaches; each new formation rotates its
-  // lead route. Never assume the shortest route has the first route index.
-  return (Math.max(0,spawnIndex)+Math.max(0,pushIndex))%count;
-}
-
-export function enemyLane(spawnIndex,kind,map){
+export function enemyLane(spawnIndex,kind,map,noise=0){
   const phase=(map.seed??0)*.037+(map.era??0)*.191;
   const heavy=kind==='captain'||kind==='brute';
   const width=(map.laneLimit??17)*(heavy ? .83 : 1);
-  return width*(2*((spawnIndex*.61803398875+phase)%1)-1);
+  const lane=width*(2*((spawnIndex*.61803398875+phase)%1)-1);
+  return clamp(lane+clamp(noise,-1,1)*width*.18,-width,width);
 }
 
 export function lanePosition(map,distance,lane=0,routeId=0){

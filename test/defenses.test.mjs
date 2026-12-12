@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ERAS,TYPES, build, createGame, attachInfirmary, upgradeInfirmary,sellInfirmary, eraText, getOptions, getStats, sell,
   startCampaign, statRows, tick, typeText, upgrade,
-} from '../engine.mjs';
+} from '../src/engine.mjs';
 
 const types=Object.keys(TYPES);
 function sandbox(era=2) {

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CITIES,createGame,startCampaign,build,upgrade,sell,tick} from '../engine.mjs';
+import {CITIES,createGame,startCampaign,build,upgrade,sell,tick} from '../src/engine.mjs';
 import {stageMap,enemyLane,lanePosition,defaultRally,rallyPoint,rallyPreview,projectRoad,
-  guardPosts,canIntercept,setRally,cycleRallyRoute,nudgeRally} from '../deployment.mjs';
-import {projectRoute} from '../roads.mjs';
+  guardPosts,canIntercept,setRally,cycleRallyRoute,nudgeRally} from '../src/deployment.mjs';
+import {projectRoute} from '../src/roads.mjs';
 
 test('42 distinct maps have clear, separated plots overlooking every playable road',()=>{
   const tracks=new Set(), intel=new Set();
@@ -17,11 +17,18 @@ test('42 distinct maps have clear, separated plots overlooking every playable ro
     assert.equal(map.routes[0].path, map.path);
     for (const section of map.roadSegments) {
       assert.ok(map.slots.some(s => projectRoute(section,s.x,s.y).separation < 130));
+      if (section.exitId === undefined) continue;
+      const route = map.routes.find(r => r.exitId === section.exitId);
+      const approach = map.positionAt(route.length - Math.min(65,section.length*.35),route.id);
+      assert.ok(map.slots.some(s => Math.hypot(s.x-approach.x,s.y-approach.y) <= 130),
+        city.id+' has no build site covering exit '+section.exitId);
     }
     for (const s of map.slots) {
       const clear = projectRoad(map,s.x,s.y).separation - map.roadWidth/2;
       assert.ok(clear >= 24, city.id + ' plot intrudes on road shoulder');
       assert.ok(map.slots.every(other => other === s || Math.hypot(s.x-other.x,s.y-other.y) >= 67));
+      assert.ok(map.exits.every(e => Math.hypot(s.x-e.x,s.y-e.y)>=74 &&
+        (Math.abs(s.x-e.x)>=78 || s.y<e.y-92 || s.y>e.y+51)));
       assert.ok(s.x>35 && s.x<965 && s.y>55 && s.y<560);
       const p=defaultRally(map,s,'barracks');
       const span=Math.hypot(s.x-p.x,s.y-p.y);
@@ -114,10 +121,27 @@ test('each network has unique physical segments and fork/merge topology, with no
     assert.equal(map.roadSegments.length,new Set(map.roadSegments.map(s=>s.id)).size);
     assert.equal(map.entrances.length,new Set(map.routes.map(r=>r.path[0].y)).size);
     const forks=map.junctions.filter(j=>j.kind==='fork').length;
-    assert.equal(map.routes.length,map.entrances.length*(forks+1));
-    if(era===6)assert.ok(map.entrances.length===2 && forks===1);
+    assert.ok(forks>=1);
+    if(era===6)assert.ok(map.entrances.length===2);
+    assert.ok(map.exits.length===2 || map.exits.length===3);
+    if(era===6 && ['beijing','hangzhou'].includes(city.id))assert.equal(map.exits.length,3);
+    for(const [i,exit] of map.exits.entries()){
+      assert.equal(exit.id,i);
+      assert.ok(exit.x<=935 && exit.y>=100 && exit.y<=548);
+      if(i)assert.ok(exit.y-map.exits[i-1].y>=150);
+      const finals=map.roadSegments.filter(s=>s.exitId===exit.id);
+      assert.equal(finals.length,1);
+      assert.ok(finals[0].length>50);
+    }
+    for(const entry of map.entrances){
+      const visits=new Set(map.routes.filter(r=>r.entryId===entry.id).map(r=>r.exitId));
+      assert.equal(visits.size,map.exits.length);
+    }
     for(const r of map.routes){
-      assert.deepEqual(map.positionAt(r.length,r.id),map.gate);
+      const {x,y}=map.exits[r.exitId], entry=map.entrances[r.entryId];
+      assert.deepEqual(map.positionAt(0,r.id),{x:entry.x,y:entry.y});
+      assert.deepEqual(map.positionAt(r.length,r.id),{x,y});
+      assert.equal(r.sections.at(-1).to,'exit-'+r.exitId);
       assert.equal(r.sections.length,new Set(r.sections.map(p=>p.id)).size);
       for(let i=1;i<r.sections.length;i++)assert.equal(r.sections[i-1].to,r.sections[i].from);
     }
@@ -138,7 +162,8 @@ test('cross-route blockers intercept on common pavement and never block across s
     const distance=s.start+(s.end-s.start)*fraction;
     return {routeId:route.id,distance,lane,...lanePosition(map,distance,lane,route.id)};
   };
-  const a=map.routes[0],b=map.routes[3];
+  const a=map.routes[0];
+  const b=map.routes.find(r=>r.entryId!==a.entryId && r.exitId===a.exitId && r.sections.some(s=>s.id==='outer-arm'));
   const guard=point(a,'finish',.45);
   const same=point(b,'finish',.45,4);
   assert.ok(Math.abs(guard.distance-same.distance)>90);
@@ -173,7 +198,7 @@ test('pointer and keyboard deploy the entire guard group on a side route before,
   assert.ok(g.soldiers.every(s=>s.routeId===original.routeId&&!s.redeploying));
 });
 
-test('marching columns use the scheduled road, its lateral lane and its own distance to the gate',()=>{
+test('marching attackers use the assigned road, lane and distance to their numbered exit',()=>{
   const g=createGame('beijing',6,{allowedTypes:['archer'],difficulty:'hard'});
   assert.equal(new Set(g.stage.arrivals.map(a=>a.routeId)).size,g.map.routes.length);
   assert.ok(g.stage.pushes.every(p=>p.routeCounts.reduce((a,b)=>a+b,0)===p.count));
@@ -192,12 +217,16 @@ test('marching columns use the scheduled road, its lateral lane and its own dist
   alternate.distance=length-.01;
   tick(g,.05);
   assert.ok(g.lives<life && !g.enemies.includes(alternate));
+  const hit=g.map.routes[alternate.routeId].exitId;
+  assert.equal(g.exitDamage[hit],life-g.lives);
+  assert.ok(g.exitDamage.every((damage,id)=>id===hit || damage===0));
 });
 
-test('a live foot guard on one itinerary stops a column from a different entrance on their shared road',()=>{
+test('a live foot guard stops an attacker from another entrance on a common approach to the same fort',()=>{
   const g=createGame('beijing',6,{allowedTypes:['barracks'],startingGold:900});
   const finish=g.map.roadSegments.find(s=>s.id==='finish');
-  const main=g.map.routes[0], other=g.map.routes.at(-1);
+  const main=g.map.routes[0];
+  const other=g.map.routes.find(r=>r.entryId!==main.entryId && r.exitId===main.exitId && r.sections.some(s=>s.id==='outer-arm'));
   const part=main.sections.find(s=>s.id===finish.id);
   const relative=finish.length*.45;
   const point=lanePosition(g.map,part.start+relative,0,main.id);
@@ -215,4 +244,46 @@ test('a live foot guard on one itinerary stops a column from a different entranc
   assert.ok(g.soldiers.some(s=>s.routeId===main.id && s.enemyId===enemy.id));
   assert.equal(enemy.distance,before);
   assert.ok(enemy.hp<10000);
+});
+
+test('gate forks carry enemies to different forts simultaneously without cross-road blocking at either exit',()=>{
+  const game=createGame('jinzhou',0,{allowedTypes:['barracks'],startingGold:1000,seed:37});
+  assert.equal(game.map.entrances.length,1);
+  const primary=game.map.routes[0];
+  const other=game.map.routes.find(r=>r.exitId!==primary.exitId);
+  const post=lanePosition(game.map,primary.length-55,0,primary.id);
+  const nearest=game.map.slots.reduce((best,s)=>Math.hypot(s.x-post.x,s.y-post.y)
+    <Math.hypot(best.x-post.x,best.y-post.y)?s:best);
+  assert.ok(build(game,nearest.id,'barracks'));
+  assert.ok(setRally(game,nearest.id,post.x,post.y,primary.id));
+  assert.ok(startCampaign(game));
+  for(let i=0;i<85 && !game.enemies.some(e=>e.exitId===other.exitId);i++)tick(game,.2);
+  for(let i=0;i<85 && !game.enemies.some(e=>e.exitId===primary.exitId);i++)tick(game,.2);
+  const a=game.enemies.find(e=>e.exitId===primary.exitId), b=game.enemies.find(e=>e.exitId===other.exitId);
+  assert.ok(a && b && a.id!==b.id);
+  for(const [enemy,route] of [[a,primary],[b,other]]){
+    Object.assign(enemy,{distance:route.length-55,lane:0,hp:10000});
+    Object.assign(enemy,lanePosition(game.map,enemy.distance,0,route.id));
+  }
+  tick(game,.1);
+  assert.ok(game.soldiers.some(s=>s.enemyId===a.id));
+  assert.equal(a.distance,primary.length-55);
+  assert.ok(b.distance>other.length-55);
+  assert.ok(!game.soldiers.some(s=>s.enemyId===b.id));
+});
+
+test('small lateral variation shifts individual travelers and stays within the road shoulders',()=>{
+  for(const city of CITIES){
+    const map=stageMap(city,5);
+    let changes=0;
+    for(let i=0;i<80;i++)for(const kind of ['raider','runner','brute','captain']){
+      const center=enemyLane(i,kind,map);
+      const left=enemyLane(i,kind,map,-1),right=enemyLane(i,kind,map,1);
+      assert.ok(left<=center && center<=right);
+      assert.ok(Math.abs(right-left)<=map.laneLimit*.36+1e-8);
+      assert.ok(left>=-map.laneLimit && right<=map.laneLimit);
+      if(right!==left)changes++;
+    }
+    assert.equal(changes,320);
+  }
 });

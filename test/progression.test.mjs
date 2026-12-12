@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITIES } from '../cities.mjs';
+import { CITIES } from '../src/cities.mjs';
 import {
   createProgress, recordVictory, isStageUnlocked, getStageProgress, getNextStage, getNextStageInOrder,
   getAvailableBlueprints, getUnlockedBlueprints, getBlueprintRequirement, getStageRewards,
   STAGE_ORDER, ERA_COUNT, BLUEPRINT_COUNT, DIFFICULTIES, PROGRESS_PREFIX, V2_PROGRESS_PREFIX, LEGACY_PROGRESS_KEY,
   isProgressStorageKey, loadProgress, saveProgress, mergeProgress,
-} from '../campaign.mjs';
+} from '../src/campaign.mjs';
 
 function memoryStorage() {
   const data = new Map();

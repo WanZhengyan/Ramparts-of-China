@@ -1,5 +1,6 @@
-import {stageMap,enemyRoute,enemyLane,lanePosition,guardPosts,canIntercept,advanceGuard} from './deployment.mjs';
-import { ERA_COUNT,createProgress, getAvailableBlueprints, getBlueprintRequirement, isStageUnlocked } from './campaign.mjs';
+import {stageMap,enemyLane,lanePosition,guardPosts,canIntercept,advanceGuard} from './deployment.mjs';
+import { ERA_COUNT,createProgress, getAvailableBlueprints, getBlueprintRequirement, getStageProgress, isStageUnlocked } from './campaign.mjs';
+import { assignDestinations } from './exits.mjs';
 import { ACTIVE_BALANCE, stageTuning } from './balance.mjs';
 import { CITIES, CITY_BY_ID } from './cities.mjs';
 export { CITIES, CITY_BY_ID };
@@ -16,13 +17,13 @@ const eraCatalog = [
   {name:'未来',en:'Future',fort:'星环要塞',units:{archer:'光矢哨塔',artillery:'星坠炮台',barracks:'星城守备营',fire:'恒焰台',frost:'极光台',drum:'协同枢纽',stable:'疾行骑巡营',ballista:'轨迹弩台',volley:'群星阵列',mint:'资源中枢',infirmary:'再生医疗舱',beacon:'星标信号站'}},
 ];
 const typeCatalog = {
-  archer: { name: '哨塔', cost: 45, desc: '快速单体攻击，优先拦截最靠前的敌人。' },
+  archer: { name: '哨塔', cost: 45, desc: '快速攻击单个目标，优先攻击沿路最接近目标城寨的敌人。' },
   artillery: { name: '重塔', cost: 70, desc: '攻击较慢，一击可命中一群敌人。' },
   barracks: { name: '兵营', cost: 55, desc: '守军在路上拦敌，升级兵营可增加人数。' },
   fire: { name:'火攻台', cost:65, desc:'优先点燃尚未着火的敌人，造成持续伤害。' },
-  frost: { name:'寒雾台', cost:55, desc:'优先为尚未减速的目标附加短时减速。' },
+  frost: { name:'寒雾台', cost:55, desc:'短暂降低敌人移速，优先攻击尚未受到寒雾减速的目标。' },
   drum: { name:'战鼓台', cost:50, desc:'加快范围内远程建筑的攻击速度，多个鼓台取最高加成。' },
-  stable: { name:'骑营', cost:70, desc:'骑兵拦截范围更广，移动更快，升级可增援。' },
+  stable: { name:'骑营', cost:70, desc:'骑兵比步兵拦截得更远、调动得更快。升级骑营可增加骑兵。' },
   ballista: { name:'贯阵台', cost:75, desc:'沿直线穿透多个敌人。' },
   volley: { name:'齐射台', cost:80, desc:'一次攻击范围内多个不同目标。' },
   mint: { name:'钱坊', cost:50, desc:'范围内发生击杀时额外获得军资，重叠钱坊取最高值。' },
@@ -59,16 +60,16 @@ const englishForts = [
 ];
 
 const englishTypes = {
-  archer: { name:'Watchtower', desc:'Rapid single-target fire against the enemy closest to the gate.' },
+  archer: { name:'Watchtower', desc:'Fires rapidly at the enemy with the shortest road left to its own fort.' },
   artillery: { name:'Artillery', desc:'Slow attacks strike all enemies near the impact.' },
   barracks: { name:'Garrison', desc:'Guards hold the road. Camp upgrades bring reinforcements.' },
   fire: { name:'Fire Tower', desc:'Ignites enemies for damage over time. Favors targets that are not burning.' },
-  frost: { name:'Frost Tower', desc:'Slows enemies briefly. Favors targets that are moving at full speed.' },
-  drum: { name:'War Drum', desc:'Speeds up nearby ranged towers. Only the strongest drum applies.' },
-  stable: { name:'Cavalry Camp', desc:'Riders intercept from farther away. Upgrades reinforce the patrol.' },
+  frost: { name:'Frost Tower', desc:'Slows enemies briefly. Favors targets without frost.' },
+  drum: { name:'War Drum', desc:'Speeds up nearby ranged towers. Where drums overlap, only the strongest bonus applies.' },
+  stable: { name:'Cavalry Camp', desc:'Riders intercept from farther away and redeploy faster than infantry. Upgrading the camp adds a rider.' },
   ballista: { name:'Ballista', desc:'Bolts pierce multiple enemies along one straight line.' },
   volley: { name:'Volley Tower', desc:'Fires at several different targets at once.' },
-  mint: { name:'Mint', desc:'Pays a bounty for nearby kills. Only the strongest mint pays.' },
+  mint: { name:'Mint', desc:'Awards extra funds for nearby kills. Where mints overlap, only the highest bonus applies.' },
   infirmary: { name:'Infirmary', desc:'Attaches to a garrison or cavalry camp to heal nearby wounded defenders.' },
   beacon: { name:'Signal Beacon', desc:'Marks enemies so all incoming hits deal more damage.' },
   repeater:{name:'Repeater',desc:'Fires a rapid burst, then reloads before its next burst.'},
@@ -87,6 +88,23 @@ export function eraText(index, lang='en') {
   return { name:era.en, fort, units:Object.fromEntries(keys.map((type,i)=>[type,names[i] ?? englishTypes[type].name])) };
 }
 
+// Keep the map cards, campaign picker and locked deep links in agreement.
+// A legacy save may have opened cities out of order. Skip any it already holds.
+export function stageLockText(progress,cityId,era,lang='en') {
+  const stage=getStageProgress(progress,cityId,era);
+  if(stage.unlocked || !stage.prerequisite) return '';
+  const previous=stage.prerequisites.at(-1);
+  if(previous.era!==era && !getStageProgress(progress,previous.cityId,previous.era).cleared){
+    const period=eraText(era-1,lang).name;
+    return lang==='zh' ? '先守住'+period+'六城' : 'Hold all six cities in '+period;
+  }
+  const required=getStageProgress(progress,previous.cityId,previous.era).cleared
+    ? stage.prerequisite : previous;
+  const city=CITY_BY_ID[required.cityId].name[lang];
+  const target=required.era===era ? city : city+' · '+eraText(required.era,lang).name;
+  return lang==='zh' ? '先守住'+target : 'Hold '+target+' first';
+}
+
 export function typeText(type, lang='en') {
   return lang === 'zh' ? TYPES[type] : { ...englishTypes[type], cost:TYPES[type].cost };
 }
@@ -102,16 +120,16 @@ export function getMessage(g, lang='en') {
   const { key, era, type, level } = g.feedback;
   const zh = lang === 'zh';
   switch (key) {
-    case 'ready': return zh ? '选择道路旁的地基，布防后开启守城。' : 'Choose a roadside plot and build before starting the defense.';
+    case 'ready': return zh ? '选择道路旁的地块布防，准备好后开始守城。' : 'Choose a roadside site for your defenses. Start the first wave when ready.';
     case 'built': return zh ? eraText(era,lang).units[type]+'已建成。' : eraText(era,lang).units[type]+' built.';
     case 'upgraded': return zh ? eraText(era,lang).units[type]+'升至 '+level+' 级。' : eraText(era,lang).units[type]+' upgraded to level '+level+'.';
     case 'sold': return zh ? '已拆除建筑并收回部分军资。' : 'Structure sold. Part of its cost was recovered.';
     case 'rest': return zh ? '本波已守住。可以整备或提前迎击，获得军资。' : 'Wave cleared. Prepare your defenses or call the next wave early for funds.';
     case 'next': return zh ? '下一波敌军已出发。' : 'The next wave is on the march.';
-    case 'era': return zh ? '进入'+eraText(era,lang).name+'，全军强化，城门修复。' : eraText(era,lang).name+' reached. Defenses strengthened and the gate repaired.';
-    case 'started': return zh ? '敌军已出发。击退来敌，随时补建防御。' : 'The enemy is on the march. Spend each bounty on defenses as you fight.';
+    case 'era': return zh ? '已进入'+eraText(era,lang).name+'。' : eraText(era,lang).name+' unlocked.';
+    case 'started': return zh ? '敌军已出发。击败敌人可获得军资，战斗中也能增建工事。' : 'The enemy is on the march. Use funds from kills to build during battle.';
     case 'won': return zh ? '全线守住，'+g.map.name.zh+'守城成功。' : 'The last attackers are gone. '+g.map.name.en+' holds.';
-    case 'lost': return zh ? '城门失守，再试一次不同的布防。' : 'The gate has fallen. Try a different defense.';
+    case 'lost': return zh ? '城防耗尽，试试调整各寨的布防。' : 'City defense depleted. Try a different plan for the forts.';
   }
 }
 
@@ -126,8 +144,18 @@ const modeCount = {easy:1.06,normal:1.28,hard:1.70};
 const intermissionSeconds = 9;
 const foeLetter = { a:'raider', r:'runner', b:'brute', c:'captain' };
 
-// Each era has its own two authored formations and a city-specific reserve.
-// Each wave releases coordinated formations, then waits for its surviving attackers.
+// A seed can replay a battle. Draw once per attacker, never per tick, so
+// speed controls, render frame rates and pausing cannot change the plan.
+function marchRandom(seed) {
+  let state=seed>>>0;
+  return ()=>{
+    state=(state+0x9e3779b9)>>>0;
+    let x=Math.imul(state^(state>>>16),0x21f0aaad);
+    x=Math.imul(x^(x>>>15),0x735a2d97);
+    return ((x^(x>>>15))>>>0)/4294967296;
+  };
+}
+
 export function getStage(cityId='jinzhou',era=0,options={}) {
   const map = Object.hasOwn(CITY_BY_ID,cityId) ? CITY_BY_ID[cityId] : CITIES[0];
   const eraIndex = Number.isInteger(era) ? Math.max(0,Math.min(ERA_COUNT-1,era)) : 0;
@@ -144,38 +172,35 @@ export function getStage(cityId='jinzhou',era=0,options={}) {
   const reserveLength = reserve.length + (cityIndex>=2 ? reserve.slice(cityIndex%3).length : 0);
   const targetCount = Math.round((first[0].length+second[0].length+reserveLength)*(4.05+.022*eraIndex)*modeCount[difficulty]);
   const duration = (154+eraIndex*10+cityIndex*5)*1.16*tuning.spacingScale;
-  const formations = [
+  const rosters = [
     first[0], second[0].slice(0,Math.ceil(second[0].length*.6))+first[0],
     reserve+second[0], second[0]+reserve.slice(0,Math.ceil(reserve.length*.5)), reserve+second[0].slice(-5),
   ];
   const arrivals=[],pushes=[],counts={raider:0,runner:0,brute:0,captain:0};
   const weights=[.15,.19,.21,.20,.25];
   const tempos=[1.16,.99,.93,1.04,.83];
-  let at=.2,formation=0;
+  const seed=(options.seed??0)>>>0;
+  const random=marchRandom(seed^Math.imul(index+1,0x51cfd287)^targetCount);
+  let at=.2;
   for (const [pushIndex,[en,zh,motif,cadence]] of map.pushes.entries()) {
     const count=pushIndex===4 ? targetCount-arrivals.length : Math.round(targetCount*weights[pushIndex]);
-    const order=formations[pushIndex]+motif;
+    const order=rosters[pushIndex]+motif;
     const push={index:pushIndex,name:{en,zh},count,counts:{raider:0,runner:0,brute:0,captain:0},routeCounts:network.routes.map(()=>0),first:arrivals.length};
-    for (let n=0,local=0;n<count;local++,formation++) {
+    for (let n=0;n<count;n++) {
       const kind=foeLetter[order[n%order.length]];
-      // The first arrival opens the tutorial. Later columns share a route and
-      // spawn time; their positions across the road remain distinct.
-      const paired=(local+pushIndex+cityIndex)%3!==0;
-      const size=Math.min(count-n,local===0&&pushIndex===0 ? 1
-        : paired ? (difficulty==='hard' && (local+eraIndex)%3===0 ? 3 : 2) : 1);
-      const routeId=enemyRoute(formation,kind,network,pushIndex);
-      for (let column=0;column<size;column++) {
-        arrivals.push({at,kind,pushIndex,formation,column,columns:size,routeId});
-        push.routeCounts[routeId]++;
-        counts[kind]++;
-        push.counts[kind]++;
-      }
-      n+=size;
-      at+=tempos[pushIndex]*cadence[local%cadence.length];
+      const speedFactor=.945+.11*random();
+      const laneNoise=2*random()-1;
+      arrivals.push({at,kind,pushIndex,speedFactor,laneNoise});
+      counts[kind]++;
+      push.counts[kind]++;
+      // Individual footsteps vary around the city's cadence. The final
+      // normalization keeps the planned duration and wave sizes stable.
+      at+=tempos[pushIndex]*cadence[n%cadence.length]*(.58+.84*random());
     }
     at+=1.6;
     pushes.push(push);
   }
+  const exitCounts=assignDestinations(network,pushes,arrivals);
   // Use the authored cadence within each push while meeting the intended mission length.
   const scale=(duration-.2)/(arrivals.at(-1).at-.2);
   for (const arrival of arrivals) arrival.at=.2+(arrival.at-.2)*scale;
@@ -195,7 +220,7 @@ export function getStage(cityId='jinzhou',era=0,options={}) {
   }
   const startGold = Math.max(0,Math.round(Number.isFinite(options.startingGold) ? options.startingGold : (120+2*eraIndex)*tuning.goldScale));
   return { id:map.id+'-'+eraIndex,cityId:map.id,era:eraIndex,index,difficulty,pressureIndex:index+1,
-    counts,arrivals,pushes,totalHp,duration:arrivals.at(-1).at,startGold,tuning };
+    counts,arrivals,pushes,exitCounts,seed,totalHp,duration:arrivals.at(-1).at,startGold,tuning };
 }
 
 export function eraProgress(g) {
@@ -222,6 +247,7 @@ export function createGame(cityId='jinzhou',era=0,options={}) {
   const game = {
     cityId:map.id, map, stage, stageIndex:stage.index, stageUnlocked, allowedTypes:[...allowedTypes], maxLevels,
     phase: 'build', era:stage.era, difficulty:stage.difficulty, pushIndex:0, gold:stage.startGold, lives:15, maxLives:15, kills:0,
+    exitDamage:stage.exitCounts.map(()=>0),exitHitAt:stage.exitCounts.map(()=>-Infinity),
     time:0, towers:[], enemies:[], shots:[], soldiers:[], rewards:[],fields:[],flights:[],waveClock:0,intermissionRemaining:0,
     nextId:1, spawned:0, totalEnemies:stage.arrivals.length,
     campaignDuration:stage.duration, spawnTimer:stage.arrivals[0].at,
@@ -319,18 +345,22 @@ export function getStats(g,type,level=1,slotId=null) {
 }
 
 const statLabels = {
-  burst:['Shots per burst','每次连发'],burstGap:['Time between shots','连发间隔'],
+  burst:['Shots per burst','每轮连发数'],burstGap:['Time between shots','连发内射击间隔'],
   chain:['Chain targets','连锁目标'],chainReach:['Jump reach','跳跃距离'],jumpPercent:['Damage kept per jump','每跳保留伤害'],
-  flightTime:['Outbound flight','抵达时间'],beamStep:['Gain per beam tick','持续照射加成'],beamLimit:['Charge steps','蓄能层数'],
+  flightTime:['Time to impact','飞抵时间'],beamStep:['Damage gain per charge step','每层蓄能伤害加成'],beamLimit:['Charge steps','蓄能层数'],
   pulseRadius:['Pulse radius','脉冲半径'],stunDuration:['Stun time','眩晕时间'],fieldRadius:['Field radius','力场半径'],
-  fieldDps:['Field damage / second','每秒力场伤害'],fieldDuration:['Field time','力场持续'],gravitySlow:['Field slow','力场减速'],
-  pierce:['Piercing limit','穿透上限'], targets:['Targets / volley','齐射目标'], bonusGold:['Bonus / local kill','额外军资'],
-  heal:['Healing','治疗量'], markPercent:['Marked damage bonus','标记增伤'], markDuration:['Mark time','标记时间'],
+  fieldDps:['Field damage / second','每秒力场伤害'],fieldDuration:['Field duration','力场持续时间'],gravitySlow:['Field slow','力场减速'],
+  pierce:['Piercing limit','穿透上限'], targets:['Targets / volley','齐射目标'], bonusGold:['Funds per nearby kill','每次附近击杀奖励'],
+  heal:['Healing per treatment','每次治疗量'], markPercent:['Marked damage bonus','标记增伤'], markDuration:['Mark time','标记时间'],
   damage: ['Hit damage','单次伤害'], interval:['Attack interval','攻击间隔'], range:['Range','范围'],
   splash:['Blast radius','溅射半径'], burnDps:['Burn / second','每秒灼伤'], burnDuration:['Burn time','灼烧时间'],
   slowPercent:['Slow','减速'], slowDuration:['Slow time','减速时间'], drumPercent:['Attack speed bonus','攻速加成'],
   troops:['Defenders','守军数量'], troopHp:['HP per defender','单兵生命'], intercept:['Intercept reach','拦截距离'],
-  respawn:['Return time','重新集结'], boostPercent:['Drum bonus','战鼓加成'],
+  respawn:['Time to respawn','重新出营时间'], boostPercent:['Drum bonus','战鼓加成'],
+};
+const intervalLabels = {
+  infirmary: ['Healing interval', '治疗间隔'], beacon: ['Marking interval', '标记间隔'],
+  repeater: ['Reload after burst', '连发后装填时间'], gravity: ['Time between fields', '力场施放间隔'],
 };
 const secondsKeys = new Set(['burstGap','flightTime','stunDuration','fieldDuration','interval','burnDuration','slowDuration','respawn','markDuration']);
 const percentKeys = new Set(['jumpPercent','beamStep','gravitySlow','slowPercent','drumPercent','boostPercent','markPercent']);
@@ -344,7 +374,8 @@ export function statRows(g,type,level=1,slotId=null,lang='en') {
     if (stats[key] === undefined || (key === 'boostPercent' && !stats[key])) continue;
     const suffix = secondsKeys.has(key) ? (lang==='zh' ? ' 秒' : ' s') : percentKeys.has(key) ? '%' : '';
     const prefix = key === 'boostPercent' || key === 'drumPercent' ? '+' : '';
-    rows.push({ key,label:labels[lang==='zh' ? 1 : 0],value:prefix+Number(stats[key].toFixed(2))+suffix });
+    const names = key === 'interval' ? intervalLabels[type] ?? labels : labels;
+    rows.push({ key,label:names[lang==='zh' ? 1 : 0],value:prefix+Number(stats[key].toFixed(2))+suffix });
   }
   return rows;
 }
@@ -490,18 +521,47 @@ export function startCampaign(g) {
   return true;
 }
 
+function marcher(g,index,id) {
+  const arrival=g.stage.arrivals[index];
+  const {kind,routeId,exitId,hp}=arrival;
+  const lane=enemyLane(index,kind,g.map,arrival.laneNoise);
+  const speed=FOES[kind].speed*g.stage.tuning.speedScale*arrival.speedFactor;
+  return {id,kind,lane,routeId,exitId,hp,maxHp:hp,speed};
+}
+
 function spawn(g,arrival) {
-  const {kind,pushIndex}=arrival;
-  const def = FOES[kind];
-  g.pushIndex=pushIndex;
-  const progress = g.spawned/(g.totalEnemies-1);
-  const eraPower = 1+g.era*.34;
-  const maxHp = arrival.hp;
-  const lane=arrival.columns>1 ? (arrival.column-(arrival.columns-1)/2)*11 : enemyLane(g.spawned,kind,g.map);
-  const routeId=arrival.routeId ?? 0;
-  g.enemies.push({ id:g.nextId++,kind,lane,routeId,formation:arrival.formation,...lanePosition(g.map,0,lane,routeId),distance:0,hp:maxHp,maxHp,
-    speed:def.speed*g.stage.tuning.speedScale, damage:def.damage*eraPower*(1+progress*.68+g.stageIndex*.013), cooldown:0,
+  g.pushIndex=arrival.pushIndex;
+  const actor=marcher(g,g.spawned,g.nextId++);
+  const progress=g.spawned/(g.totalEnemies-1);
+  const eraPower=1+g.era*.34;
+  g.enemies.push({...actor,...lanePosition(g.map,0,actor.lane,actor.routeId),distance:0,
+    damage:FOES[actor.kind].damage*eraPower*(1+progress*.68+g.stageIndex*.013), cooldown:0,
     burnTime:0, burnDps:0, slowTime:0, slowFraction:0, markTime:0,markFraction:0,stunTime:0,inGravity:false });
+}
+
+// A read-only view of one unopposed wave, including locked maps. No battle
+// is started. Scrubbing or replaying it cannot award a kill or damage a fort.
+export function previewMarch(g,waveIndex){
+  const wave=g.stage.pushes[waveIndex];
+  const plan=Array.from({length:wave.count},(_,i)=>{
+    const index=wave.first+i;
+    const actor=marcher(g,index,index+1);
+    const start=g.stage.arrivals[index].at-wave.startsAt;
+    return {actor,start,end:start+routeLength(g,actor)/actor.speed};
+  });
+  return {
+    duration:Math.max(...plan.map(p=>p.end)),
+    at(time,exitId=null){
+      const units=[];
+      for(const {actor,start,end} of plan){
+        if(start>time)break;
+        if(time>=end || exitId!=null && actor.exitId!==exitId)continue;
+        const distance=(time-start)*actor.speed;
+        units.push({...actor,distance,...lanePosition(g.map,distance,actor.lane,actor.routeId)});
+      }
+      return units;
+    }
+  };
 }
 
 function hit(enemy,amount) {
@@ -750,7 +810,15 @@ function march(g, dt, blocked) {
     if (!blocked.has(e.id)) {
       e.distance += travel;
       if (e.distance >= routeLength(g,e)) {
-        g.lives = Math.max(0,g.lives-FOES[e.kind].leak);
+        // Only a breach at this route's actual endpoint costs life. Clamp
+        // simultaneous breaches so their sum still matches the shared pool.
+        const exitId=g.map.routes[e.routeId??0].exitId ?? 0;
+        const damage=Math.min(g.lives,FOES[e.kind].leak);
+        if(damage>0){
+          g.exitDamage[exitId]+=damage;
+          g.exitHitAt[exitId]=g.time;
+          g.lives-=damage;
+        }
         continue;
       }
       Object.assign(e,lanePosition(g.map,e.distance,e.lane,e.routeId));

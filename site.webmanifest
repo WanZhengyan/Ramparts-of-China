@@ -1,0 +1,12 @@
+{
+  "name": "Ramparts of China · 九州城防",
+  "short_name": "Ramparts",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f5ec",
+  "theme_color": "#193e37",
+  "icons": [
+    {"src":"./assets/ramparts.png","sizes":"192x192","type":"image/png"},
+    {"src":"./assets/icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
