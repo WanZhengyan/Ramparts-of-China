@@ -1,3 +1,4 @@
+import {createFieldGuide} from './field-guide.mjs';
 import { EXIT_COLORS, exitLabel } from './exits.mjs';
 import { sceneryName } from './scenery.mjs';
 import { CITIES } from './cities.mjs';
@@ -11,10 +12,13 @@ const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', screenshots:'Gameplay screenshots', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'Hold every fort', landscapes:'Seven changing landscapes',
+    headline:'Under siege', oldFronts:'Hold every fort', army:'Troops', regiments:'Enemy guide and shield drill', openGuide:'Try the shield drill ↗',
+    units:'Each era has a different army. Look for bronze armor in Shang–Zhou and mounted couriers in Tang–Song. From Ming–Qing onward, specialists can damage ranged towers and signal beacons. Intercept them before they finish charging.',
+    siege:'Fit a tower shield for 40 funds. It blocks one strike, then halves damage until it recharges after 12 seconds without another hit. Towers repair themselves after 5 seconds without a hit and recover faster between waves. A disabled tower resumes fire at 30% health.',
+    maps:'Eight stages now lead to a single fort, including Modern Chengdu. Twenty-one stages have two forts and thirteen have three. A single fort can still face attacks from several roads.', landscapes:'Seven changing landscapes',
     music:'Each era has a different score. In battle, open the menu to turn on Background music and adjust its volume. Travel to another city to hear a different melody.',
     credits:'© 2026 Zhengyan Wan · An independent game made with ChatGPT.',
-    fronts:'29 stages have two forts and 13 have three. Each wave splits evenly between them, with at most one extra enemy heading to any fort. They all share 15 city defense points.',
+    fronts:'On maps with multiple forts, each wave splits evenly between them, with at most one extra enemy heading to any fort. They all share 15 city defense points.',
     marching:'Troops leave one at a time. Their spacing, speed and position on the road vary each run. Choose a wave on any map to preview the march, then tap a numbered fort to follow its routes.',
     track:'Tap a fort to trace its routes', future:'Beyond the city walls',
     lookAhead:'Watch the three-fort siege in Hangzhou ↗', preview:'View map',
@@ -35,10 +39,13 @@ const copy = {
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', screenshots:'游戏实景', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'分兵围城', landscapes:'一城七景',
+    headline:'塔下交锋', oldFronts:'分兵围城', army:'兵种', regiments:'敌军图鉴与护盾演练', openGuide:'试一试塔身护盾 ↗',
+    units:'七个时代各有兵种。商周铜卫披重甲，唐宋驿骑纵马赶路。从明清起，火鸢使、干扰员和裂隙师会远程攻击远攻塔和号台。趁敌人蓄力，派兵拦下他们。',
+    siege:'花 40 军资可在原地块加装塔身护盾。护盾抵挡一次攻击，之后伤害减半，连续 12 秒未受击即可重新充能。塔身 5 秒未受击后自动修复，波次间修得更快。耐久归零时暂时停火，恢复到 30% 后重新作战。',
+    maps:'包括现代成都在内，8 关改为单城寨，21 关设双城寨，13 关设三城寨。只守一座城寨，也可能面对多路来敌。', landscapes:'一城七景',
     music:'七个时代各有配乐主题，换座城还能听见不同的旋律。进入战场后，在菜单里开启背景音乐并调节音量。',
     credits:'© 2026 Zhengyan Wan · 独立游戏，由 ChatGPT 协助制作。',
-    fronts:'29 关设两座城寨，13 关设三座。每波按人数分兵，各寨来敌最多相差 1 人。全城共用 15 点城防，点编号能查看各寨的进攻路线。',
+    fronts:'多城寨关卡每波按人数分兵，各寨来敌最多相差 1 人。全城共用 15 点城防，点编号能查看各寨的进攻路线。',
     marching:'敌军逐个进场。每次重开，出兵间隔、个人步速和在路上的位置都会变化。即使是同一兵种，也有脚程快慢之分。在地图预览里选择波次，就能看他们如何分路。',
     track:'点城寨编号查看路线', future:'未来六城',
     lookAhead:'预演未来杭州三寨分兵 ↗', preview:'查看地图',
@@ -198,7 +205,7 @@ function updateCampaign() {
     name.textContent=city.name[lang];
     region.textContent=city.tagline[lang];
     const n=game.map.entrances.length, forts=game.map.exits.length;
-    caption.textContent=L('Stage '+(game.stageIndex+1)+'  ·  '+game.totalEnemies+' troops  ·  '+n+(n===1?' entry':' entries')+' · '+forts+' forts',
+    caption.textContent=L('Stage '+(game.stageIndex+1)+'  ·  '+game.totalEnemies+' troops  ·  '+n+(n===1?' entry':' entries')+' · '+forts+(forts===1?' fort':' forts'),
       '第 '+(game.stageIndex+1)+' 关  ·  '+game.totalEnemies+' 名来敌  ·  '+n+' 个入口 · '+forts+' 座城寨');
     const strength=make('span','enemy-hp');
     const hp=game.stage.totalHp.toLocaleString(lang==='zh'?'zh-CN':'en-US');
@@ -310,9 +317,10 @@ function selectPreview(){
   const n=distribution.reduce((a,b)=>a+b,0);
   const info=el('map-details');
   const force=make('span');
-  force.textContent=copy[lang][difficulty]+' · '+n+L(' troops',' 名敌人')+(wave?L(' · 4× preview',' · 4 倍速预演'):'');
+  force.textContent=' '+copy[lang][difficulty]+' · '+n+L(' troops',' 名敌人')+(wave?L(' · 4× preview',' · 4 倍速预演'):'');
   const starts=scouted.map.entrances.length,forts=distribution.length;
-  info.replaceChildren(L(starts+(starts===1?' entry':' entries')+' · '+forts+' forts · '+scouted.map.slots.length+' sites',
+  el('watch-help').textContent=forts===1?L('All roads lead to this fort','各路来敌都攻向这一座城寨'):copy[lang].track;
+  info.replaceChildren(L(starts+(starts===1?' entry':' entries')+' · '+forts+(forts===1?' fort · ':' forts · ')+scouted.map.slots.length+' sites',
     starts+' 个入口 · '+forts+' 座城寨 · '+scouted.map.slots.length+' 个地块'),force);
   updatePreviewURL();
   cancelAnimationFrame(frame);
@@ -368,7 +376,9 @@ el('look-ahead').addEventListener('click',e=>{
   e.preventDefault();
   openMap('hangzhou',ERA_COUNT-1,reduced.matches?0:1);
 });
+const updateGuide=createFieldGuide();
 function applyLanguage() {
+  updateGuide(lang);
   const t=copy[lang];
   document.querySelectorAll('[data-version]').forEach(el=>el.textContent='v'+VERSION);
   document.documentElement.lang=L('en','zh-Hans');
@@ -409,11 +419,14 @@ window.addEventListener('pageshow',event=>{if(event.persisted) updateCampaign();
 window.addEventListener('storage',event=>{if(!event.key||isProgressStorageKey(event.key)) updateCampaign();});
 applyLanguage();
 // A link from the README opens the gallery. Normal visits keep it folded.
-function revealScreenshots(){
-  if(location.hash==='#screenshots') el('screenshots').open=true;
+function revealPanel(){
+  if(['#screenshots','#regiments'].includes(location.hash))el(location.hash.slice(1)).open=true;
 }
-revealScreenshots();
-window.addEventListener('hashchange',revealScreenshots);
+revealPanel();
+window.addEventListener('hashchange',revealPanel);
+for(const link of document.querySelectorAll('a[href="#regiments"]')){
+  link.addEventListener('click',()=>{el('regiments').open=true;});
+}
 if ('ResizeObserver' in window) new ResizeObserver(repaint).observe(el('city-grid'));
 else window.addEventListener('resize',repaint);
 

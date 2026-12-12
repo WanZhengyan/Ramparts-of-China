@@ -1,3 +1,6 @@
+import {assignSiege,regimentProfile} from './regiments.mjs';
+export {getRegiment,getRegimentCounts} from './regiments.mjs';
+import {WARD_COST,initDurability,restoreTowers,siegeAct,cancelAim} from './siege.mjs';
 import {stageMap,enemyLane,lanePosition,guardPosts,canIntercept,advanceGuard} from './deployment.mjs';
 import { ERA_COUNT,createProgress, getAvailableBlueprints, getBlueprintRequirement, getStageProgress, isStageUnlocked } from './campaign.mjs';
 import { assignDestinations } from './exits.mjs';
@@ -123,6 +126,7 @@ export function getMessage(g, lang='en') {
     case 'ready': return zh ? '选择道路旁的地块布防，准备好后开始守城。' : 'Choose a roadside site for your defenses. Start the first wave when ready.';
     case 'built': return zh ? eraText(era,lang).units[type]+'已建成。' : eraText(era,lang).units[type]+' built.';
     case 'upgraded': return zh ? eraText(era,lang).units[type]+'升至 '+level+' 级。' : eraText(era,lang).units[type]+' upgraded to level '+level+'.';
+    case 'ward': return zh ? '塔身护盾已就绪。可完全抵挡一次攻击。' : 'Tower shield ready. The next strike will be blocked.';
     case 'sold': return zh ? '已拆除建筑并收回部分军资。' : 'Structure sold. Part of its cost was recovered.';
     case 'rest': return zh ? '本波已守住。可以整备或提前迎击，获得军资。' : 'Wave cleared. Prepare your defenses or call the next wave early for funds.';
     case 'next': return zh ? '下一波敌军已出发。' : 'The next wave is on the march.';
@@ -201,6 +205,7 @@ export function getStage(cityId='jinzhou',era=0,options={}) {
     pushes.push(push);
   }
   const exitCounts=assignDestinations(network,pushes,arrivals);
+  const siegeCount=assignSiege(eraIndex,pushes,arrivals);
   // Use the authored cadence within each push while meeting the intended mission length.
   const scale=(duration-.2)/(arrivals.at(-1).at-.2);
   for (const arrival of arrivals) arrival.at=.2+(arrival.at-.2)*scale;
@@ -213,14 +218,14 @@ export function getStage(cityId='jinzhou',era=0,options={}) {
   for (const [i,arrival] of arrivals.entries()) {
     const progress=i/(arrivals.length-1);
     const pressure=(1+index*.027)*(1+.9*progress+.7*progress*progress)*[1,1.05,1.14,1.03,1.31][arrival.pushIndex];
-    arrival.hp=Math.max(1,Math.round(30*(1+eraIndex*.34)*pressure*FOES[arrival.kind].health*tuning.healthScale*MODE_HP[difficulty]));
+    arrival.hp=Math.max(1,Math.round(30*(1+eraIndex*.34)*pressure*FOES[arrival.kind].health*(regimentProfile(eraIndex,arrival.kind,arrival.siege).health??1)*tuning.healthScale*MODE_HP[difficulty]));
     const section=pushes[arrival.pushIndex];
     section.totalHp=(section.totalHp??0)+arrival.hp;
     totalHp+=arrival.hp;
   }
   const startGold = Math.max(0,Math.round(Number.isFinite(options.startingGold) ? options.startingGold : (120+2*eraIndex)*tuning.goldScale));
   return { id:map.id+'-'+eraIndex,cityId:map.id,era:eraIndex,index,difficulty,pressureIndex:index+1,
-    counts,arrivals,pushes,exitCounts,seed,totalHp,duration:arrivals.at(-1).at,startGold,tuning };
+    counts,arrivals,pushes,exitCounts,siegeCount,seed,totalHp,duration:arrivals.at(-1).at,startGold,tuning };
 }
 
 export function eraProgress(g) {
@@ -249,6 +254,7 @@ export function createGame(cityId='jinzhou',era=0,options={}) {
     phase: 'build', era:stage.era, difficulty:stage.difficulty, pushIndex:0, gold:stage.startGold, lives:15, maxLives:15, kills:0,
     exitDamage:stage.exitCounts.map(()=>0),exitHitAt:stage.exitCounts.map(()=>-Infinity),
     time:0, towers:[], enemies:[], shots:[], soldiers:[], rewards:[],fields:[],flights:[],waveClock:0,intermissionRemaining:0,
+    siegeStats:{hits:0,blocked:0,damage:0,healed:0,outages:0,restored:0},siegeFx:[],
     nextId:1, spawned:0, totalEnemies:stage.arrivals.length,
     campaignDuration:stage.duration, spawnTimer:stage.arrivals[0].at,
   };
@@ -403,6 +409,7 @@ export function getOptions(g, slotId) {
   return {build:{...buildPrices},attachCost:attachmentAllowed && !medLevel ? TYPES.infirmary.cost : null,
     infirmaryUpgradeCost:attachmentAllowed && medLevel>0 ? improvementCost(g,{type:'infirmary',level:medLevel}) : null,
     infirmarySellValue:Math.floor((t?.infirmarySpent ?? 0)*.7),
+    wardCost:t?.maxHp>0 && !t.ward ? WARD_COST : null,
     upgradeCost: improvementCost(g,t), sellValue: t ? Math.floor(t.spent*.7)+Math.floor((t.infirmarySpent ?? 0)*.7) : 0 };
 }
 
@@ -444,6 +451,7 @@ export function build(g, slotId, type) {
   if (g.towers.some(t => t.slotId === slotId) || g.gold < TYPES[type].cost) return false;
   g.gold -= TYPES[type].cost;
   const tower = { slotId, type, x:slot.x, y:slot.y, level:1, range:rangeFor(type,1), spent:TYPES[type].cost,cooldown:0,infirmaryLevel:0,infirmarySpent:0,medCooldown:0 };
+  initDurability(tower,g.era,combatProfiles[type].role);
   g.towers.push(tower);
   refreshTowers(g);
   if (tower.stats.troops) syncGuards(g,tower);
@@ -458,6 +466,11 @@ export function upgrade(g, slotId) {
   g.gold -= cost;
   tower.spent += cost;
   tower.level++;
+  if(tower.maxHp){
+    const fraction=tower.hp/tower.maxHp;
+    tower.maxHp+=20;
+    tower.hp=tower.maxHp*fraction;
+  }
   refreshTowers(g);
   if (tower.stats.troops) syncGuards(g,tower);
   report(g,'upgraded',{era:g.era,type:tower.type,level:tower.level});
@@ -468,10 +481,22 @@ export function sell(g, slotId) {
   const tower = g.towers.find(t => t.slotId === slotId);
   if (!canEdit(g) || !tower) return false;
   g.gold += getOptions(g,slotId).sellValue;
+  for(const e of g.enemies)if(e.aimTime>0 && e.aimSlot===slotId)cancelAim(e);
   g.towers = g.towers.filter(t => t !== tower);
   g.soldiers = g.soldiers.filter(s => s.slotId !== slotId);
   refreshTowers(g);
   report(g,'sold');
+  return true;
+}
+
+export function addWard(g,slotId) {
+  const tower=g.towers.find(t=>t.slotId===slotId);
+  if(!canEdit(g) || !tower?.maxHp || tower.ward || g.gold<WARD_COST)return false;
+  g.gold-=WARD_COST;
+  tower.spent+=WARD_COST;
+  tower.ward=true;
+  tower.wardCooldown=0;
+  report(g,'ward');
   return true;
 }
 
@@ -525,8 +550,10 @@ function marcher(g,index,id) {
   const arrival=g.stage.arrivals[index];
   const {kind,routeId,exitId,hp}=arrival;
   const lane=enemyLane(index,kind,g.map,arrival.laneNoise);
-  const speed=FOES[kind].speed*g.stage.tuning.speedScale*arrival.speedFactor;
-  return {id,kind,lane,routeId,exitId,hp,maxHp:hp,speed};
+  const siege=Boolean(arrival.siege);
+  const profile=regimentProfile(g.era,kind,siege);
+  const speed=FOES[kind].speed*g.stage.tuning.speedScale*arrival.speedFactor*(profile.speed??1);
+  return {id,kind,siege,lane,routeId,exitId,hp,maxHp:hp,speed,meleeInterval:profile.melee??1.15};
 }
 
 function spawn(g,arrival) {
@@ -687,6 +714,7 @@ function healGuard(g,tower) {
 
 function towersAct(g,dt) {
   for (const t of g.towers) {
+    if (t.offline) continue;
     if (t.infirmaryLevel) {
       t.medCooldown=Math.max(0,t.medCooldown-dt);
       if (!t.medCooldown) healGuard(g,t);
@@ -753,7 +781,7 @@ function troopsAct(g, dt) {
     }
     if (enemy.hp > 0 && enemy.stunTime<=0 && enemy.cooldown <= 0) {
       s.hp = Math.max(0,s.hp-enemy.damage);
-      enemy.cooldown = 1.15;
+      enemy.cooldown = enemy.meleeInterval ?? 1.15;
       if (s.hp === 0) {
         s.respawn = stats.respawn;
         s.enemyId = null;
@@ -807,7 +835,8 @@ function march(g, dt, blocked) {
     const travel=e.speed*(mobile*(1-fieldSlow)-slowed*Math.max(0,(e.slowFraction||0)-fieldSlow));
     e.slowTime = Math.max(0,(e.slowTime || 0)-dt);
     if (!e.slowTime) e.slowFraction = 0;
-    if (!blocked.has(e.id)) {
+    const aiming=e.siege && siegeAct(g,e,dt,blocked.has(e.id)||frozen>0);
+    if (!blocked.has(e.id) && !aiming) {
       e.distance += travel;
       if (e.distance >= routeLength(g,e)) {
         // Only a breach at this route's actual endpoint costs life. Clamp
@@ -834,6 +863,7 @@ function routeLength(g,e) { return g.map.routes?.[e.routeId ?? 0]?.length ?? g.m
 
 function step(g, dt) {
   g.time += dt;
+  if(g.era>=4)restoreTowers(g,dt);
   for (const p of g.shots) p.life -= dt;
   g.shots = g.shots.filter(p => p.life > 0);
   for (const reward of g.rewards) reward.life -= dt;
