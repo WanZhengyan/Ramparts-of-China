@@ -1,12 +1,19 @@
-# Ramparts of China
+<p align="center">
+  <a href="https://wanzhengyan.github.io/Ramparts-of-China/">
+    <img src="assets/ramparts-landscape.webp" width="280" alt="A gatehouse and stone bridge at sunset in the mountains">
+  </a>
+</p>
 
-[Play](https://wanzhengyan.github.io/Ramparts-of-China/) · [Tutorial](https://wanzhengyan.github.io/Ramparts-of-China/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [Play in Chinese](https://wanzhengyan.github.io/Ramparts-of-China/?lang=zh) · [What’s new in v1.4](CHANGELOG.md)
+<h1 align="center">Ramparts of China</h1>
 
-A browser tower defense game set in six Chinese cities across seven eras. Begin at a wooden stockade in prehistoric Jinzhou. By the time you reach future Beijing, you’ll be defending three forts on a network of branching roads.
+<p align="center">
+  <a href="https://wanzhengyan.github.io/Ramparts-of-China/"><strong>Play</strong></a> ·
+  <a href="https://wanzhengyan.github.io/Ramparts-of-China/play.html?city=jinzhou&amp;era=0&amp;lang=en&amp;tutorial=1">Tutorial</a> ·
+  <a href="https://wanzhengyan.github.io/Ramparts-of-China/?lang=en#screenshots">Screenshots</a> ·
+  <a href="https://wanzhengyan.github.io/Ramparts-of-China/?lang=zh">Play in Chinese</a>
+</p>
 
-[![Future Beijing in play. Three numbered forts share the roads through the city.](docs/battlefield.webp)](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&difficulty=hard&wave=5)
-
-[Watch the last wave in Beijing](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&difficulty=hard&wave=5). Select a numbered fort to highlight the roads leading to it. You can preview any of the 42 maps before unlocking it.
+A browser tower defense game set in six Chinese cities across seven eras. Begin at a wooden stockade in prehistoric Jinzhou. By the time you reach future Beijing, you’ll be [defending three forts](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&difficulty=hard&wave=5) on a network of branching roads.
 
 ## Play
 
@@ -14,7 +21,7 @@ Place a tower near a junction, start the first wave and spend the funds from eac
 
 Clear the six cities in each era to enter the next. Collect 18 blueprints, try three difficulties and compare the music as you travel. Turn on **Background music** in the game menu. The interface and tutorial are available in English and Simplified Chinese.
 
-[Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
+[What’s new in v1.4](CHANGELOG.md) · [Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
 
 ## Run locally
 

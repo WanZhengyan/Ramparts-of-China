@@ -16,8 +16,11 @@ test('both entry points load the same release and every dependency from a projec
     assert.ok(html.includes('rel="canonical" href="'+site+(page==='index.html' ? '' : page)+'"'));
     const {imports} = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
     const entry = html.match(/<script type="module" src="([^"]+)"/)[1];
-    assert.ok(entry.endsWith('?v='+VERSION));
-    assert.ok(html.includes('stylesheet" href="./src/'+(page==='index.html'?'home':'style')+'.css?v='+VERSION+'"'));
+    const style = html.match(/<link rel="stylesheet" href="([^"]+)"/)[1];
+    assert.equal(style.split('?')[0],page==='index.html'?'./src/home.css':'./src/style.css');
+    for (const resource of [entry, style]) {
+      assert.equal(new URL(resource,site).searchParams.get('v'), VERSION, resource);
+    }
     const seen = new Set([entry.split('?')[0]]);
     for (const module of seen) {
       for (const [,name] of read(module).matchAll(/from ['"]\.\/([^'"]+\.mjs)['"]/g)) {
@@ -74,7 +77,8 @@ test('guide matches the live landscapes, names and requirements of all blueprint
 test('project documentation links to one official site and existing local files', () => {
   for (const file of ['README.md','COPYRIGHT.md','CHANGELOG.md','docs/gameplay.md','docs/balance.md']) {
     const body = read(file);
-    for (const [,link] of body.matchAll(/\]\(([^)]+)\)/g)) {
+    const links = [...body.matchAll(/\]\(([^)]+)\)/g), ...body.matchAll(/(?:src|href)="([^"]+)"/g)];
+    for (const [,link] of links) {
       const url = new URL(link,new URL(file,root));
       if(url.protocol==='file:') assert.ok(existsSync(url),file+' links to '+url);
       else if(!['github.com','localhost'].includes(url.hostname)) assert.ok(link.startsWith(site),link);
@@ -94,5 +98,23 @@ test('campaign and game use the same bilingual city and era prerequisites', () =
         assert.ok(hint.includes(previous.era===era?CITY_BY_ID[previous.cityId].name[lang]:eraText(era-1,lang).name),hint);
       }
     }
+  }
+});
+
+test('the compact README cover links to the game and its screenshots live in the gallery', () => {
+  const readme = read('README.md');
+  const images = [...readme.matchAll(/<img [^>]+>/g)];
+  assert.equal(images.length,1);
+  assert.match(images[0][0],/src="assets\/ramparts-landscape\.webp"/);
+  assert.ok(Number(images[0][0].match(/width="(\d+)"/)[1])<=280);
+  assert.ok(readme.includes(site+'?lang=en#screenshots'));
+  const gallery = read('index.html').match(/<details id="screenshots">([\s\S]*?)<\/details>/)[1];
+  const shots = [...gallery.matchAll(/<a href="([^"]+)"[^>]+data-city="([a-z]+)" data-era="(\d+)"[^>]*>\s*<img ([^>]+)>/g)];
+  assert.equal(shots.length,3);
+  for(const [,path,city,era,image] of shots){
+    assert.ok(STAGE_ORDER.some(m=>m.cityId===city && m.era===Number(era)));
+    assert.equal(path,'./assets/screenshots/'+city+'-'+era+'.webp');
+    assert.ok(image.includes('src="'+path+'"') && image.includes('loading="lazy"'));
+    assert.ok(!readme.includes(path));
   }
 });

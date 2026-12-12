@@ -10,7 +10,7 @@ import { createRenderer, paintTowerPortrait } from './renderer.mjs';
 const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
-    cities:'Campaign', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
+    cities:'Campaign', screenshots:'Gameplay screenshots', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
     headline:'Hold every fort', landscapes:'Seven changing landscapes',
     music:'Each era has a different score. In battle, open the menu to turn on Background music and adjust its volume. Travel to another city to hear a different melody.',
     credits:'© 2026 Zhengyan Wan · An independent game made with ChatGPT.',
@@ -34,7 +34,7 @@ const copy = {
   },
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
-    cities:'战役', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
+    cities:'战役', screenshots:'游戏实景', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
     headline:'分兵围城', landscapes:'一城七景',
     music:'七个时代各有配乐主题，换座城还能听见不同的旋律。进入战场后，在菜单里开启背景音乐并调节音量。',
     credits:'© 2026 Zhengyan Wan · 独立游戏，由 ChatGPT 协助制作。',
@@ -375,6 +375,12 @@ function applyLanguage() {
   document.title=t.title;
   document.querySelector('meta[name="description"]').content=t.lead;
   document.querySelectorAll('[data-key]').forEach(node=>{node.textContent=t[node.dataset.key];});
+  for(const shot of document.querySelectorAll('.shot-strip a')){
+    const city=CITIES.find(c=>c.id===shot.dataset.city);
+    const name=city.name[lang]+' · '+eraText(Number(shot.dataset.era),lang).name;
+    shot.querySelector('span').textContent=name;
+    shot.setAttribute('aria-label',name+L(' · Open full screenshot in a new tab',' · 在新标签页查看原图'));
+  }
   el('home-nav').setAttribute('aria-label',t.navigation);
   el('era-picker').setAttribute('aria-label',L('Era','时代'));
   el('mode-picker').setAttribute('aria-label',L('Difficulty','难度'));
@@ -402,6 +408,12 @@ el('home-lang').addEventListener('click',()=>{lang=L('zh','en');remember('lang',
 window.addEventListener('pageshow',event=>{if(event.persisted) updateCampaign();});
 window.addEventListener('storage',event=>{if(!event.key||isProgressStorageKey(event.key)) updateCampaign();});
 applyLanguage();
+// A link from the README opens the gallery. Normal visits keep it folded.
+function revealScreenshots(){
+  if(location.hash==='#screenshots') el('screenshots').open=true;
+}
+revealScreenshots();
+window.addEventListener('hashchange',revealScreenshots);
 if ('ResizeObserver' in window) new ResizeObserver(repaint).observe(el('city-grid'));
 else window.addEventListener('resize',repaint);
 
