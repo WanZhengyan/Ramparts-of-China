@@ -1,6 +1,6 @@
 import { CITIES } from './cities.mjs';
-import { createGame, eraText, typeText, getStage, MODE_HP } from './engine.mjs';
-import { DIFFICULTIES, STAGE_ORDER, ERA_COUNT, getNextStage, getStageProgress, getStageRewards,
+import { createGame, eraText, typeText, getStage, TYPES } from './engine.mjs';
+import { DIFFICULTIES, STAGE_ORDER, BLUEPRINT_COUNT, ERA_COUNT, getNextStage, getStageProgress, getStageRewards,
   getUnlockedBlueprints, loadProgress, isProgressStorageKey } from './campaign.mjs';
 import { paintFortPortrait } from './models.mjs';
 import { createRenderer } from './renderer.mjs';
@@ -9,31 +9,31 @@ const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'Six cities per era', date:'December 12, 2026',
-    lead:'Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.',
-    citiesTitle:'Choose your battlefield', citiesIntro:'Defend six cities in order to advance an era. Clear each stage on any difficulty. Stars are saved separately.',
-    erasTitle:'Six eras of city walls', erasIntro:'Follow the same six cities from timber gates to concrete strongholds. The roads shift and the gatehouses change with each era.',
-    openArt:'View the full illustration',
-    route:'Start in prehistoric Jinzhou, then hold Xi’an, Chengdu, Hangzhou, Nanjing and Beijing. Victory in Beijing brings you back to Jinzhou in the next era. Easy, Normal and Hard have separate records across all 36 stages.',
-    rally:'Drag a guard, rider or rally flag onto the road inside the camp’s circle. You can also select the camp and issue a move order. Troops stop blocking while they move. Riders can cover a wider stretch of road.',
-    fortNote:'Each city and era has its own approach road, plots and 3D gatehouse. Attackers spread across the road. Guards close to one shoulder can miss a runner on the other.',
-    records:'Save compatibility and balance revisions', saves:'Your old victories, open stages and blueprints carry over. Earlier scored victories count toward Normal. This is the first numbered campaign release.',
-    log:'Across 32,400 scripted trials of 100 balance settings, we tested every city, era and difficulty. On v1 the same seven-site build order cleared 36 stages on Easy, 24 on Normal and 10 on Hard. A map-specific plan cleared all three modes.', footer:'An independent browser game inspired by Chinese cities and architecture.', navigation:'Navigation',
+    headline:'At the crossroads', date:'December 13, 2026',
+    lead:'Choose a bend for your watchtower. Rally guards at the crossing. Hold six cities to reach the next era.',
+    citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. See how the size of the attacking force changes below.',
+    erasTitle:'Six eras of city walls', erasIntro:'Follow one city from timber gates to concrete strongholds. Compare its gatehouse in every era.',
+    openArt:'View the historical concept art',
+    route:'Hold Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing to advance an era. Each city has its own routes, building sites and gatehouse.',
+    rally:'Drag guards, riders or a rally flag to a road within the camp’s reach. Upgrade to call in more troops. The infirmary attaches to a garrison or cavalry camp and leaves a site free.',
+    fortNote:'Tap a site to build, upgrade or sell right on the battlefield. Cover both shoulders of the road and watch where the columns split and meet.',
+    records:'v1 · The original campaign', saves:'The original six-era campaign is now v1. Its balance experiments are archived separately. Wins, stars and blueprints carry over in the same browser on the same site.',
+    footer:'An independent browser game inspired by Chinese cities and architecture.', navigation:'Navigation',
     easy:'Easy', normal:'Normal', hard:'Hard',
   },
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'守住六城，再进下一时代', date:'2026 年 12 月 12 日',
-    lead:'在锦州立起第一座望台，调动守军拦住来敌。依次守住六座城，再带着新图纸进入下一个时代。',
-    citiesTitle:'选择战场', citiesIntro:'按顺序守住六城，即可进入下一个时代。任选一种难度通关就能前进，三档星级分别记录。',
-    erasTitle:'六个时代的城墙', erasIntro:'从木栅聚落到现代堡垒，每次重返故城，进城的道路、可建造的位置和城门的样式都会变化。',
-    openArt:'查看完整城防概念图',
-    route:'从远古锦州出发，依次守住西安、成都、杭州、南京和北京，再回到商周锦州。共 36 关，每关的简单、普通、困难都单独计星。',
-    rally:'把步兵、骑兵或集结旗拖到营地圆圈内的道路上，也可以选中营地后下令调动。换位途中会暂时停止拦截，骑兵可以驰援更远的位置。',
-    fortNote:'36 个战场各有自己的道路、地块和立体城楼。敌人会分散在路面上，步兵贴着一侧驻守，可能漏掉另一侧的快兵。',
-    records:'旧存档与平衡调整',saves:'已通关和已开放的关卡、已获得的图纸都会保留。旧版有分数的战绩计入普通难度。从本版起按大型玩法更新编号。',
-    log:'本轮测试覆盖 100 套平衡参数，共记录 32,400 项模拟结果。固定七个建造位的打法在 v1 简单、普通、困难分别守住 36、24、10 关。按地图选址并及时升级的打法可以通过三档全部关卡。', footer:'一款以中国城市与城防建筑为灵感的独立网页游戏。', navigation:'主导航',
+    headline:'岔路守城', date:'2026 年 12 月 13 日',
+    lead:'在弯道旁立起望台，把守军调到两路交汇处。依次守住六城，带着新图纸进入下一个时代。',
+    citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。切换难度即可比较敌军人数和总生命。',
+    erasTitle:'六个时代的城墙', erasIntro:'从木栅聚落到现代堡垒，选一座城，看看它在历代的城门样式。',
+    openArt:'查看历代城防概念图',
+    route:'依次守住锦州、西安、成都、杭州、南京和北京，再进入下一个时代。每座城都有自己的道路、地块和城门。',
+    rally:'拖动步兵、骑兵或集结旗到营地范围内的道路上，升级兵营可增加守军。医舍直接附建在兵营或骑营上，不再占用独立地块。',
+    fortNote:'点地块即可在旁边建造、升级或出售。敌军能分路并排前进，注意岔路口和汇合点两侧的空当。',
+    records:'v1 · 初代战役',saves:'原来的六时代战役统一归为 v1，历次平衡测试单独归档。在原网站用同一浏览器打开，战绩、星级和图纸都会保留。',
+    footer:'一款以中国城市与城防建筑为灵感的独立网页游戏。', navigation:'主导航',
     easy:'简单', normal:'普通', hard:'困难',
   },
 };
@@ -45,14 +45,15 @@ function save(key,value) { try {localStorage.setItem(key,value);} catch { /* Pri
 const choice=(key,values,fallback)=>[params.get(key),read('ramparts-'+key)].find(x=>values.includes(x)) ?? fallback;
 let lang=choice('lang',['en','zh'],'en');
 let difficulty=choice('difficulty',DIFFICULTIES,'normal');
-let era=/^[0-5]$/.test(params.get('era'))? Number(params.get('era')) : getNextStage(loadProgress())?.era ?? ERA_COUNT-1;
+let era=/^\d$/.test(params.get('era')) && Number(params.get('era'))<ERA_COUNT ? Number(params.get('era')) : getNextStage(loadProgress())?.era ?? ERA_COUNT-1;
 const L=(en,zh)=>lang==='zh'?zh:en;
 const make=(tag,cls='')=>Object.assign(document.createElement(tag),{className:cls});
 const missionLink=(city,era)=>'./play.html?'+new URLSearchParams({city,era,lang,difficulty});
-const stages=STAGE_ORDER.map(({cityId,era})=>getStage(cityId,era));
-const range=values=>Math.min(...values)+'–'+Math.max(...values);
-const counts=range(stages.map(stage=>stage.arrivals.length));
-const timings=range(stages.map(stage=>Math.round(stage.duration)));
+const total=STAGE_ORDER.length;
+const counts=Object.fromEntries(DIFFICULTIES.map(difficulty=>{
+  const sizes=STAGE_ORDER.map(({cityId,era})=>getStage(cityId,era,{difficulty}).arrivals.length);
+  return [difficulty,Math.min(...sizes)+'–'+Math.max(...sizes)];
+}));
 function remember(key,value) {
   const url=new URL(location.href);
   url.searchParams.set(key,value);
@@ -118,24 +119,26 @@ function updateCampaign() {
     b.setAttribute('aria-pressed',String(key===difficulty));
     b.textContent=copy[lang][key];
     const small=make('small');
-    small.textContent=L('Enemy HP ','敌军生命 ')+Math.round(MODE_HP[key]*100)+'%';
+    small.textContent=counts[key]+L(' troops',' 人');
     b.append(small);
   });
-  el('campaign-progress').textContent=[L(cleared+'/36 held','守住 '+cleared+'/36 关'),
-    copy[lang][difficulty]+' '+modeWins+'/36',L(blueprints.length+'/12 blueprints','图纸 '+blueprints.length+'/12')].join('   ·   ');
+  el('campaign-progress').textContent=[
+    L(cleared+'/'+total+' held','守住 '+cleared+'/'+total+' 关'),
+    copy[lang][difficulty]+' '+modeWins+'/'+total,
+    L(blueprints.length+'/'+BLUEPRINT_COUNT+' blueprints','图纸 '+blueprints.length+'/'+BLUEPRINT_COUNT)
+  ].join('   ·   ');
   cards.forEach((entry,i)=>{
     const {city,card,name,region,caption,tactic,reward,action}=entry;
     const result=getStageProgress(progress,city.id,era,difficulty);
     const active=city.id===next?.cityId && era===next.era;
     const game=entry.game=createGame(city.id,era,{difficulty,progress});
-    const secs=Math.round(game.campaignDuration);
-    const time=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0');
     card.classList.toggle('locked-chapter',!result.unlocked);
     card.classList.toggle('current',active);
     name.textContent=city.name[lang];
     region.textContent=city.tagline[lang];
-    caption.textContent=L('Stage '+(game.stageIndex+1)+'  ·  '+game.totalEnemies+' enemies  ·  '+time+' of arrivals',
-      '第 '+(game.stageIndex+1)+' 关  ·  '+game.totalEnemies+' 名来敌  ·  进军 '+time);
+    const n=game.map.entrances.length;
+    caption.textContent=L('Stage '+(game.stageIndex+1)+'  ·  '+game.totalEnemies+' troops  ·  '+n+(n===1?' entrance':' entrances'),
+      '第 '+(game.stageIndex+1)+' 关  ·  '+game.totalEnemies+' 名来敌  ·  '+n+' 个入口');
     const strength=make('span','enemy-hp');
     const hp=game.stage.totalHp.toLocaleString(lang==='zh'?'zh-CN':'en-US');
     strength.textContent=L(copy[lang][difficulty]+' · '+hp+' total enemy HP',copy[lang][difficulty]+' · 敌军总生命 '+hp);
@@ -186,8 +189,8 @@ function applyLanguage() {
   fortPicker.setAttribute('aria-label',L('Fortress city','查看城市的历代城楼'));
   CITIES.forEach((city,i)=>fortPicker.options[i].text=city.name[lang]);
   drawGallery();
-  el('siege-note').textContent=L('Each siege now brings '+counts+' enemies over '+timings+' seconds at normal speed. Five formations follow one another automatically. Spend bounties without stopping the battle.',
-    '每关有 '+counts+' 名敌人，原速下连续进军 '+timings+' 秒。五段攻势自动衔接，击杀后可以直接花军资补塔。');
+  el('siege-note').textContent=L('Five waves per siege, with nine seconds to rebuild after each of the first four. Call the next wave early for gold. Hard sends '+counts.hard+' attackers per stage in larger groups with more time between them.',
+    '每关五波。前四波清场后各有 9 秒整备，提前开波可赚军资。困难模式每关有 '+counts.hard+' 名敌人，每队人数更多，出兵间隔更长。');
   el('home-lang').textContent=L('中文','English');
   el('home-lang').lang=L('zh-Hans','en');
   el('home-lang').setAttribute('aria-label',L('切换到中文','Switch to English'));

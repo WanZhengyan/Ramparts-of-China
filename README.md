@@ -1,59 +1,74 @@
-# Ramparts of China
+# Ramparts of China · 九州城防
 
-**[Play in English](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en)** · [Interactive tutorial](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [Release notes](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en#updates) · [简体中文](README.zh-CN.md)
+Defend six cities before entering the next era. Each of the 36 stages has five waves and three difficulties.
 
-![A Chinese gatehouse above a river and a stone bridge](assets/ramparts-landscape.webp)
+**[Play on GitHub Pages](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en)** · [Original game site](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en) · [Interactive tutorial](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [简体中文](README.zh-CN.md)
 
-## Campaign
+![An illustrated Chinese gatehouse overlooking a river and an arched stone bridge](assets/ramparts-landscape.webp)
 
-Defend six cities in a single era, then return to Jinzhou in the next. The eras are Prehistory, Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and Modern. The route has **36 stages**, each with its own road, building sites, fortress model, scouting advice and attack schedule.
+## Play the campaign
 
-| Order in each era | City | What to watch for |
+1. Start at **Prehistoric Jinzhou**. In each era, defend **Jinzhou → Xi’an → Chengdu → Hangzhou → Nanjing → Beijing**. Clearing all six cities opens Jinzhou in the next era. Easy, Normal and Hard share stage access and blueprint rewards.
+2. Read the scouting report before you build. Each stage has five waves and up to four approach routes. Hard sends more enemies with greater combined health and more troops marching abreast. Check the wave and route counts to decide where to place your first tower and garrison.
+3. Select a free site, build, then start the first wave. Kills pay immediately. You can build, upgrade or sell during combat. Once a wave clears, there are nine seconds to regroup. Call the next wave early to collect one extra coin for each remaining second, rounded up.
+4. Survive the fifth wave with at least one of the gate’s 15 health points. Finish with all 15 for three stars, or with at least eight for two. The game records victories, best gate health and stars separately for each difficulty.
+
+### Field controls
+
+| Action | Mouse, touch or keyboard |
+| --- | --- |
+| Build or upgrade | Select a site to see its available defenses and costs. Select a finished defense to upgrade or sell it. |
+| Inspect the map | Use the magnifier to change the view, drag empty ground to pan, or tap the overview to jump to an entrance. |
+| Rally a camp | Drag a guard, rider or rally flag to the highlighted road. Alternatively, select the camp, choose **Move troops**, then select the destination. |
+| Place a rally with the keyboard | With the rally order active, use the arrow keys to move the marker and **R** to cycle reachable routes. **Enter** confirms and **Esc** cancels. |
+| Start or call a wave | Use the battle button or press **N** before battle or during an intermission. |
+| Pause or change speed | **Space** pauses or resumes. **+** and **−** cycle through 1×, 2× and 4×. |
+
+A garrison starts with three guards and can grow to five. A cavalry camp starts with two riders and can grow to three. Moving a company releases its current opponents. The new rally point survives camp upgrades and guard respawns. Once you earn the Infirmary, select a garrison or cavalry camp to add a medical wing on the same site.
+
+## Blueprint collection
+
+A first victory at the listed stage grants a permanent blueprint. Each reward is usable in the next mission. When replaying an earlier era, the build menu shows designs eligible for that period.
+
+| First clear | Blueprint | What it does |
 | --- | --- | --- |
-| 1 | Jinzhou | Cover both sides of the bends near the pass. |
-| 2 | Xi’an | Brutes spend a long time on the folded terrace road. |
-| 3 | Chengdu | Fast runners exploit gaps between guards. |
-| 4 | Hangzhou | Clustered infantry push along the causeway. |
-| 5 | Nanjing | Captains arrive with escorts on the river road. |
-| 6 | Beijing | Mixed columns test the last line of defense. |
+| Starter | Watchtower · Garrison | Pick off single targets and hold enemies on the road. |
+| Prehistory · Jinzhou | Artillery | Damage a group around the impact. |
+| Prehistory · Xi’an | Fire Tower | Ignite targets for ongoing damage. |
+| Prehistory · Beijing | War Drum | Speed up nearby ranged towers. |
+| Shang–Zhou · Xi’an | Cavalry Camp | Send riders with a longer interception reach. |
+| Shang–Zhou · Beijing | Ballista | Pierce enemies in a straight line. |
+| Qin–Han · Chengdu | Frost Tower | Slow passing enemies. |
+| Qin–Han · Nanjing | Infirmary | Attach to a camp and heal nearby guards. |
+| Tang–Song · Hangzhou | Volley Tower | Hit several different targets at once. |
+| Ming–Qing · Xi’an | Mint | Earn bonus coins from nearby kills. |
+| Modern · Jinzhou | Signal Beacon | Mark an enemy to amplify incoming damage. |
 
-Any win opens the next stage. Easy, Normal and Hard apply 68%, 100% and 140% enemy health respectively, rounded for each attacker. Read the actual total HP and arrival times in the scouting report. Stars, best remaining gate health and wins are tracked separately for each difficulty. All modes share blueprints and stage access.
+## Saves and releases
 
-Progress is saved in this browser for the current site. If you started on the [original game site](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en), play there to keep using that save. GitHub Pages has a separate save. Older saves retain previously earned stages and blueprints. Scored victories from the single-difficulty game count as Normal. The interactive tutorial uses a separate practice battle and returns you to your mission.
+Campaign progress is saved in this browser for the site you played on. Return to the same URL and browser profile to continue. The GitHub Pages and original game sites have separate saves. Older saves retain earned blueprints and previously opened stages. Scored wins from the single-difficulty game count as Normal. The tutorial runs in its own practice battle and returns you to your mission.
 
-## In battle
+| Public version | Changes |
+| --- | --- |
+| v1 | Original public campaign with six cities, six eras, twelve blueprints and three difficulty settings. The archived numbers 001–200 identify internal balance revisions. |
+| v2 | Split roads, five distinct waves with early calls, larger garrisons, camp medical wings and a revised battle interface. |
 
-Start once. Five formations follow one another on one clock, even if attackers are still on the road. Between 101 and 287 enemies arrive over roughly 160–238 seconds at 1×. Spend kill bounties as you fight. Upgrade, sell or build on a free site. The gate must survive until the last enemy is gone.
+## Run locally
 
-Drag a soldier, rider or rally flag to the highlighted road within the camp's radius. You can also select a camp, choose **Move troops** and tap the road. With the map focused, use left/right to move along the road, up/down to change sides, Enter to confirm and Escape to cancel. A garrison moves its two guards together. Moving troops release their opponents and resume blocking when they arrive. The new position persists through upgrades and respawns.
+Serve the repository root with Python 3 and open the local game. The browser client uses native JavaScript modules and Canvas. There are no packages to install. [Open localhost:8000](http://localhost:8000/)
 
-The board uses an orthographic view, with shaded 3D geometry for gatehouses and unit details on illustrated terrain. View the six models side by side for any city in the [fortress gallery](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en#eras) or open the [concept illustration](assets/fortress-eras.webp). The routes, sieges and fortifications are original gameplay designs inspired by Chinese cities.
+```sh
+python3 -m http.server 8000
+```
 
-## Blueprints
+Run the game tests and the campaign balance replay with Node.js 20 or newer. The final command inspects the three difficulty settings for Modern Beijing. [Balance methods and recorded results](docs/balance.md)
 
-| Defense | First clear required | Role |
-| --- | --- | --- |
-| Watchtower | Available at the start | Rapid single-target damage |
-| Garrison | Available at the start | Two guards block enemies |
-| Artillery | Prehistory · Jinzhou | Area damage |
-| Fire Tower | Prehistory · Xi’an | Damage over time |
-| War Drum | Prehistory · Beijing | Faster attacks for nearby towers |
-| Cavalry Camp | Shang–Zhou · Xi’an | A mobile rider with greater reach |
-| Ballista | Shang–Zhou · Beijing | Hits targets in a line |
-| Frost Tower | Qin–Han · Chengdu | Slows the column |
-| Infirmary | Qin–Han · Nanjing | Heals nearby troops |
-| Volley Tower | Tang–Song · Hangzhou | Hits multiple targets |
-| Mint | Ming–Qing · Xi’an | Bonus funds from nearby kills |
-| Signal Beacon | Modern · Jinzhou | Marks a target for extra damage |
+```sh
+node --test
+node scripts/balance/run.mjs verify
+node scripts/balance/run.mjs inspect beijing-5
+```
 
-Each newly earned design is available in the following stage. When replaying earlier periods, the war drum, cavalry camp, volley tower and mint require at least Shang–Zhou. The ballista requires Qin–Han.
+## Credits
 
-## Publishing
-
-The [GitHub Pages site](https://wanzhengyan.github.io/Jinzhou-Ramparts/) serves the root of `gh-pages`. For a new game release, sync the top-level HTML, CSS and MJS files and the `assets/` directory from the tested `main` revision to `gh-pages`. Keep `.nojekyll` at the root. Verify the release banner and start a mission from the public site.
-
-## Development and replay
-
-Serve the repository root with `python3 -m http.server 8000` and open [the game](http://localhost:8000/). The browser game has no npm dependencies. Use Node.js 20 or newer to run `node --test`.
-
-The live game uses **v1**. [Revisions 101–200](docs/balance.md) are 100 playable balance configurations tested across all 36 stages, three difficulties and three scripted strategies. This produced 32,400 measured outcomes, plus alternate-plan retries. Run `node scripts/balance/run.mjs verify` to replay the complete set. The [first 100 revisions](docs/balance-v001-100.md) retain their original engine and ledger.
+Ramparts of China is an original game developed in the **wanzhengyan/Jinzhou-Ramparts** project. Its city maps, fortress models, landscapes and defense designs draw on Chinese architectural history. The early fortress concept sheet shows how the historical gate designs began. [Project and contributors](https://github.com/wanzhengyan/Jinzhou-Ramparts) · [Fortress concept art](assets/fortress-eras.webp)

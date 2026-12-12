@@ -1,6 +1,9 @@
 import { CITIES } from './cities.mjs';
 
-export const ERA_COUNT = 6;
+// Public releases and the local-storage schema are independent.
+export const RELEASE = 2;
+const HISTORIC_ERA_COUNT = 6;
+export const ERA_COUNT = RELEASE >= 3 ? 7 : HISTORIC_ERA_COUNT;
 export const DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard']);
 export const PROGRESS_PREFIX = 'ramparts-campaign-v3:';
 export const V2_PROGRESS_PREFIX = 'ramparts-campaign-v2:';
@@ -39,6 +42,9 @@ const requirements = {
   beacon:    { cityId: 'jinzhou', era: 5,    minEra: 0 },
 };
 
+
+export const BLUEPRINT_COUNT = Object.keys(requirements).length;
+
 // Old saves earn these once from old victories only. A win played today must
 // never open the former city-first route or grant its former blueprint.
 const v2Rewards = {
@@ -67,6 +73,7 @@ export function createProgress() {
 }
 
 function oldResults(p, city, era) {
+  if (era >= HISTORIC_ERA_COUNT) return undefined;
   const scores = p?.version === 2 ? p.victories : p?.priorVictories;
   return scores?.[stageKey(city, era)];
 }
@@ -105,7 +112,7 @@ function campaignSummary(p) {
   const oldWins = new Set();
   const records = STAGE_ORDER.map(({cityId, era}) => {
     const key = stageKey(cityId, era);
-    const legacy = Array.isArray(p?.legacyCities) && p.legacyCities.includes(cityId);
+    const legacy = era < HISTORIC_ERA_COUNT && Array.isArray(p?.legacyCities) && p.legacyCities.includes(cityId);
     const v2Runs = combineRuns(oldResults(p, cityId, era));
     if (legacy || Object.keys(v2Runs).length) oldWins.add(key);
     const byDifficulty = {};
@@ -129,9 +136,10 @@ function campaignSummary(p) {
 }
 
 function previouslyOpen(oldWins, cityId, era) {
+  if (era >= HISTORIC_ERA_COUNT) return false;
   if (era > 0) return oldWins.has(stageKey(cityId, era - 1));
   const i = cityIds.indexOf(cityId);
-  return i > 0 && oldWins.has(stageKey(cityIds[i - 1], ERA_COUNT - 1));
+  return i > 0 && oldWins.has(stageKey(cityIds[i - 1], HISTORIC_ERA_COUNT - 1));
 }
 
 export function isStageUnlocked(progress, cityId, era) {
@@ -168,7 +176,7 @@ export function getUnlockedBlueprints(progress) {
   const {records, oldWins} = campaignSummary(progress);
   return Object.keys(requirements).filter(type => {
     const r = requirements[type];
-    return r.cityId === null || records[stageIndex(r.cityId, r.era)].cleared || oldWins.has(stageKey(...v2Rewards[type]));
+    return r.cityId === null || records[stageIndex(r.cityId, r.era)].cleared || Boolean(v2Rewards[type] && oldWins.has(stageKey(...v2Rewards[type])));
   });
 }
 
@@ -241,6 +249,7 @@ export function loadProgress(storage = browserStorage()) {
       const id = parts.at(-2), lifeText = parts.at(-1), lives = Number(lifeText), era = Number(eraText);
       if (!DIFFICULTIES.includes(mode) || !validRunId(id) || !validLives(lives) || String(lives) !== lifeText
           || !isStage(city, era) || String(era) !== eraText) continue;
+      if (historic && era >= HISTORIC_ERA_COUNT) continue;
       if (historic) addRun(out.priorVictories, stageKey(city, era), id, lives);
       else addRun(out.victories, resultKey(city, era, mode), id, lives);
     }

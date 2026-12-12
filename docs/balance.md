@@ -1,76 +1,43 @@
-# Campaign balance · versions 101–200
+# Campaign balance for the wave releases
 
-Revision **200** is the default for the 36 era-first stages. Stages ranged from **101 to 287 attackers**. Successful Normal defenses under the active build plan lasted **163–273 simulation seconds**, including the last enemies already on the road.
+Each mission has five waves. Survivors must finish the road before the next intermission. Stage entry, plots, reinvestment, camp healing, route coverage and the nine-second countdown use the same engine and unlock rules as the browser game.
 
-| Difficulty | Two towers, no purchases | Seven-site build order | Map-aware active play |
-|---|---:|---:|---:|
-| easy | 1/36 | 36/36 | 36/36 |
-| normal | 1/36 | 24/36 | 36/36 |
-| hard | 0/36 | 10/36 | 36/36 |
+| Release | Difficulty | Two opening buildings | Seven-site build order | Map-aware active play |
+|---|---|---:|---:|---:|
+| v2 | easy | 1/36 | 36/36 | 36/36 |
+| v2 | normal | 1/36 | 26/36 | 36/36 |
+| v2 | hard | 0/36 | 12/36 | 36/36 |
 
-The table counts cleared stages under the three scripted play styles. It measures these building decisions in the game engine. A human player’s clear rate will depend on their choices.
+Each fraction counts a scripted play style’s clears across all cities and eras on that difficulty. The seven-site player makes one purchase every five seconds, fills the same plots with watchtowers, garrisons and earned artillery, then upgrades in construction order. The passive opening never reinvests.
 
-## Play styles and progression
+Active play scores available plots by the length of all approaching routes under fire, including shared stretches, then buys upgraded offensive towers and support. It can attach a field infirmary to damaged garrisons. A stage that defeats the first build is retried with a heavy area-damage cluster or a camp-centered defense. A healthy formation can call the next wave early for supplies. These plans use only defenses already earned by preceding first clears.
 
-- **Two towers.** Build a watchtower at site 2 and a garrison at site 4. Keep the starting layout for the whole assault.
-- **Seven sites.** Use the same seven numbered plots on every layout. Begin with two buildings. Attempt one purchase every five simulated seconds. Build earned artillery/fire and upgrade in construction order after filling the sites.
-- **Map-aware play.** Measure road coverage on the current city-era map, cluster support near existing defenses, select from previously earned blueprints, and reinvest from kills every half second. If the mixed layout fails, replay with a multi-target artillery/volley cluster. Both layouts use ordinary map clicks, build costs and upgrade caps. The winning plan and gate are available with `inspect`.
-- **Entry state.** An individual test enters a stage with the inventory earned by clearing the six cities in each preceding era and all earlier cities in the current era. Campaign rewards are shared across difficulty settings. This allows each strategy to be tested on an unlocked late stage regardless of its earlier losses.
-- **Metrics.** A surviving gate after the final enemy is a win. Each hash covers every mode, stage, policy, outcome, kills, leaks and simulated time. A leak counts one enemy, including enemies that take several points off the gate. Alive enemies still on the road when the gate falls are excluded.
+## Reproduce the results
 
-## Selection and replay
-
-All 100 numbered configurations were tested across 36 stages, three difficulty modes and three policies (**32,400 stage/mode/policy results**, plus retries for the alternate active plan). Revision 101 kept the old global settings on the new campaign and won 14/36 with active Normal play. Later revisions compared attack pressure, cadence, starting money, bounties and how those values change across eras and cities. Each new batch starts from the best configuration measured so far. The release challenge tested 18 additional local proposals against v158, minimizing the documented loss, with scores 26.255 for the parent and 26.097 for v200.
-
-To fit the individual routes, a preliminary sweep tested 13 global health levels against all 36 layouts, three modes and three policies. For each layout it selected a reference strength that kept active play viable on Hard and moved the seven-site Normal result toward a gate target that decreases with era and city. Run `node scripts/balance/layout-probes.mjs` to print these strengths. The numbered search varies how strongly they affect the final stage settings.
-
-The [ledger](balance-history-101-200.json) records each candidate’s exact changes, parent, three-mode results, score and replay digest. [The search](../scripts/balance/search.mjs) prioritizes reachable stages across the three settings, then separates regular and active play while favoring more pressure in later cities and eras. In an equal-score release challenge the first tested qualifying proposal wins.
-
-Run these commands from the repository root with Node.js 20 or newer.
+Use Node.js 20 or newer in the release you want to play.
 
 ```sh
 node scripts/balance/run.mjs verify
-node scripts/balance/run.mjs inspect 172
-node scripts/balance/run.mjs materialize 172 ../ramparts-172
-cd ../ramparts-172
-python3 -m http.server 8000
+node scripts/balance/run.mjs report
+node scripts/balance/run.mjs frames
+node scripts/balance/run.mjs inspect beijing-5
+node scripts/balance/run.mjs materialize current ../ramparts-play
 ```
 
-Open `http://localhost:8000`. The export directory must be new. `node scripts/balance/run.mjs calibrate` regenerates the current ledger, report and selected profile from the first candidate. A clone containing the original commit can also export versions 001–100 with `materialize`. [The archived report](balance-v001-100.md) gives the exact git worktree command for the original single-mode engine. [The original ledger](balance-history.json) retains all 100 earlier results.
+The first command checks the full release against its recorded results, defending all five waves on every stage and difficulty. The report command prints each gate result. The frames command reruns the same decisions at 60 Hz. The inspect command prints the final building types, levels, site IDs and remaining gate on a specific stage, with zero-based era indices. To play an export, run `python3 -m http.server 8000 --directory ../ramparts-play` and open `http://localhost:8000`.
 
-## Remaining gate, 0–15
+The optional `node scripts/balance/layout-probes.mjs` repeats the pressure fit and prints its selected terrain values. It tests health levels across each actual layout. The selection rewards viable tactical defenses and a gradually more demanding seven-site curve, and preserves individual Hard enemy strength alongside its greater headcount.
 
-### Normal · seven-site build order
+The per-stage ledgers list wave sizes, used routes, grouped formations, battle duration, leaks and gate results. [v2 ledger](balance-v2.json)
 
-| City | Prehistory | Shang–Zhou | Qin–Han | Tang–Song | Ming–Qing | Modern |
-|---|---:|---:|---:|---:|---:|---:|
-| Jinzhou | 15 | 15 | 15 | 15 | 4 | 2 |
-| Xi’an | 15 | 15 | 12 | 15 | 0 | 3 |
-| Chengdu | 15 | 15 | 2 | 0 | 0 | 0 |
-| Hangzhou | 15 | 15 | 15 | 0 | 0 | 6 |
-| Nanjing | 15 | 9 | 12 | 0 | 0 | 0 |
-| Beijing | 15 | 15 | 6 | 0 | 0 | 0 |
+## Archived balance revisions
 
-### Normal · map-aware active play
+Use a clone with the historical commits available. Its original engine, loadouts and rules are used for each revision.
 
-| City | Prehistory | Shang–Zhou | Qin–Han | Tang–Song | Ming–Qing | Modern |
-|---|---:|---:|---:|---:|---:|---:|
-| Jinzhou | 15 | 15 | 15 | 15 | 15 | 15 |
-| Xi’an | 15 | 15 | 15 | 15 | 15 | 15 |
-| Chengdu | 15 | 15 | 15 | 15 | 15 | 15 |
-| Hangzhou | 15 | 15 | 15 | 15 | 15 | 15 |
-| Nanjing | 15 | 15 | 15 | 15 | 15 | 15 |
-| Beijing | 15 | 15 | 15 | 15 | 15 | 15 |
+```sh
+node scripts/balance/run.mjs inspect 172
+node scripts/balance/run.mjs materialize 72 ../ramparts-072
+node scripts/balance/run.mjs verify 200
+```
 
-### Hard · map-aware active play
-
-| City | Prehistory | Shang–Zhou | Qin–Han | Tang–Song | Ming–Qing | Modern |
-|---|---:|---:|---:|---:|---:|---:|
-| Jinzhou | 15 | 15 | 6 | 9 | 15 | 12 |
-| Xi’an | 15 | 15 | 12 | 12 | 9 | 12 |
-| Chengdu | 15 | 15 | 7 | 9 | 9 | 9 |
-| Hangzhou | 15 | 15 | 15 | 12 | 15 | 15 |
-| Nanjing | 15 | 15 | 15 | 15 | 12 | 9 |
-| Beijing | 12 | 15 | 12 | 9 | 9 | 4 |
-
-The active policy used its alternate barrage plan on Hard at nanjing-3, xian-4, nanjing-4, beijing-4, nanjing-5. Stage IDs use era indices 0–5.
+[Versions 001–100](balance-v001-100.md) · [Versions 101–200 and v1.0](balance-v101-200.md)

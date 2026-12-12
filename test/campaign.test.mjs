@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITIES, TYPES, MODE_HP, createGame, getStage, startCampaign, eraProgress, build, sell, upgrade, tick, getMessage } from '../engine.mjs';
-import { createProgress, getAvailableBlueprints, recordVictory } from '../campaign.mjs';
+import { CITIES, TYPES, MODE_HP, callNextWave,earlyCallBonus, createGame, getStage, startCampaign, eraProgress, build, sell, upgrade, tick, getMessage } from '../engine.mjs';
+import { ERA_COUNT,createProgress, getAvailableBlueprints, recordVictory } from '../campaign.mjs';
 
-test('six maps each have six independent fixed-era missions and unique encounter scripts', () => {
+test('each city-era mission has five distinct waves, side-by-side formations and route-aware reinforcements', () => {
   assert.deepEqual(CITIES.map(c=>c.id),['jinzhou','xian','chengdu','hangzhou','nanjing','beijing']);
   const schedules=new Set();
   for (const [cityIndex,city] of CITIES.entries()) {
-    for (let era=0;era<6;era++) {
+    for (let era=0;era<ERA_COUNT;era++) {
       const mission=getStage(city.id,era);
       assert.equal(mission.index,era*6+cityIndex);
       assert.equal(mission.pressureIndex,mission.index+1);
@@ -25,13 +25,16 @@ test('six maps each have six independent fixed-era missions and unique encounter
       const rosters=mission.arrivals.map(entry=>entry.kind);
       schedules.add(rosters.join(','));
       assert.ok(getStage(city.id,era,{spacingScale:1}).duration>=150);
-      assert.ok(mission.arrivals.every((entry,i)=>i===0 || entry.at>mission.arrivals[i-1].at));
+      assert.ok(mission.arrivals.every((entry,i)=>i===0 || entry.at>=mission.arrivals[i-1].at));
+      const pair=mission.arrivals.find((a,i)=>i>0 && a.at===mission.arrivals[i-1].at);
+      assert.ok(pair && pair.columns>=2);
+      assert.ok(mission.pushes.every(p=>p.routeCounts.reduce((a,b)=>a+b,0)===p.count));
       assert.equal(Object.values(mission.counts).reduce((sum,n)=>sum+n,0),rosters.length);
-      const g=createGame(city.id,era,{startingGold:10000,allowedTypes:Object.keys(TYPES),healthScale:.10,spacingScale:1});
-      for (const site of city.slots) build(g,site.id,'archer');
+      const g=createGame(city.id,era,{startingGold:10000,allowedTypes:Object.keys(TYPES),healthScale:.02,spacingScale:1});
+      for (const site of g.map.slots) {build(g,site.id,'archer');upgrade(g,site.id);upgrade(g,site.id);}
       assert.ok(startCampaign(g));
       assert.equal(startCampaign(g),false);
-      for (let i=0;i<1800 && g.phase==='wave';i++) {
+      for (let i=0;i<3200 && ['wave','intermission'].includes(g.phase);i++) {
         tick(g,.25);
         assert.equal(g.era,era);
       }
@@ -42,7 +45,7 @@ test('six maps each have six independent fixed-era missions and unique encounter
       assert.match(getMessage(g,'en'),new RegExp(city.name.en));
     }
   }
-  assert.equal(schedules.size,36);
+  assert.equal(schedules.size,6*ERA_COUNT);
 });
 
 test('first stage is winnable with a fresh inventory and real-time kill income', () => {
@@ -52,7 +55,7 @@ test('first stage is winnable with a fresh inventory and real-time kill income',
   assert.ok(build(g,1,'barracks'));
   assert.ok(startCampaign(g));
   const next=[3,4,7,8];
-  while(g.phase==='wave') {
+  while(['wave','intermission'].includes(g.phase)) {
     if(next.length && build(g,next[0],'archer')) next.shift();
     const before=g.gold, kills=g.kills;
     const known=new Set(g.rewards.map(r=>r.id));
@@ -62,7 +65,7 @@ test('first stage is winnable with a fresh inventory and real-time kill income',
     assert.equal(g.gold-before,newRewards.reduce((sum,r)=>sum+r.amount,0));
   }
   assert.equal(g.phase,'won');
-  assert.ok(g.time<300);
+  assert.ok(g.time<600);
   assert.equal(g.era,0);
   assert.equal(g.spawned,g.totalEnemies);
 });
@@ -111,7 +114,7 @@ test('balance overrides change their measured quantity while instances remain in
   assert.equal(b.enemies[0].speed,.5*a.enemies[0].speed);
 });
 
-test('difficulty changes real enemy HP while keeping the roster, timing and gate life equal', () => {
+test('higher difficulties deploy more enemies with greater HP while preserving gate life', () => {
   const samples=[];
   for(const difficulty of ['easy','normal','hard']){
     const g=createGame('jinzhou',0,{difficulty,healthScale:1});
@@ -123,19 +126,16 @@ test('difficulty changes real enemy HP while keeping the roster, timing and gate
     assert.equal(g.enemies[0].maxHp,Math.round(30*MODE_HP[difficulty]));
   }
   assert.ok(samples[0].hp<samples[1].hp && samples[1].hp<samples[2].hp);
-  const schedule=sample=>sample.stage.arrivals.map(({at,kind,pushIndex})=>[at,kind,pushIndex]);
-  assert.deepEqual(schedule(samples[0]),schedule(samples[1]));
-  assert.deepEqual(schedule(samples[1]),schedule(samples[2]));
-  for (let i=0;i<samples[0].stage.arrivals.length;i++) {
-    const [easy,normal,hard]=samples.map(sample=>sample.stage.arrivals[i].hp);
-    assert.ok(easy<normal && normal<hard);
-  }
+  const [easy,normal,hard]=samples.map(s=>s.stage);
+  assert.ok(easy.arrivals.length<normal.arrivals.length && normal.arrivals.length<hard.arrivals.length);
+  assert.ok(hard.arrivals.length>=normal.arrivals.length*1.30);
+  assert.ok(easy.totalHp<normal.totalHp && normal.totalHp<hard.totalHp);
   assert.equal(getStage('jinzhou',0,{difficulty:'bad-value'}).difficulty,'normal');
 });
 
-test('scout reports distinguish all 36 assaults and sum actual rounded spawn HP across three modes',()=>{
+test('scout reports distinguish all assaults and sum actual rounded spawn HP across three modes',()=>{
   const totals=new Set();
-  for (const city of CITIES) for (let era=0;era<6;era++) {
+  for (const city of CITIES) for (let era=0;era<ERA_COUNT;era++) {
     let previous=0;
     for (const difficulty of ['easy','normal','hard']) {
       const g=createGame(city.id,era,{difficulty,allowedTypes:['archer']});
@@ -150,5 +150,43 @@ test('scout reports distinguish all 36 assaults and sum actual rounded spawn HP 
       assert.equal(g.enemies[0].maxHp,stage.arrivals[0].hp);
     }
   }
-  assert.equal(totals.size,36);
+  assert.equal(totals.size,6*ERA_COUNT);
+});
+
+test('a cleared wave stops reinforcements, allows construction, grants the early-call reward only once and autostarts after waiting',()=>{
+  const g=createGame('jinzhou',0,{startingGold:3000,healthScale:.01,allowedTypes:['archer']});
+  for(const site of g.map.slots.slice(0,-1)) build(g,site.id,'archer');
+  startCampaign(g);
+  assert.equal(callNextWave(g),false);
+  while(g.phase==='wave')tick(g,.2);
+  assert.equal(g.phase,'intermission');
+  assert.equal(g.spawned,g.stage.pushes[0].count);
+  assert.equal(g.enemies.length,0);
+  const before=g.spawned;
+  tick(g,2);
+  assert.equal(g.spawned,before);
+  assert.ok(build(g,g.map.slots.at(-1).id,'archer'));
+  const funds=g.gold, bonus=earlyCallBonus(g);
+  assert.ok(bonus>0);
+  assert.ok(callNextWave(g));
+  assert.equal(g.gold,funds+bonus);
+  assert.equal(callNextWave(g),false);
+  assert.equal(g.pushIndex,1);
+  while(g.phase==='wave')tick(g,.2);
+  assert.equal(g.phase,'intermission');
+  tick(g,g.intermissionRemaining+.1);
+  assert.equal(g.phase,'wave');
+  assert.equal(g.pushIndex,2);
+});
+
+test('coordinated columns spawn on the same tick on one route and stay abreast in separate lanes',()=>{
+  const g=createGame('beijing',2,{difficulty:'hard',allowedTypes:['archer']});
+  const entry=g.stage.arrivals.find(a=>a.columns>=2);
+  startCampaign(g);tick(g,entry.at+.02);
+  const squad=g.enemies.filter(e=>e.formation===entry.formation);
+  assert.equal(squad.length,entry.columns);
+  assert.equal(new Set(squad.map(e=>e.routeId)).size,1);
+  assert.equal(new Set(squad.map(e=>e.distance)).size,1);
+  assert.equal(new Set(squad.map(e=>e.lane)).size,entry.columns);
+  assert.ok(Math.hypot(squad[0].x-squad[1].x,squad[0].y-squad[1].y)>8);
 });

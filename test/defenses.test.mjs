@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TYPES, build, createGame, eraText, getOptions, getStats, sell,
+  ERAS,TYPES, build, createGame, attachInfirmary, upgradeInfirmary,sellInfirmary, eraText, getOptions, getStats, sell,
   startCampaign, statRows, tick, typeText, upgrade,
 } from '../engine.mjs';
 
-const types = ['archer','artillery','barracks','fire','frost','drum','stable','ballista','volley','mint','infirmary','beacon'];
-function sandbox() {
-  return createGame('jinzhou',2,{allowedTypes:types,startingGold:120,healthScale:1,damageScale:1,speedScale:1,spacingScale:1,rewardScale:1});
+const types=Object.keys(TYPES);
+function sandbox(era=2) {
+  return createGame('jinzhou',era,{allowedTypes:types,startingGold:160,healthScale:1,damageScale:1,speedScale:1,spacingScale:1,rewardScale:1});
 }
 
 function near(actual, expected) {
@@ -15,25 +15,26 @@ function near(actual, expected) {
 }
 
 // Start an ordinary campaign and isolate its first enemy to measure one effect at a time.
-function isolatedTarget(game, distance) {
+function isolatedTarget(game,distance,routeId=0,lane=0) {
   assert.ok(startCampaign(game));
   tick(game, .3);
   const enemy = game.enemies[0];
   assert.ok(enemy);
   game.spawnTimer = 1000;
   enemy.distance = distance;
-  Object.assign(enemy, game.map.positionAt(distance));
+  Object.assign(enemy,{routeId,lane},game.map.positionAt(distance,routeId));
   enemy.hp = enemy.maxHp = 10000;
   return enemy;
 }
 
-test('all twelve earned buildings expose bilingual names, costs and upgrade effects', () => {
-  assert.deepEqual(Object.keys(TYPES),types);
+test('all release-appropriate defenses expose bilingual names, costs and upgrade effects', () => {
+  assert.equal(types.length,ERAS.length===7?18:12);
   for (const type of types) {
-    const game = sandbox();
+    const game = sandbox(ERAS.length-1);
+    if(type==='infirmary')assert.ok(build(game,1,'barracks'));
     assert.equal(getOptions(game,1).build[type],typeText(type,'en').cost);
     assert.ok(build(game,1,type));
-    for (let era=0; era<6; era++) {
+    for (let era=0; era<ERAS.length; era++) {
       const en = eraText(era,'en').units[type], zh = eraText(era,'zh').units[type];
       assert.match(en,/[A-Za-z]/);
       assert.match(zh,/\p{Script=Han}/u);
@@ -49,7 +50,7 @@ test('all twelve earned buildings expose bilingual names, costs and upgrade effe
       assert.match(row.value,/\d/);
       assert.match(zhRows[i].value,/\d/);
     }
-    assert.equal(game.towers[0].range,getStats(game,type,1,1).range);
+    if(type!=='infirmary')assert.equal(game.towers[0].range,getStats(game,type,1,1).range);
     const attrs = getStats(game,type,1,1), improved = getStats(game,type,2,1);
     assert.notDeepEqual(improved,attrs, `${type} upgrade has a visible numerical benefit`);
   }
@@ -140,8 +141,8 @@ test('drum coverage uses the strongest bonus, updates on sale, and improves firi
 test('cavalry intercepts at a longer distance, can fall and return, and disbands on sale', () => {
   const game = sandbox();
   const foot = getStats(game,'barracks',1), horse = getStats(game,'stable',1);
-  assert.equal(foot.troops,2);
-  assert.equal(horse.troops,1);
+  assert.equal(foot.troops,3);
+  assert.equal(horse.troops,2);
   assert.ok(horse.troopHp > foot.troopHp);
   assert.ok(horse.damage > foot.damage);
   assert.ok(horse.intercept > foot.intercept);
@@ -151,7 +152,7 @@ test('cavalry intercepts at a longer distance, can fall and return, and disbands
   assert.equal(guard.kind,'mounted');
   assert.equal(guard.maxHp,horse.troopHp);
   const at = guard.distance - (foot.intercept+horse.intercept)/2;
-  const enemy = isolatedTarget(game,at);
+  const enemy = isolatedTarget(game,at,guard.routeId,guard.lane);
   tick(game,.01);
   assert.equal(guard.enemyId,enemy.id);
   near(enemy.distance,at);
@@ -171,7 +172,7 @@ test('cavalry intercepts at a longer distance, can fall and return, and disbands
 
   const other = sandbox();
   assert.ok(build(other,5,'barracks'));
-  assert.deepEqual(other.soldiers.map(s=>s.kind),['foot','foot']);
+  assert.deepEqual(other.soldiers.map(s=>s.kind),['foot','foot','foot']);
   assert.ok(other.soldiers.every(s=>s.hp===foot.troopHp));
 });
 
@@ -211,15 +212,26 @@ test('mints pay one local bonus, including on the final enemy', () => {
 
 test('infirmary treats living wounded defenders and never revives a fallen unit', () => {
   const g=sandbox();g.gold=500;
-  build(g,4,'infirmary');build(g,5,'barracks');
+  assert.equal(build(g,4,'infirmary'),false);
+  assert.ok(build(g,5,'barracks'));
+  assert.ok(attachInfirmary(g,5));
+  assert.equal(g.towers.length,1);
   isolatedTarget(g,0);
   const [dead,injured]=g.soldiers;
-  Object.assign(dead,{hp:0,respawn:5,x:481,y:280});
-  Object.assign(injured,{hp:1,x:486,y:281});
+  const camp=g.towers[0];
+  Object.assign(dead,{hp:0,respawn:5,x:camp.x,y:camp.y});
+  Object.assign(injured,{hp:1,x:camp.x+5,y:camp.y});
   tick(g,.001);
-  near(injured.hp,1+g.towers[0].stats.heal);
+  near(injured.hp,1+g.towers[0].medStats.heal);
   assert.equal(dead.hp,0);
   assert.equal(g.shots.at(-1).type,'infirmary');
+  assert.ok(upgradeInfirmary(g,5));
+  assert.equal(camp.infirmaryLevel,2);
+  const refund=getOptions(g,5).infirmarySellValue, wallet=g.gold;
+  assert.ok(sellInfirmary(g,5));
+  assert.equal(g.gold,wallet+refund);
+  assert.equal(g.towers[0],camp);
+  assert.equal(camp.infirmaryLevel,0);
 });
 
 test('beacons increase damage to marked targets, including damage over time', () => {
@@ -237,4 +249,21 @@ test('beacons increase damage to marked targets, including damage over time', ()
   const before=e.hp;
   tick(g,.2);
   near(before-e.hp,.2*fire.stats.burnDps*multiplier);
+});
+
+test('company upgrades add defenders, retain surviving identities, and share the camp site with a removable medical wing',()=>{
+  const g=sandbox();g.gold=2000;
+  assert.ok(build(g,4,'barracks'));
+  const ids=g.soldiers.map(s=>s.id);
+  assert.equal(ids.length,3);
+  assert.ok(attachInfirmary(g,4));
+  assert.ok(upgrade(g,4));assert.ok(upgrade(g,4));
+  assert.equal(g.soldiers.length,5);
+  assert.deepEqual(g.soldiers.slice(0,ids.length).map(s=>s.id),ids);
+  assert.ok(build(g,3,'stable'));assert.ok(upgrade(g,3));
+  assert.equal(g.soldiers.filter(s=>s.kind==='mounted').length,3);
+  const refund=getOptions(g,4).sellValue, before=g.gold;
+  assert.ok(sell(g,4));
+  assert.equal(g.gold-before,refund);
+  assert.ok(!g.soldiers.some(s=>s.slotId===4));
 });

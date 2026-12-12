@@ -4,7 +4,7 @@ import { CITIES } from '../cities.mjs';
 import {
   createProgress, recordVictory, isStageUnlocked, getStageProgress, getNextStage, getNextStageInOrder,
   getAvailableBlueprints, getUnlockedBlueprints, getBlueprintRequirement, getStageRewards,
-  STAGE_ORDER, DIFFICULTIES, PROGRESS_PREFIX, V2_PROGRESS_PREFIX, LEGACY_PROGRESS_KEY,
+  STAGE_ORDER, ERA_COUNT, BLUEPRINT_COUNT, DIFFICULTIES, PROGRESS_PREFIX, V2_PROGRESS_PREFIX, LEGACY_PROGRESS_KEY,
   isProgressStorageKey, loadProgress, saveProgress, mergeProgress,
 } from '../campaign.mjs';
 
@@ -33,7 +33,7 @@ test('new game opens only prehistoric Jinzhou and its two starter towers', () =>
     CITIES.map(city => ({ cityId:city.id, era:0 })));
   assert.deepEqual(getNextStageInOrder('jinzhou', 0), {cityId:'xian', era:0});
   assert.deepEqual(getNextStageInOrder('beijing', 0), {cityId:'jinzhou', era:1});
-  assert.equal(getNextStageInOrder('beijing', 5), null);
+  assert.equal(getNextStageInOrder('beijing', ERA_COUNT - 1), null);
   assert.equal(getNextStageInOrder('missing', 5), null);
   assert.equal(getStageProgress(p, 'jinzhou', 0).prerequisite, null);
   assert.equal(recordVictory(p, 'nanjing', 4, 15, 'skip'), p);
@@ -43,10 +43,10 @@ test('all six cities in an era must be defended before the new era opens, across
   let p = createProgress();
   const earned = new Set(getUnlockedBlueprints(p));
   let step = 0;
-  for (let era = 0; era < 6; era++) {
+  for (let era = 0; era < ERA_COUNT; era++) {
     for (const city of CITIES) {
       assert.deepEqual(getNextStage(p), {cityId:city.id, era});
-      if (era < 5) assert.ok(!isStageUnlocked(p, 'jinzhou', era + 1));
+      if (era < ERA_COUNT - 1) assert.ok(!isStageUnlocked(p, 'jinzhou', era + 1));
       const rewards = getStageRewards(city.id, era);
       for (const id of rewards) {
         assert.ok(!earned.has(id));
@@ -62,12 +62,12 @@ test('all six cities in an era must be defended before the new era opens, across
       if (next) for (const id of rewards) assert.ok(getAvailableBlueprints(p,next.era).includes(id),id);
     }
   }
-  assert.equal(step, 36);
-  assert.equal(earned.size, 12);
+  assert.equal(step, 6*ERA_COUNT);
+  assert.equal(earned.size, BLUEPRINT_COUNT);
   assert.equal(getNextStage(p), null);
   for (const id of earned) {
     const {minEra} = getBlueprintRequirement(id);
-    for (let era = 0; era < 6; era++) assert.equal(getAvailableBlueprints(p,era).includes(id),era >= minEra);
+    for (let era = 0; era < ERA_COUNT; era++) assert.equal(getAvailableBlueprints(p,era).includes(id),era >= minEra);
   }
 });
 
@@ -170,7 +170,7 @@ test('every former v2 stage, entitlement and immediate successor migrates for al
     'jinzhou:4':'stable','jinzhou:5':'mint','xian:0':'frost','xian:3':'volley',
     'chengdu:2':'infirmary','nanjing:0':'beacon',
   };
-  for (const {cityId, era} of STAGE_ORDER) {
+  for (const {cityId, era} of STAGE_ORDER.slice(0,36)) {
     const key = cityId + ':' + era;
     const oldObject = {version:2,legacyCities:[],victories:{[key]:{'same-run':11}}};
     const p = mergeProgress(oldObject);
@@ -232,4 +232,15 @@ test('invalid records and partially written storage cannot invent wins, grant bu
   assert.deepEqual(saveProgress(two,null),two);
   saveProgress(inMemory,store);
   assert.deepEqual(loadProgress(store),two);
+});
+
+test('historic medals cannot pre-clear future maps or open them with missing earlier cities',()=>{
+  const store=memoryStorage();
+  store.setItem(LEGACY_PROGRESS_KEY,JSON.stringify(['jinzhou','beijing']));
+  writeOldWin(store,'beijing',6,'invalid',15);
+  const p=loadProgress(store);
+  for(const city of CITIES) {
+    const score=getStageProgress(p,city.id,6);
+    assert.ok(!score.unlocked && !score.cleared);
+  }
 });
