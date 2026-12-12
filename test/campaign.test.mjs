@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CITIES, TYPES, createGame, getStage, startCampaign, eraProgress, build, sell, upgrade, tick, getMessage } from '../engine.mjs';
+import { CITIES, TYPES, MODE_HP, createGame, getStage, startCampaign, eraProgress, build, sell, upgrade, tick, getMessage } from '../engine.mjs';
 import { createProgress, getAvailableBlueprints, recordVictory } from '../campaign.mjs';
 
 test('six maps each have six independent fixed-era missions and unique encounter scripts', () => {
@@ -9,15 +9,25 @@ test('six maps each have six independent fixed-era missions and unique encounter
   for (const [cityIndex,city] of CITIES.entries()) {
     for (let era=0;era<6;era++) {
       const mission=getStage(city.id,era);
-      assert.equal(mission.index,cityIndex*6+era);
-      assert.equal(mission.difficulty,mission.index+1);
+      assert.equal(mission.index,era*6+cityIndex);
+      assert.equal(mission.pressureIndex,mission.index+1);
+      assert.equal(mission.difficulty,'normal');
+      assert.equal(mission.pushes.length,5);
+      assert.ok(mission.arrivals.length>=100);
+      assert.equal(mission.pushes.reduce((n,p)=>n+p.count,0),mission.arrivals.length);
+      for(const [i,push] of mission.pushes.entries()){
+        assert.equal(push.index,i);
+        assert.ok(push.name.en && push.name.zh && push.startsAt<push.endsAt);
+        assert.ok(mission.arrivals.slice(push.first,push.first+push.count).every(a=>a.pushIndex===i));
+        assert.equal(Object.values(push.counts).reduce((a,b)=>a+b,0),push.count);
+      }
       assert.deepEqual(city.positionAt(city.length),city.gate);
       const rosters=mission.arrivals.map(entry=>entry.kind);
       schedules.add(rosters.join(','));
-      assert.ok(mission.duration>10);
+      assert.ok(getStage(city.id,era,{spacingScale:1}).duration>=150);
       assert.ok(mission.arrivals.every((entry,i)=>i===0 || entry.at>mission.arrivals[i-1].at));
       assert.equal(Object.values(mission.counts).reduce((sum,n)=>sum+n,0),rosters.length);
-      const g=createGame(city.id,era,{startingGold:10000,allowedTypes:Object.keys(TYPES),healthScale:.15});
+      const g=createGame(city.id,era,{startingGold:10000,allowedTypes:Object.keys(TYPES),healthScale:.10,spacingScale:1});
       for (const site of city.slots) build(g,site.id,'archer');
       assert.ok(startCampaign(g));
       assert.equal(startCampaign(g),false);
@@ -27,6 +37,7 @@ test('six maps each have six independent fixed-era missions and unique encounter
       }
       assert.equal(g.phase,'won');
       assert.equal(g.spawned,g.totalEnemies);
+      assert.equal(g.pushIndex,4);
       assert.equal(eraProgress(g).fraction,1);
       assert.match(getMessage(g,'en'),new RegExp(city.name.en));
     }
@@ -63,10 +74,13 @@ test('earned blueprints, minimum eras and explicit mission caps are authoritativ
   assert.equal(build(locked,0,'archer'),false);
   const first=createGame('jinzhou',0,{progress:initial,allowedTypes:Object.keys(TYPES)});
   assert.equal(build(first,0,'artillery'),false);
-  const progress=recordVictory(initial,'jinzhou',0,10,'opening-clear');
+  let progress=initial;
+  for (const map of CITIES) progress=recordVictory(progress,map.id,0,10,'prehistory-'+map.id);
   assert.ok(getAvailableBlueprints(progress,1).includes('artillery'));
-  assert.ok(!getAvailableBlueprints(progress,0).includes('artillery'));
-  assert.equal(build(createGame('xian',0,{progress}),0,'artillery'),false);
+  assert.ok(getAvailableBlueprints(progress,0).includes('artillery'));
+  assert.equal(build(createGame('xian',0,{progress}),0,'artillery'),true);
+  assert.ok(getAvailableBlueprints(progress,1).includes('drum'));
+  assert.equal(build(createGame('xian',0,{progress}),0,'drum'),false);
   const next=createGame('jinzhou',1,{progress,maxLevel:{artillery:1}});
   assert.ok(build(next,0,'artillery'));
   assert.equal(upgrade(next,0),false);
@@ -91,8 +105,50 @@ test('balance overrides change their measured quantity while instances remain in
   const a=createGame('chengdu',2,common);
   const b=createGame('chengdu',2,{...common,healthScale:2,speedScale:.5,spacingScale:2,startingGold:250});
   assert.equal(a.gold,120);assert.equal(b.gold,250);
-  assert.ok(Math.abs((a.campaignDuration-.2)*2-(b.campaignDuration-.2))<.001);
+  assert.ok(Math.abs(a.campaignDuration*2-b.campaignDuration)<.001);
   startCampaign(a);startCampaign(b);tick(a,.3);tick(b,.3);
   assert.ok(Math.abs(b.enemies[0].maxHp-2*a.enemies[0].maxHp)<=1);
   assert.equal(b.enemies[0].speed,.5*a.enemies[0].speed);
+});
+
+test('difficulty changes real enemy HP while keeping the roster, timing and gate life equal', () => {
+  const samples=[];
+  for(const difficulty of ['easy','normal','hard']){
+    const g=createGame('jinzhou',0,{difficulty,healthScale:1});
+    assert.equal(g.difficulty,difficulty);
+    assert.equal(g.stage.difficulty,difficulty);
+    assert.equal(g.lives,15);
+    startCampaign(g);tick(g,.25);
+    samples.push({hp:g.enemies[0].maxHp,stage:g.stage});
+    assert.equal(g.enemies[0].maxHp,Math.round(30*MODE_HP[difficulty]));
+  }
+  assert.ok(samples[0].hp<samples[1].hp && samples[1].hp<samples[2].hp);
+  const schedule=sample=>sample.stage.arrivals.map(({at,kind,pushIndex})=>[at,kind,pushIndex]);
+  assert.deepEqual(schedule(samples[0]),schedule(samples[1]));
+  assert.deepEqual(schedule(samples[1]),schedule(samples[2]));
+  for (let i=0;i<samples[0].stage.arrivals.length;i++) {
+    const [easy,normal,hard]=samples.map(sample=>sample.stage.arrivals[i].hp);
+    assert.ok(easy<normal && normal<hard);
+  }
+  assert.equal(getStage('jinzhou',0,{difficulty:'bad-value'}).difficulty,'normal');
+});
+
+test('scout reports distinguish all 36 assaults and sum actual rounded spawn HP across three modes',()=>{
+  const totals=new Set();
+  for (const city of CITIES) for (let era=0;era<6;era++) {
+    let previous=0;
+    for (const difficulty of ['easy','normal','hard']) {
+      const g=createGame(city.id,era,{difficulty,allowedTypes:['archer']});
+      const {stage}=g;
+      assert.equal(stage.totalHp,stage.arrivals.reduce((n,a)=>n+a.hp,0));
+      assert.equal(stage.totalHp,stage.pushes.reduce((n,p)=>n+p.totalHp,0));
+      assert.ok(stage.totalHp>previous);
+      previous=stage.totalHp;
+      if (difficulty==='normal') totals.add(stage.totalHp);
+      startCampaign(g);
+      tick(g,.3);
+      assert.equal(g.enemies[0].maxHp,stage.arrivals[0].hp);
+    }
+  }
+  assert.equal(totals.size,36);
 });

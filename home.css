@@ -279,19 +279,6 @@ a:focus-visible,button:focus-visible {
   color: #e0e5d2;
 }
 
-.era-copy #era-list {
-  font-size: .93rem;
-  color: var(--gold);
-  margin-block: 1.4rem;
-}
-
-.era-section img {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 7px;
-}
-
 .foot {
   justify-content: space-between;
   gap: 20px;
@@ -393,15 +380,6 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
     gap: 15px;
     grid-template-columns: 1fr;
   }
-  .city-card {
-    display: grid;
-    grid-template-columns: 39% 1fr;
-    align-items: stretch;
-  }
-  .city-card canvas {
-    height: 100%;
-    object-fit: cover;
-  }
   .city-info {
     padding: 13px 11px;
   }
@@ -453,20 +431,98 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
   }
 }
 
-.campaign-progress {color:var(--ink);font-weight:650;margin:0 0 1rem}
-.city-card:hover {transform:none}
-.chapter-status {color:#665632;font-weight:650;font-size:.85rem;margin:.35rem 0}
-.chapter-eras {display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.85rem}
-.era-chip {border:1px solid #c8cdbc;border-radius:.32rem;padding:.35rem .5rem;font-size:.82rem;text-decoration:none}
-a.era-chip {color:#1f4838;background:#edf3e6;border-color:#8ba893}
-a.era-chip:hover {text-decoration:underline}
-.era-chip.next-stage {background:#284d3c;color:white}
-.era-chip[aria-disabled="true"] {background:#f2f0e8;color:#6b7065;border-style:dashed}
-.locked-chapter canvas {filter:saturate(.7)}
-@media(max-width:620px) {
-  .city-card {display:block}
-  .city-card canvas {display:block;object-fit:cover;height:auto;max-height:140px}
-  a.era-chip {display:inline-flex;min-height:44px;align-items:center}
+.release-note,.release-note strong,.updates h3 span:first-child {
+  display:inline-flex;
+  align-items:center;
+  font-size:.84rem;
+  font-weight:700;
+  text-decoration:none;
 }
-
-.era-rank {margin-inline-start:.3em;color:#785b16;font-size:.85em}
+.release-note {gap:10px;margin-bottom:22px;color:#63381f}
+.release-note:hover {text-decoration:underline;text-underline-offset:4px}
+.release-note strong,.updates h3 span:first-child {
+  background:#8c3925;color:#fff6de;padding:3px 9px;border-radius:3px;
+  letter-spacing:.04em;
+}
+#era-picker,#mode-picker {display:grid;gap:7px}
+#era-picker {grid-template-columns:repeat(6,minmax(0,1fr))}
+#mode-picker {grid-template-columns:repeat(3,1fr)}
+.selectors {display:flex;justify-content:space-between;align-items:center;gap:16px;margin:16px 0 24px}
+#era-picker button,#mode-picker button {
+  cursor:pointer;
+  color:var(--ink);
+  border:1px solid #c1c8b9;
+  background:#fffef7;
+  padding:12px 5px;
+  border-radius:6px;
+  font-family:inherit;
+  font-size:1rem;
+  font-weight:650;
+}
+#era-picker button:hover,#mode-picker button:hover {border-color:var(--ink)}
+#era-picker button[aria-pressed="true"] {background:#244638;color:#fffbee;border-color:#244638}
+#mode-picker button {font-size:.9rem;padding:8px 15px;background:transparent}
+#mode-picker button[aria-pressed="true"] {background:#eee1c6;border-color:#aa834a;color:#664122}
+#era-picker small,#mode-picker small {font-size:.76rem;font-weight:500;display:block;margin-top:.25rem}
+#era-picker small {opacity:.85}
+#campaign-progress {font-size:.93rem;font-weight:600;margin:0}
+.city-card {display:flex;flex-direction:column;min-width:0}
+.city-info {display:flex;flex-direction:column;flex:1;gap:10px}
+.city-card p {margin:0}
+.chapter-status {font-size:.84rem;font-weight:650;color:#725634}
+.current {border-color:#365e4b;box-shadow:0 0 0 1px #365e4b}
+.city-info .reward {font-size:.86rem;color:#984027;font-weight:600}
+.mission-action {padding-top:6px;margin-top:auto}
+.mission-action>* {
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#efefe7;
+  color:#586151;
+  border-radius:5px;
+  font-weight:600;
+  font-size:.91rem;
+}
+.mission-action a {text-decoration:none;background:#dfe9da;color:var(--ink)}
+.current .mission-action a {background:#254633;color:white}
+.mission-action a:hover {text-decoration:underline;text-underline-offset:4px}
+#fort-city {display:block;font:inherit;font-weight:600;background:#fff9e5;color:#233c30;border:0;border-radius:4px;padding:10px 36px 10px 14px;margin:1.5rem 0 .5rem;cursor:pointer}
+#atlas {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:radial-gradient(ellipse,#f9efcf,#e3d3a9);color:#283d33;border-radius:8px;padding:4% 2%}
+#atlas figure {text-align:center;margin:0;padding-bottom:10px}
+#atlas canvas {display:block;width:100%;height:auto}
+#atlas figcaption {font:600 .95rem Georgia,'Songti SC',serif}
+.updates {display:grid;grid-template-columns:1fr 2fr;gap:28px;padding-block:clamp(40px,6vw,84px);border-bottom:1px solid var(--line)}
+.updates p {color:var(--muted);max-width:75ch;line-height:1.65}
+.updates h2 {margin:0;font:500 clamp(2rem,3.4vw,3.35rem)/1.1 Georgia,'Songti SC',serif}
+.updates h3 {margin:0;font:600 1.4rem Georgia,'Songti SC',serif}
+.updates h3 span:first-child {font-family:Arial,sans-serif;margin-right:8px;vertical-align:middle}
+.updates details {border-top:1px solid #cfcfbd}
+.updates summary {cursor:pointer;font-weight:650;padding-block:14px}
+.updates details[open] summary {padding-bottom:0}
+@media(max-width:900px){
+  .selectors {flex-direction:column;align-items:stretch}
+  #era-picker button {font-size:.94rem}
+  #era-picker {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .updates {grid-template-columns:1fr;gap:6px}
+}
+@media(max-width:620px){
+  .wrap {width:calc(100% - 32px)}
+  .bar nav a[href='#cities'] {display:none}
+  .bar nav a[href='#updates'] {display:block;white-space:nowrap}
+  .bar {gap:6px}
+  .bar nav {gap:9px}
+  .hero-inner {min-height:495px}
+  .hero:after {background:linear-gradient(0deg,#e7d8b4 0%,#e7d8b4 15%,rgba(238,222,185,.95) 45%,transparent 77%)}
+  .release-note {margin-bottom:12px}
+  .hero-actions {gap:16px}
+  .hero-actions .btn-primary {padding-inline:15px;font-size:.95rem}
+  .city-info {padding:16px}
+  .city-heading {display:flex}
+  #mode-picker button {padding-inline:2px}
+  #mode-picker small,#era-picker small {font-size:.72rem}
+  #campaign-progress {font-size:.83rem}
+  #atlas figcaption {font-size:.78rem}
+  .updates h3 {font-size:1.19rem}
+}
+.enemy-hp {display:block;color:#45634f;font-weight:550;margin-top:.22rem}

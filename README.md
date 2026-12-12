@@ -1,51 +1,55 @@
 # Ramparts of China
 
-A bilingual browser tower defense campaign set in six Chinese cities. Begin with a watchtower and an infantry garrison at the timber gate in Jinzhou. Win sieges to learn new buildings, enter later eras and reach Beijing.
+**[Play in English](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en)** · [Interactive tutorial](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [Release notes](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en#updates) · [简体中文](README.zh-CN.md)
 
-**[Play the campaign](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en)** · [Interactive tutorial](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [简体中文](README.zh-CN.md)
+![A Chinese gatehouse above a river and a stone bridge](assets/ramparts-landscape.webp)
 
-![A Chinese gatehouse overlooking a river and a stone bridge.](assets/ramparts-landscape.webp)
+## Campaign
 
-## The campaign
+Defend six cities in a single era, then return to Jinzhou in the next. The eras are Prehistory, Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and Modern. The route has **36 stages**, each with its own road, building sites, fortress model, scouting advice and attack schedule.
 
-Each city has six separate stages, from Prehistory through Shang–Zhou, Qin–Han, Tang–Song, Ming–Qing and the modern era. Start a siege once. While enemies are moving, use their bounties to build, upgrade or sell. Keep the gate standing until the last enemy has left the road. Victory opens the next era. A modern-era victory opens the next city.
-
-| Chapter | Battlefield | How its attackers fight |
+| Order in each era | City | What to watch for |
 | --- | --- | --- |
-| 1 · Jinzhou | Liaoxi Pass | A mix of attackers teaches coverage across two bends. |
-| 2 · Xi’an | Loess Terraces | Heavy columns give your towers extended targets on the switchbacks. |
-| 3 · Chengdu | Bamboo Switchbacks | Fast runners exploit gaps in coverage. |
-| 4 · Hangzhou | Lake Causeway | Groups bunch up on the lakeshore, rewarding area damage. |
-| 5 · Nanjing | Riverbank Ramparts | Captains and escorts share a return bend. |
-| 6 · Beijing | Capital Gate Road | Mixed elite formations test the whole defense. |
+| 1 | Jinzhou | Cover both sides of the bends near the pass. |
+| 2 | Xi’an | Brutes spend a long time on the folded terrace road. |
+| 3 | Chengdu | Fast runners exploit gaps between guards. |
+| 4 | Hangzhou | Clustered infantry push along the causeway. |
+| 5 | Nanjing | Captains arrive with escorts on the river road. |
+| 6 | Beijing | Mixed columns test the last line of defense. |
 
-The campaign map shows your next stage. Revisit any cleared stage to improve your result. Progress is stored in the current browser. The bilingual interactive tutorial runs in a separate practice battle and returns you to your mission.
+Any win opens the next stage. Easy, Normal and Hard apply 68%, 100% and 140% enemy health respectively, rounded for each attacker. Read the actual total HP and arrival times in the scouting report. Stars, best remaining gate health and wins are tracked separately for each difficulty. All modes share blueprints and stage access.
 
-## The twelve defenses
+The current browser stores completed stages. Older saves retain previously earned stages and blueprints. Scored victories from the single-difficulty game count as Normal. The interactive tutorial uses a separate practice battle and returns you to your mission.
 
-Blueprints stay in your campaign collection after you earn them. Some buildings also require the local city to reach their era. The construction menu shows each building’s unlock requirement.
+## In battle
 
-| Defense | Role |
-| --- | --- |
-| Watchtower | Shoots single targets rapidly. |
-| Infantry garrison | Sends guards onto the road to hold enemies. |
-| Artillery | Deals splash damage to clusters. |
-| Ballista | Pierces multiple enemies in line. |
-| Fire tower | Burns enemies as they move. |
-| War drum | Raises the attack speed of nearby ranged towers. |
-| Cavalry camp | Fields a rider with a longer interception reach. |
-| Mint | Earns extra funds on nearby kills. |
-| Frost tower | Slows targets for nearby defenses. |
-| Volley tower | Fires at multiple targets at once. |
-| Infirmary | Restores health to nearby guards. |
-| Beacon | Marks an enemy so subsequent hits deal more damage. |
+Start once. Five formations follow one another on one clock, even if attackers are still on the road. Between 101 and 287 enemies arrive over roughly 160–238 seconds at 1×. Spend kill bounties as you fight. Upgrade, sell or build on a free site. The gate must survive until the last enemy is gone.
 
-[Six eras of fortress artwork](assets/fortress-eras.webp). The cities inspire the scenery. Routes, sieges and buildings are original game designs.
+Drag a soldier, rider or rally flag to the highlighted road within the camp's radius. You can also select a camp, choose **Move troops** and tap the road. With the map focused, use left/right to move along the road, up/down to change sides, Enter to confirm and Escape to cancel. A garrison moves its two guards together. Moving troops release their opponents and resume blocking when they arrive. The new position persists through upgrades and respawns.
 
-Old saves keep completed cities and the stages those cities open. New wins earn up to three stars for remaining gate health. The first victory in prehistoric Jinzhou earns artillery for Shang–Zhou. Clearing Shang–Zhou earns the ballista for Qin–Han.
+The board uses an orthographic view, with shaded 3D geometry for gatehouses and unit details on illustrated terrain. View the six models side by side for any city in the [fortress gallery](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en#eras) or open the [concept illustration](assets/fortress-eras.webp). The routes, sieges and fortifications are original gameplay designs inspired by Chinese cities.
 
-[100 balance revisions and replay instructions](docs/balance.md)
+## Blueprints
 
-## Run locally
+| Defense | First clear required | Role |
+| --- | --- | --- |
+| Watchtower | Available at the start | Rapid single-target damage |
+| Garrison | Available at the start | Two guards block enemies |
+| Artillery | Prehistory · Jinzhou | Area damage |
+| Fire Tower | Prehistory · Xi’an | Damage over time |
+| War Drum | Prehistory · Beijing | Faster attacks for nearby towers |
+| Cavalry Camp | Shang–Zhou · Xi’an | A mobile rider with greater reach |
+| Ballista | Shang–Zhou · Beijing | Hits targets in a line |
+| Frost Tower | Qin–Han · Chengdu | Slows the column |
+| Infirmary | Qin–Han · Nanjing | Heals nearby troops |
+| Volley Tower | Tang–Song · Hangzhou | Hits multiple targets |
+| Mint | Ming–Qing · Xi’an | Bonus funds from nearby kills |
+| Signal Beacon | Modern · Jinzhou | Marks a target for extra damage |
 
-From the repository root, run `python3 -m http.server 8000` and open [the game](http://localhost:8000/). Run the campaign and combat tests with `node --test` on Node.js 20 or later. The game has no npm dependencies.
+Each newly earned design is available in the following stage. When replaying earlier periods, the war drum, cavalry camp, volley tower and mint require at least Shang–Zhou. The ballista requires Qin–Han.
+
+## Development and replay
+
+Serve the repository root with `python3 -m http.server 8000` and open [the game](http://localhost:8000/). The browser game has no npm dependencies. Use Node.js 20 or newer to run `node --test`.
+
+The live game uses **v200**. [Revisions 101–200](docs/balance.md) are 100 playable balance configurations tested across all 36 stages, three difficulties and three scripted strategies. This produced 32,400 measured outcomes, plus alternate-plan retries. Run `node scripts/balance/run.mjs verify` to replay the complete set. The [first 100 revisions](docs/balance-v001-100.md) retain their original engine and ledger.

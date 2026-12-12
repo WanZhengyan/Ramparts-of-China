@@ -1,3 +1,4 @@
+import {stageMap,enemyLane,lanePosition,guardPosts,canIntercept,advanceGuard} from './deployment.mjs';
 import { createProgress, getAvailableBlueprints, getBlueprintRequirement, isStageUnlocked } from './campaign.mjs';
 import { ACTIVE_BALANCE, stageTuning } from './balance.mjs';
 import { CITIES, CITY_BY_ID } from './cities.mjs';
@@ -93,11 +94,12 @@ export function getMessage(g, lang='en') {
 }
 
 const FOES = {
-  raider:  { health: 1,    speed: 49, damage: 6,  reward: 6, leak: 1 },
-  runner:  { health: .66,  speed: 77, damage: 4,  reward: 6, leak: 1 },
-  brute:   { health: 2.15, speed: 39, damage: 11, reward: 9, leak: 2 },
-  captain: { health: 5,    speed: 34, damage: 16, reward: 17, leak: 3 },
+  raider:  { health: 1,    speed: 49, damage: 6,  reward: 2, leak: 1 },
+  runner:  { health: .66,  speed: 77, damage: 4,  reward: 2, leak: 1 },
+  brute:   { health: 2.15, speed: 39, damage: 11, reward: 3, leak: 2 },
+  captain: { health: 5,    speed: 34, damage: 16, reward: 6, leak: 3 },
 };
+export const MODE_HP = Object.freeze({easy:.68,normal:1,hard:1.4});
 const foeLetter = { a:'raider', r:'runner', b:'brute', c:'captain' };
 
 // Each era has its own two authored formations and a city-specific reserve.
@@ -106,29 +108,59 @@ export function getStage(cityId='jinzhou',era=0,options={}) {
   const map = Object.hasOwn(CITY_BY_ID,cityId) ? CITY_BY_ID[cityId] : CITIES[0];
   const eraIndex = Number.isInteger(era) ? Math.max(0,Math.min(5,era)) : 0;
   const cityIndex = CITIES.indexOf(map);
-  const index = cityIndex*6+eraIndex;
+  const index = eraIndex*CITIES.length+cityIndex;
+  const difficulty=Object.hasOwn(MODE_HP,options.difficulty) ? options.difficulty : 'normal';
   const tuning = stageTuning(ACTIVE_BALANCE,map.id,eraIndex);
   for (const key of Object.keys(tuning)) {
     if (Number.isFinite(options[key]) && options[key]>0) tuning[key]=options[key];
   }
   const [first,second] = map.waves.slice(eraIndex*2,eraIndex*2+2);
   const reserve = map.reinforcements[eraIndex];
-  const formations = [first,second,[reserve,second[1]*.89]];
-  if (index>=12) formations.push([reserve.slice(cityIndex%3),second[1]*.81]);
-  const arrivals = [], counts = { raider:0, runner:0, brute:0, captain:0 };
+  const reserveLength = reserve.length + (cityIndex>=2 ? reserve.slice(cityIndex%3).length : 0);
+  const targetCount = Math.round((first[0].length+second[0].length+reserveLength)*(4.05+.022*eraIndex));
+  const duration = (154+eraIndex*10+cityIndex*5)*tuning.spacingScale;
+  const formations = [
+    first[0], second[0].slice(0,Math.ceil(second[0].length*.6))+first[0],
+    reserve+second[0], second[0]+reserve.slice(0,Math.ceil(reserve.length*.5)), reserve+second[0].slice(-5),
+  ];
+  const arrivals=[],pushes=[],counts={raider:0,runner:0,brute:0,captain:0};
+  const weights=[.15,.19,.21,.20,.25];
+  const tempos=[1.16,.99,.93,1.04,.83];
   let at=.2;
-  for (const [line,spacing] of formations) {
-    for (const [i,letter] of Array.from(line).entries()) {
-      const kind=foeLetter[letter];
-      arrivals.push({ at,kind });
+  for (const [pushIndex,[en,zh,motif,cadence]] of map.pushes.entries()) {
+    const count=pushIndex===4 ? targetCount-arrivals.length : Math.round(targetCount*weights[pushIndex]);
+    const order=formations[pushIndex]+motif;
+    const push={index:pushIndex,name:{en,zh},count,counts:{raider:0,runner:0,brute:0,captain:0},first:arrivals.length};
+    for (let n=0;n<count;n++) {
+      const kind=foeLetter[order[n%order.length]];
+      arrivals.push({at,kind,pushIndex});
       counts[kind]++;
-      at += spacing*tuning.spacingScale;
-      if (map.groupSize && (i+1)%map.groupSize===0) at += map.groupRest*tuning.spacingScale;
+      push.counts[kind]++;
+      at+=tempos[pushIndex]*cadence[n%cadence.length];
     }
+    at+=1.6;
+    pushes.push(push);
+  }
+  // Use the authored cadence within each push while meeting the intended mission length.
+  const scale=(duration-.2)/(arrivals.at(-1).at-.2);
+  for (const arrival of arrivals) arrival.at=.2+(arrival.at-.2)*scale;
+  for (const push of pushes) {
+    push.startsAt=arrivals[push.first].at;
+    push.endsAt=arrivals[push.first+push.count-1].at;
+  }
+  // Scout reports use the exact rounded HP that each unit will spawn with.
+  let totalHp=0;
+  for (const [i,arrival] of arrivals.entries()) {
+    const progress=i/(arrivals.length-1);
+    const pressure=(1+index*.027)*(1+.9*progress+.7*progress*progress)*[1,1.05,1.14,1.03,1.31][arrival.pushIndex];
+    arrival.hp=Math.max(1,Math.round(30*(1+eraIndex*.34)*pressure*FOES[arrival.kind].health*tuning.healthScale*MODE_HP[difficulty]));
+    const section=pushes[arrival.pushIndex];
+    section.totalHp=(section.totalHp??0)+arrival.hp;
+    totalHp+=arrival.hp;
   }
   const startGold = Math.max(0,Math.round(Number.isFinite(options.startingGold) ? options.startingGold : (120+2*eraIndex)*tuning.goldScale));
-  return { id:map.id+'-'+eraIndex,cityId:map.id,era:eraIndex,index,difficulty:index+1,
-    counts,arrivals,duration:arrivals.at(-1).at,startGold,tuning };
+  return { id:map.id+'-'+eraIndex,cityId:map.id,era:eraIndex,index,difficulty,pressureIndex:index+1,
+    counts,arrivals,pushes,totalHp,duration:arrivals.at(-1).at,startGold,tuning };
 }
 
 export function eraProgress(g) {
@@ -138,7 +170,7 @@ export function eraProgress(g) {
 }
 
 export function createGame(cityId='jinzhou',era=0,options={}) {
-  const stage=getStage(cityId,era,options), map=CITY_BY_ID[stage.cityId];
+  const stage=getStage(cityId,era,options), map=stageMap(CITY_BY_ID[stage.cityId],stage.era);
   // Explicit standalone loadouts power the tutorial and balance replays.
   // Ordinary campaign games, including direct links, use saved prerequisites.
   const progress = options.progress ?? (options.allowedTypes ? null : createProgress());
@@ -153,7 +185,7 @@ export function createGame(cityId='jinzhou',era=0,options={}) {
   }));
   const game = {
     cityId:map.id, map, stage, stageIndex:stage.index, stageUnlocked, allowedTypes:[...allowedTypes], maxLevels,
-    phase: 'build', era:stage.era, gold:stage.startGold, lives:15, maxLives:15, kills:0,
+    phase: 'build', era:stage.era, difficulty:stage.difficulty, pushIndex:0, gold:stage.startGold, lives:15, maxLives:15, kills:0,
     time:0, towers:[], enemies:[], shots:[], soldiers:[], rewards:[],
     nextId:1, spawned:0, totalEnemies:stage.arrivals.length,
     campaignDuration:stage.duration, spawnTimer:stage.arrivals[0].at,
@@ -294,15 +326,11 @@ export function guardDistances(slot,type) {
 
 function stationGuards(g, tower) {
   const mounted = tower.type === 'stable';
-  const positions = guardDistances(g.map.slots[tower.slotId],tower.type);
-  for (const [i,distance] of positions.entries()) {
-    const p = g.map.positionAt(distance), next = g.map.positionAt(distance+1);
-    const length = Math.hypot(next.x-p.x,next.y-p.y) || 1;
-    const offset = i === 0 ? -7 : 7;
+  const positions = guardPosts(g.map,g.map.slots[tower.slotId],tower.type);
+  for (const {distance,lane,x,y} of positions) {
     const maxHp = tower.stats.troopHp;
-    const x = p.x-(next.y-p.y)*offset/length, y = p.y+(next.x-p.x)*offset/length;
-    g.soldiers.push({ id:g.nextId++, slotId:tower.slotId, distance,
-      kind:mounted ? 'mounted' : 'foot', x, y, rallyX:x, rallyY:y,
+    g.soldiers.push({ id:g.nextId++,slotId:tower.slotId,distance,lane,rallyDistance:distance,rallyLane:lane,
+      kind:mounted ? 'mounted' : 'foot',x,y,rallyX:x,rallyY:y,redeploying:false,
       hp:maxHp, maxHp, enemyId:null, cooldown:0, respawn:0 });
   }
 }
@@ -360,13 +388,15 @@ export function startCampaign(g) {
   return true;
 }
 
-function spawn(g,kind) {
+function spawn(g,arrival) {
+  const {kind,pushIndex}=arrival;
   const def = FOES[kind];
+  g.pushIndex=pushIndex;
   const progress = g.spawned/(g.totalEnemies-1);
-  const pressure = (1+g.stageIndex*.027)*(1+.9*progress+.7*progress*progress);
   const eraPower = 1+g.era*.34;
-  const maxHp = Math.max(1,Math.round(30*eraPower*pressure*def.health*g.stage.tuning.healthScale));
-  g.enemies.push({ id:g.nextId++, kind, ...g.map.positionAt(0), distance:0, hp:maxHp, maxHp,
+  const maxHp = arrival.hp;
+  const lane=enemyLane(g.spawned,kind,g.map);
+  g.enemies.push({ id:g.nextId++,kind,lane,...lanePosition(g.map,0,lane),distance:0,hp:maxHp,maxHp,
     speed:def.speed*g.stage.tuning.speedScale, damage:def.damage*eraPower*(1+progress*.68+g.stageIndex*.013), cooldown:0,
     burnTime:0, burnDps:0, slowTime:0, slowFraction:0, markTime:0,markFraction:0 });
 }
@@ -470,7 +500,7 @@ function towersAct(g,dt) {
 }
 
 function moveRider(s,enemy,dt) {
-  if (s.kind !== 'mounted') return;
+  if (s.kind !== 'mounted' || s.redeploying) return;
   const tx = enemy ? enemy.x+5 : s.rallyX, ty = enemy ? enemy.y+4 : s.rallyY;
   const speed = Math.min(1,dt*7);
   s.x += (tx-s.x)*speed;
@@ -490,12 +520,13 @@ function troopsAct(g, dt) {
       if (s.respawn > 0) continue;
       s.hp = s.maxHp;
     }
+    advanceGuard(g.map,s,dt);
     s.cooldown = Math.max(0,s.cooldown-dt);
     const tower = g.towers.find(t => t.slotId === s.slotId);
     const stats = tower.stats;
     let enemy = g.enemies.find(e => e.id === s.enemyId);
     if (!enemy) {
-      enemy = g.enemies.find(e => e.hp > 0 && !blocked.has(e.id) && Math.abs(e.distance-s.distance) <= stats.intercept);
+      enemy = g.enemies.find(e => e.hp > 0 && !blocked.has(e.id) && canIntercept(g.map,s,e,stats.intercept));
       if (!enemy) {
         moveRider(s,null,dt);
         continue;
@@ -556,7 +587,7 @@ function march(g, dt, blocked) {
         g.lives = Math.max(0,g.lives-FOES[e.kind].leak);
         continue;
       }
-      Object.assign(e,g.map.positionAt(e.distance));
+      Object.assign(e,lanePosition(g.map,e.distance,e.lane));
     }
     survivors.push(e);
   }
@@ -575,7 +606,7 @@ function step(g, dt) {
     if (g.spawnTimer <= 1e-9) {
       const timeline = g.stage.arrivals;
       const arrival = timeline[g.spawned];
-      spawn(g,arrival.kind);
+      spawn(g,arrival);
       g.spawned++;
       if (g.spawned < g.totalEnemies) g.spawnTimer += timeline[g.spawned].at-arrival.at;
     }

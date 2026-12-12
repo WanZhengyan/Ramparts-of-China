@@ -83,13 +83,21 @@
         </section>
         <div class="battle-frame">
           <div class="map-wrap" id="map-wrap">
-            <canvas id="battle" width="1000" height="600" aria-label="Battlefield. Choose a plus sign or select a build site using the site menu."></canvas>
+            <canvas id="battle" tabindex="0" width="1000" height="600" aria-label="Battlefield. Choose a plus sign or select a build site using the site menu."></canvas>
             <div class="field-badge"><span class="phase-light"></span><span id="map-status">Preparing</span></div>
             <div id="board-overlay" class="board-overlay" hidden>
               <div class="board-modal"><svg class="modal-mark"><use id="overlay-icon" href="#i-pause"/></svg><h2 id="overlay-title"></h2><p id="overlay-detail"></p><div id="stage-result" hidden></div><button id="overlay-button" class="main-btn"></button><button id="overlay-replay" class="text-btn" hidden>Replay city</button></div>
             </div>
           </div>
-          <div class="enemy-report" id="enemy-report"><div><strong id="force-title">Enemy force</strong><span id="force-total"></span><span class="force-divider">·</span><span id="force-arrival"></span></div><p id="force-types"></p></div>
+          <section class="rally-panel" id="rally-panel" hidden aria-labelledby="rally-title">
+            <svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><div><strong id="rally-title"></strong><p id="rally-instruction" aria-live="polite"></p></div><button type="button" class="text-btn" id="rally-cancel">Cancel</button>
+          </section>
+          <section class="enemy-report" id="enemy-report" aria-labelledby="force-title">
+            <div class="scout-top"><div><strong id="force-title">Enemy force</strong><span id="force-total"></span><span class="force-divider">·</span><span id="force-arrival"></span></div>
+            <label class="difficulty-field"><span id="difficulty-label">Difficulty</span><select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label></div>
+            <p id="force-types"></p>
+            <details id="push-report"><summary><span id="push-title"></span><span id="push-help"></span></summary><p id="mode-intel"></p><ol id="push-list"></ol></details>
+          </section>
           <div class="battle-bar">
             <div class="time-controls">
               <button id="pause" class="small-control" title="Pause (Space)" aria-label="Pause"><svg class="ic"><use href="#i-pause"/></svg></button>
@@ -114,7 +122,7 @@
         <div id="build-preview" class="build-preview" hidden></div>
         <div id="tower-options" class="tower-options" hidden></div>
         <div class="era-action">
-          <button id="fort-thumb" class="fort-thumb" type="button" aria-label="View fortress art"></button>
+          <button id="fort-thumb" class="fort-thumb" type="button" aria-label="View fortress art"><canvas id="fort-miniature" aria-hidden="true"></canvas></button>
           <div class="era-action-head"><svg class="ic"><use href="#i-gate"/></svg><div><span id="fort-label">Current fortress</span><strong id="fort-name">—</strong></div></div>
           <p id="next-era-info"></p>
           <progress id="era-clock" value="0" max="1" aria-label="Era progress"></progress>

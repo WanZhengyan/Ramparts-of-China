@@ -205,7 +205,7 @@ test('mints pay one local bonus, including on the final enemy', () => {
   const reward=g.rewards.at(-1);
   assert.equal(reward.bonus,g.towers[1].stats.bonusGold);
   assert.equal(g.gold-before,reward.amount);
-  assert.equal(reward.amount,6+reward.bonus);
+  assert.equal(reward.amount,2+reward.bonus);
   assert.equal(reward.mintX,g.towers[1].x);
 });
 

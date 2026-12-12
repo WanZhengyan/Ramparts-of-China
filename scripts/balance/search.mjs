@@ -1,99 +1,88 @@
-import { NEUTRAL_BALANCE } from '../../balance.mjs';
-import { measure } from './measure.mjs';
+import {NEUTRAL_BALANCE} from '../../balance.mjs';
 
-// Candidate 001 preserves the engine's unscaled difficulty. The initial field deliberately explores
-// enemy pressure separately from money a player can put back into the battlefield.
-const seeds = [
-  {},
-  {health:.65, reward:1.4, funds:1.2, lateFunds:1.65},
-  {health:.70, cityHealth:1.25, eraHealth:1.25, reward:1.4, funds:1.35, lateFunds:2.2},
-  {health:.80, cityHealth:.90, eraHealth:1.55, reward:2.15, funds:1.75, lateFunds:2.35},
-  {health:.80, cityHealth:.90, eraHealth:1.55, reward:2.70, funds:1.7, lateFunds:2.4, hangzhouHealth:1.14, chengduHealth:1.04},
-  {health:.75, cityHealth:.96, eraHealth:1.65, reward:2.3, funds:1.8, lateFunds:2.5, spacing:1.04, hangzhouHealth:1.20},
-  {health:.75, cityHealth:1, eraHealth:1.8, reward:2.25, funds:1.8, lateFunds:2.35, speed:.92, lateSpeed:1.06, hangzhouHealth:1.17},
-  {health:.80, cityHealth:1.05, eraHealth:1.30, reward:2.15, funds:1.75, lateFunds:2.35, hangzhouHealth:1.24, chengduHealth:1.10},
-  {health:.72, cityHealth:1.20, eraHealth:1.30, reward:2.20, funds:1.70, lateFunds:2.25, hangzhouHealth:1.23, chengduHealth:1.08},
-  {health:.78, cityHealth:.95, eraHealth:1.55, reward:2.4, funds:1.75, lateFunds:2.4, damage:.97, hangzhouHealth:1.27, chengduHealth:1.10, xianHealth:.98},
-];
-const axes = [
-  ['health','cityHealth'], ['funds','lateFunds'], ['reward','lateReward'],
-  ['chengduHealth','hangzhouHealth'], ['speed','lateSpeed'], ['eraHealth','finaleHealth'],
-  ['xianHealth','nanjingHealth'], ['spacing','lateSpacing'], ['cityHealth','lateFunds'],
-];
+// Fixed v100 multipliers supply a repeatable first proposal on the new engine; the historical
+// v100 itself remains tied to its original engine, progression and reference commit.
+export const BASE_PROFILE={...NEUTRAL_BALANCE,health:.8285,cityHealth:1.02408,eraHealth:1.3,
+  chengduHealth:1.1,hangzhouHealth:1.24,reward:2.15,funds:1.71532,lateFunds:2.43371};
 
-// A clear is more important than a perfect gate. Seek a forgiving introduction and a
-// tense but survivable final map; allow some leaks rather than optimizing perfect play.
-export function loss({records, standard, active}) {
-  const first=records[0], last=records.at(-1);
-  const minLives=Math.min(...records.map(r=>r.active.lives));
-  const viable = 3500*(36-active.wins) + 400*Number(!first.fixed.won) + 300*Number(last.standard.won);
-  const regular = 100*Math.max(0,18-standard.wins,standard.wins-30) + 9*Math.abs(standard.wins-25);
-  const cities=[], eras=[];
-  for(let j=0;j<6;j++) {
-    cities.push(records.slice(j*6,j*6+6).reduce((s,r)=>s+r.standard.lives,0)/6);
-    eras.push(records.filter((_,i)=>i%6===j).reduce((s,r)=>s+r.standard.lives,0)/6);
-  }
-  const cityTargets=[13,11.5,10,8,6,4];
-  const eraTargets=[14.5,13,11,8,5,2.5];
-  let curve=0;
+export function loss({records,results}) {
+  const [easy,normal,hard]=['easy','normal','hard'].map(mode=>results[mode]);
+  const norm=records.filter(r=>r.mode==='normal');
+  const beginner=norm[0], final=norm.at(-1);
+  const hardFinal=records.at(-1);
+  const required = (36-normal.active.wins)*9000+(36-easy.active.wins)*6000+(36-hard.active.wins)*2800;
+  const miss=(n,lo,hi)=>Math.max(0,lo-n,n-hi);
+  const spread=24*miss(normal.standard.wins,17,30)+14*miss(easy.standard.wins-normal.standard.wins,4,22)
+    +14*miss(normal.standard.wins-hard.standard.wins,4,22)+25*miss(hard.standard.wins,2,28);
+  const anchors=180*Number(!beginner.fixed.won)+150*Number(final.standard.won)+90*Number(hardFinal.standard.won);
+  const cityTargets=[12,10.5,9.3,8.4,7.3,6],eraTargets=[13,12,10,8,6,4];
+  let shape=0;
   for(let i=0;i<6;i++) {
-    curve+=Math.abs(cities[i]-cityTargets[i]) + .7*Math.abs(eras[i]-eraTargets[i]);
-    if(i)curve+=2*Math.max(0,cities[i]-cities[i-1]-.75) + Math.max(0,eras[i]-eras[i-1]-.75);
+    const city=norm.filter((_,j)=>j%6===i), era=norm.slice(i*6,(i+1)*6);
+    const mean=rows=>rows.reduce((s,r)=>s+r.standard.lives,0)/rows.length;
+    shape+=.65*Math.abs(mean(city)-cityTargets[i])+Math.abs(mean(era)-eraTargets[i]);
   }
-  return viable+regular+curve+1.5*Math.abs(last.active.lives-7)+3*Math.max(0,3-minLives);
+  return +(required+spread+anchors+shape+2.3*Math.abs(normal.standard.wins-24)+Math.abs(final.active.lives-9)+.8*Math.abs(hardFinal.active.lives-5)).toFixed(3);
 }
 
-function changed(parent, next) {
-  return Object.fromEntries(Object.entries(next).filter(([key,value])=>parent[key]!==value));
-}
-
-export function calibrate(log=console.log) {
-  const history=[];
-  const tested=new Set();
-  const best=()=>history.reduce((a,b)=>a.score<=b.score ? a : b);
-  function evaluate(base, profile) {
-    const token=JSON.stringify(profile);
-    if(tested.has(token))throw new Error('Repeated balance candidate');
-    tested.add(token);
-    const measured=measure(profile), score=loss(measured);
-    const row={v:history.length+1, from:base?.v??0, delta:changed(base?.profile??NEUTRAL_BALANCE,profile),
-      fixed:measured.fixed, standard:measured.standard, active:measured.active, score:+score.toFixed(3), digest:measured.digest};
-    history.push({...row, profile});
-    log(`v${row.v}  ${row.fixed.wins}/${row.standard.wins}/${row.active.wins}  score ${row.score}`);
-    return row;
+// Each group changes either the investment budget or a different part of the assault.
+const axes=[['health','eraHealth'],['funds','lateFunds'],['reward','lateReward'],['cityHealth','finaleHealth'],
+  ['chengduHealth','hangzhouHealth'],['speed','lateSpeed'],['xianHealth','nanjingHealth'],['spacing','lateSpacing']];
+const moves=[[-.16,0],[.16,0],[0,-.16],[0,.16],[-.08,-.08],[.08,.08],[-.08,.08],[.08,-.08],[-.032,.034],[.034,-.032]];
+const layoutSeed={health:.5,routeContrast:1,eraHealth:1.05,cityHealth:1.12,finaleHealth:1,reward:4,funds:1.7,lateFunds:1.85};
+const initial=[
+  {},
+  {health:.24,eraHealth:1.25,cityHealth:1.2,reward:2.5,funds:1.4,lateFunds:1.6},
+  {health:.31,eraHealth:1.28,cityHealth:1.15,reward:3.4,funds:1.6,lateFunds:1.75},
+  {health:.38,eraHealth:1.1,cityHealth:1.2,reward:4,funds:1.8,lateFunds:1.9,spacing:1.03},
+  {...layoutSeed,routeContrast:.55}, {...layoutSeed,routeContrast:.75}, {...layoutSeed,routeContrast:.88},
+  layoutSeed, {...layoutSeed,routeContrast:1.04,health:.49,lateReward:1.1},
+  {...layoutSeed,routeContrast:.95,health:.51,spacing:1.04,lateFunds:1.95},
+];
+const delta=(base,p)=>Object.fromEntries(Object.entries(p).filter(([k,v])=>base[k]!==v));
+const round=(v)=>+v.toFixed(5);
+export async function calibrate(batch,log=console.log) {
+  const history=[], signatures=new Set();
+  const best=()=>history.reduce((a,b)=>a.score<=b.score?a:b);
+  function finalize(parent,profile,measured){
+    const key=JSON.stringify(profile);if(signatures.has(key))throw new Error('Duplicate profile');signatures.add(key);
+    const row={v:101+history.length,from:parent?.v??100,delta:delta(parent?.profile??BASE_PROFILE,profile),score:loss(measured),digest:measured.digest,results:measured.results,profile};
+    history.push(row);
+    log(`v${row.v}  ${['easy','normal','hard'].map(m=>`${row.results[m].standard.wins}/${row.results[m].active.wins}`).join('   ')}  ${row.score}`);
   }
-  for(const seed of seeds) evaluate(history[0],{...NEUTRAL_BALANCE,...seed});
-  // Starting from the best measured parent, probe a fresh axis each round.
-  // Center each round on the result of the previous round, never on an untested estimate.
-  let group=0;
-  while(history.length<99){
-    const parent=best(),[a,b]=axes[group++];
-    for(const [da,db] of [[-.12,0],[.12,0],[0,-.12],[0,.12],[-.07,-.07],[.07,.07],[-.07,.07],[.07,-.07],[-.025,.035],[.035,-.025]]) {
-      if(history.length>=99)break;
-      const profile={...parent.profile};
-      profile[a]=+(profile[a]*Math.exp(da)).toFixed(5); profile[b]=+(profile[b]*Math.exp(db)).toFixed(5);
-      // Orthogonal rounds can revisit a previous parent. Nudge the second axis only in that case.
-      while(tested.has(JSON.stringify(profile))) profile[b]=+(profile[b]+.001).toFixed(5);
-      evaluate(parent,profile);
+  async function evaluate(parent,profiles){
+    const results=await batch(profiles);
+    for(let i=0;i<results.length;i++)finalize(parent,profiles[i],results[i]);
+  }
+  function proposals(parent,a,b,steps){
+    const generated=new Set(signatures);
+    return steps.map(([da,db])=>{
+      const p={...parent.profile,[a]:round(parent.profile[a]*Math.exp(da)),[b]:round(parent.profile[b]*Math.exp(db))};
+      while(generated.has(JSON.stringify(p)))p[b]=round(p[b]+.001);
+      generated.add(JSON.stringify(p));return p;
+    });
+  }
+  await evaluate(null,initial.map(s=>({...BASE_PROFILE,...s})));
+  for(const [a,b] of axes){const parent=best();await evaluate(parent,proposals(parent,a,b,moves));}
+  const penultimate=best();await evaluate(penultimate,proposals(penultimate,'eraHealth','lateFunds',moves.slice(0,9)));
+  const champion=best();
+  // Version 200 is the best measured new local release proposal. Penalize losses first and
+  // preserve the better prior configuration if local exploration cannot reach its score.
+  const probes=[],options=[];
+  const priorDigests=new Set(history.map(row=>row.digest));
+  async function challenge(a,b,steps){
+    const profiles=proposals(champion,a,b,steps),measured=await batch(profiles);
+    for(let i=0;i<profiles.length;i++) {
+      const candidate={profile:profiles[i],measured:measured[i],score:loss(measured[i])};
+      probes.push({delta:delta(champion.profile,candidate.profile),score:candidate.score,digest:candidate.measured.digest});
+      if(!priorDigests.has(candidate.measured.digest) && candidate.score<=champion.score) options.push(candidate);
     }
   }
-  // Challenge the champion on rewards, income, pacing and late-city pressure. All probes are
-  // disclosed; a release must match or beat the best numbered result on the same loss.
-  const parent=best();
-  const probes=[];
-  for (const key of ['reward','funds','speed','spacing','cityHealth','lateFunds']) {
-    for (const factor of [.98,1.02,.995,1.005,.992,1.008]) {
-      const profile={...parent.profile,[key]:+(parent.profile[key]*factor).toFixed(5)};
-      if(tested.has(JSON.stringify(profile))) continue;
-      const outcome=measure(profile);
-      probes.push({profile,delta:changed(parent.profile,profile),score:+loss(outcome).toFixed(3),digest:outcome.digest,fixed:outcome.fixed,standard:outcome.standard,active:outcome.active});
-    }
-  }
-  const priorOutcomes=new Set(history.map(row=>row.digest));
-  const distinct=probes.filter(probe=>!priorOutcomes.has(probe.digest));
-  if (!distinct.length) throw new Error('No release probe changed the measured gameplay');
-  const chosen=distinct.reduce((a,b)=>a.score<=b.score?a:b);
-  if (chosen.score>parent.score) throw new Error('Release challenger did not match the previous champion');
-  evaluate(parent,chosen.profile);
-  return {history,probes:probes.map(({profile,...item})=>item)};
+  await challenge('funds','health',[[.006,0],[-.006,0],[.012,-.004],[.022,.002],[-.012,.002],[-.022,.002],[0,.006],[0,-.006],[.004,-.002],[-.004,.002]]);
+  if(!options.length) await challenge('routeContrast','speed',[[.002,0],[-.002,0],[0,.001],[0,-.001],[0,.00015],[0,-.00015],[0,.00005],[0,-.00005]]);
+  if(!options.length) await challenge('lateSpeed','spacing',[[0,.00004],[0,-.00004],[.00012,0],[-.00012,0],[.00003,0],[-.00003,0],[.00001,.00001],[-.00001,-.00001]]);
+  if(!options.length)throw new Error('No distinct release matched the strongest numbered candidate');
+  const chosen=options.reduce((a,b)=>a.score<=b.score?a:b);
+  finalize(champion,chosen.profile,chosen.measured);
+  return {history,probes};
 }
