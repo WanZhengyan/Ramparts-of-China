@@ -1,6 +1,6 @@
 # 九州城防
 
-**[进入战役](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh)** · [新手教程](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&era=0&lang=zh&tutorial=1) · [更新公告](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh#updates) · [English](README.md)
+**[进入战役](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh)** · [新手教程](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=zh&tutorial=1) · [更新公告](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh#updates) · [English](README.md)
 
 ![河畔的中国城楼与石桥](assets/ramparts-landscape.webp)
 
@@ -19,7 +19,7 @@
 
 简单、普通、困难的敌军生命分别为普通的 68%、100%、140%，按每名敌人取整。战前可查看来敌总生命和每阵的入场时间。任选一档过关即可前进。三档共用图纸和解锁进度，分别记录胜场、最佳城防和星级。
 
-通关进度保存在当前浏览器。旧存档保留已开放的关卡和已获图纸，有分数的旧战绩计入普通难度。新手教程使用独立练习场，结束后返回原来的战局。
+通关进度按网站保存在当前浏览器中。GitHub Pages 和[原游戏站点](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh)的存档独立。要接着以前的进度玩，请使用原来的网址。旧存档保留已开放的关卡和已获图纸，有分数的旧战绩计入普通难度。新手教程使用独立练习场，结束后返回原来的战局。
 
 ## 如何调兵
 
@@ -27,7 +27,7 @@
 
 直接把步兵、骑兵或集结旗拖到营地范围内的路面，也可以选中营地，点「调动守军」后再点道路。键盘操作时，左右键沿路前后移动，上下键横向换位，回车确认，Esc 取消。一个兵营的两名守军会一起移动，途中暂停拦截，到位后重新接战。升级和重新集结都会保留新驻点。
 
-城楼和部分兵种采用立体模型，战场用固定视角呈现。可以在[历代城防](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh#eras)切换城市，对照六个时代的城楼，也可以查看[完整概念图](assets/fortress-eras.webp)。地图与城楼为游戏原创设计。
+城楼和部分兵种采用立体模型，战场用固定视角呈现。可以在[历代城防](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh#eras)切换城市，对照六个时代的城楼，也可以查看[完整概念图](assets/fortress-eras.webp)。地图与城楼为游戏原创设计。
 
 ## 十二类工事
 

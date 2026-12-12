@@ -1,6 +1,6 @@
 # Ramparts of China
 
-**[Play in English](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en)** · [Interactive tutorial](https://ramparts-of-china.gifteddream3.chatgpt.site/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [Release notes](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en#updates) · [简体中文](README.zh-CN.md)
+**[Play in English](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en)** · [Interactive tutorial](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [Release notes](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en#updates) · [简体中文](README.zh-CN.md)
 
 ![A Chinese gatehouse above a river and a stone bridge](assets/ramparts-landscape.webp)
 
@@ -19,7 +19,7 @@ Defend six cities in a single era, then return to Jinzhou in the next. The eras 
 
 Any win opens the next stage. Easy, Normal and Hard apply 68%, 100% and 140% enemy health respectively, rounded for each attacker. Read the actual total HP and arrival times in the scouting report. Stars, best remaining gate health and wins are tracked separately for each difficulty. All modes share blueprints and stage access.
 
-The current browser stores completed stages. Older saves retain previously earned stages and blueprints. Scored victories from the single-difficulty game count as Normal. The interactive tutorial uses a separate practice battle and returns you to your mission.
+Progress is saved in this browser for the current site. If you started on the [original game site](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en), play there to keep using that save. GitHub Pages has a separate save. Older saves retain previously earned stages and blueprints. Scored victories from the single-difficulty game count as Normal. The interactive tutorial uses a separate practice battle and returns you to your mission.
 
 ## In battle
 
@@ -27,7 +27,7 @@ Start once. Five formations follow one another on one clock, even if attackers a
 
 Drag a soldier, rider or rally flag to the highlighted road within the camp's radius. You can also select a camp, choose **Move troops** and tap the road. With the map focused, use left/right to move along the road, up/down to change sides, Enter to confirm and Escape to cancel. A garrison moves its two guards together. Moving troops release their opponents and resume blocking when they arrive. The new position persists through upgrades and respawns.
 
-The board uses an orthographic view, with shaded 3D geometry for gatehouses and unit details on illustrated terrain. View the six models side by side for any city in the [fortress gallery](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en#eras) or open the [concept illustration](assets/fortress-eras.webp). The routes, sieges and fortifications are original gameplay designs inspired by Chinese cities.
+The board uses an orthographic view, with shaded 3D geometry for gatehouses and unit details on illustrated terrain. View the six models side by side for any city in the [fortress gallery](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en#eras) or open the [concept illustration](assets/fortress-eras.webp). The routes, sieges and fortifications are original gameplay designs inspired by Chinese cities.
 
 ## Blueprints
 
@@ -47,6 +47,10 @@ The board uses an orthographic view, with shaded 3D geometry for gatehouses and 
 | Signal Beacon | Modern · Jinzhou | Marks a target for extra damage |
 
 Each newly earned design is available in the following stage. When replaying earlier periods, the war drum, cavalry camp, volley tower and mint require at least Shang–Zhou. The ballista requires Qin–Han.
+
+## Publishing
+
+The [GitHub Pages site](https://wanzhengyan.github.io/Jinzhou-Ramparts/) serves the root of `gh-pages`. For a new game release, sync the top-level HTML, CSS and MJS files and the `assets/` directory from the tested `main` revision to `gh-pages`. Keep `.nojekyll` at the root. Verify the release banner and start a mission from the public site.
 
 ## Development and replay
 
