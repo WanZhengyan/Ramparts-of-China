@@ -90,6 +90,10 @@ function order(game,plan) {
   const first=(...types)=>types.find(t=>game.allowedTypes.includes(t))??'archer';
   const splash=first('tempest','volley','artillery','archer');
   const focused=first('laser','drone','repeater','fire','archer');
+  if(plan==='twin-lasers')return ['laser','laser',first('pulse','frost','barracks'),
+    splash,first('drum','archer'),focused,splash,focused,splash];
+  if(plan==='screen')return [first('stable','barracks'),splash,first('pulse','volley','frost','artillery'),
+    focused,first('drum','archer'),splash,first('stable','barracks'),focused,splash,focused];
   if(plan==='patrol')return [first('drone','ballista','archer'),splash,first('drone','fire','archer'),
     first('gravity','pulse','frost','barracks'),splash,first('drum','archer'),
     focused,splash,first('stable','barracks'),first('drone','archer')];
@@ -102,7 +106,30 @@ function order(game,plan) {
 }
 
 const offensive = new Set(['archer','artillery','fire','volley','ballista','repeater','drone','tempest','laser','gravity']);
-function invest(game,plan) {
+function protectBatteredTower(game,spending) {
+  if(!spending.enabled || !game.stage.siegeCount || game.towers.length<(spending.preemptive?2:4))return false;
+  const targets=game.towers.filter(t=>{
+    if(!t.maxHp||t.ward)return false;
+    const threatened=t.hp<t.maxHp && t.lastHitAt>=0 && game.time-t.lastHitAt<=18;
+    const core=t.level>=2 && spending.preemptive && spending.count===0;
+    return threatened||core;
+  });
+  targets.sort((a,b)=>(a.hp/a.maxHp-b.hp/b.maxHp)||b.level-a.level);
+  const target=targets[0];
+  if(!target)return false;
+  const cost=engine.getOptions(game,target.slotId).wardCost;
+  // The guarded opening buys protection early. The usual plan keeps enough for another site.
+  const urgent=spending.preemptive;
+  const reserve=game.towers.length<=4&&!urgent?engine.TYPES.archer.cost:0;
+  if(cost==null || game.gold<cost+reserve)return false;
+  const before=game.gold;
+  if(!engine.addWard(game,target.slotId))return false;
+  assert.equal(before-game.gold,cost,'Ward purchase used the quoted cost');
+  spending.count++;spending.gold+=cost;
+  return true;
+}
+
+function invest(game,plan,spending) {
   for(;;) {
     const n=game.towers.length;
     let project;
@@ -112,6 +139,7 @@ function invest(game,plan) {
         ??upgrades.find(t=>t.level===1&&(n>=4 || t.type==='fire' || t.type==='drone'))
         ??upgrades.find(t=>n>=5&&['tempest','volley','laser'].includes(t.type));
     }
+    if(protectBatteredTower(game,spending))continue;
     if(project){if(!engine.upgrade(game,project.slotId))return;continue;}
     if(n>=5&&game.allowedTypes.includes('infirmary')){
       const camp=game.towers.find(t=>engine.getOptions(game,t.slotId).attachCost != null
@@ -142,16 +170,43 @@ function simplePurchase(game) {
 }
 
 const running=phase=>phase==='wave'||phase==='intermission';
-function simulate(profile,stage,mode,policy,plan,frameStep,seed) {
+function siegeResults(game,spending) {
+  if(!game.siegeStats)return {};
+  const {hits,blocked,damage,healed,outages,restored}=game.siegeStats;
+  for(const amount of [hits,blocked,damage,healed,outages,restored])assert.ok(Number.isFinite(amount)&&amount>=0);
+  assert.ok(restored<=outages,'A repair must follow an outage');
+  assert.equal(outages-restored,game.towers.filter(t=>t.offline).length,'Outstanding outages');
+  assert.equal(game.towers.filter(t=>t.ward).length,spending.count,'Paid ward inventory');
+
+  const roster=engine.getRegimentCounts(game.stage);
+  const sent=game.stage.arrivals.slice(0,game.spawned).filter(a=>a.siege===true).length;
+  const perWave=game.stage.pushes.map(push=>{
+    const actual={raider:0,runner:0,brute:0,captain:0,siege:0};
+    for(const arrival of game.stage.arrivals.slice(push.first,push.first+push.count))
+      actual[arrival.siege?'siege':arrival.kind]++;
+    assert.deepEqual(actual,engine.getRegimentCounts(push),'Scout matches actual wave regiment');
+    return actual.siege;
+  });
+  assert.equal(Object.values(roster).reduce((sum,n)=>sum+n,0),game.totalEnemies,'Exclusive troop classes');
+  assert.equal(roster.siege,game.stage.siegeCount);
+  assert.equal(perWave.reduce((sum,n)=>sum+n,0),roster.siege);
+  assert.ok(sent<=roster.siege);
+  return {roster,siege:{sent,perWave,shots:hits+blocked,hits,blocked,
+    damage:Number(damage.toFixed(2)),healed:Number(healed.toFixed(2)),
+    outages,restored,wards:spending.count,wardGold:spending.gold}};
+}
+
+function simulate(profile,stage,mode,policy,plan,frameStep,seed,allowWards) {
   const game=engine.createGame(stage.cityId,stage.era,{
     progress:stage.progress,difficulty:mode,...(seed==null?{}:{seed}),...stageTuning(profile,stage.cityId,stage.era,mode),
   });
   assert.ok(game.stageUnlocked && game.era===stage.era);
   assert.deepEqual([...game.allowedTypes].sort(),stage.allowed.filter(type=>engine.TYPES[type]).sort());
   const planTypes=order(game,plan);
+  const spending={enabled:allowWards&&plan!=='reserve',preemptive:plan==='guarded',count:0,gold:0};
   if(policy==='fixed'){engine.build(game,1,'archer');engine.build(game,3,'barracks');}
   else if(policy==='standard'){simplePurchase(game);simplePurchase(game);}
-  else invest(game,planTypes);
+  else invest(game,planTypes,spending);
   assert.ok(engine.startCampaign(game));
   const limit=game.campaignDuration*2+500;
   let elapsed=0,turn=0,early=0;
@@ -167,7 +222,7 @@ function simulate(profile,stage,mode,policy,plan,frameStep,seed) {
     turn++;
     if(!running(game.phase))break;
     if(policy==='active'&&turn%2===0){
-      invest(game,planTypes);
+      invest(game,planTypes,spending);
       if(game.phase==='intermission'&&game.soldiers.every(s=>s.hp>s.maxHp*.65)&&engine.callNextWave?.(game))early++;
     }else if(policy==='standard'&&turn%10===0)simplePurchase(game);
   }
@@ -178,6 +233,7 @@ function simulate(profile,stage,mode,policy,plan,frameStep,seed) {
     hp:game.stage.totalHp,roadCount:game.map.routes?.length??1,usedRoads:usedRoutes.size,
     waves:game.stage.pushes.map(w=>w.count),
     ...fortOutcomes(game),
+    ...siegeResults(game,spending),
     leaked:game.spawned-game.kills-game.enemies.length,total:game.totalEnemies,
     seconds:Math.round(elapsed),breaks:breaks.size,early,plan,
     builds:game.towers.map(t=>[t.slotId,t.type,t.level])};
@@ -229,9 +285,15 @@ export function measure(profile=ACTIVE_BALANCE, options={}) {
     for(const mode of modes){
       const row={id:stage.id,city:stage.cityId,era:stage.era,mode};
       for(const policy of policies){
-        const plans=policy==='active'?['crossfire','bombard','patrol','camp']:[policy];
+        let plans=[policy];
+        if(policy==='active'){
+          plans=['crossfire','bombard','patrol','camp'];
+          if(stage.era>=4)plans.push('screen','guarded','reserve');
+          if(stage.allowed.includes('laser'))plans.push('twin-lasers');
+          if(options.plans)plans=options.plans;
+        }
         for(const plan of plans){
-          const attempt=simulate(profile,stage,mode,policy,plan,options.frameStep??.5,options.seed);
+          const attempt=simulate(profile,stage,mode,policy,plan,options.frameStep??.5,options.seed,options.wards!==false);
           if(!row[policy] || attempt.won || attempt.kills>row[policy].kills)row[policy]=attempt;
           if(attempt.won)break;
         }

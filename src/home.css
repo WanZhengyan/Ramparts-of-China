@@ -206,12 +206,12 @@ a:focus-visible,button:focus-visible {
 }
 
 /* Keep the optional gallery compact, even on wide monitors. */
-#screenshots {
+:is(#screenshots,#regiments) {
   border-top: 1px solid var(--line);
   margin-top: 28px;
   scroll-margin-top: 12px;
 }
-#screenshots summary {
+:is(#screenshots,#regiments) summary {
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -220,8 +220,8 @@ a:focus-visible,button:focus-visible {
   font-weight: 650;
   list-style: none;
 }
-#screenshots summary::-webkit-details-marker {display:none}
-#screenshots summary::after {
+:is(#screenshots,#regiments) summary::-webkit-details-marker {display:none}
+:is(#screenshots,#regiments) summary::after {
   content: "";
   width: 8px;
   height: 8px;
@@ -230,7 +230,7 @@ a:focus-visible,button:focus-visible {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-#screenshots[open] summary::after {transform:rotate(225deg);margin-bottom:-4px}
+:is(#screenshots,#regiments)[open] summary::after {transform:rotate(225deg);margin-bottom:-4px}
 .shot-strip {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,260px));
@@ -460,6 +460,9 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
   }
 }
 
+@media(max-width:475px) {
+  .bar nav a[href='#updates'] {display:none}
+}
 @media(max-width:350px) {
   .bar nav a {
     display: none;
@@ -565,7 +568,7 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
 @media(max-width:620px){
   .wrap {width:calc(100% - 32px)}
   .bar nav a[href='#cities'] {display:none}
-  .bar nav a[href='#updates'] {display:block;white-space:nowrap}
+  .bar nav a[href='#regiments'] {display:block;white-space:nowrap}
   .bar {gap:6px}
   .bar nav {gap:9px}
   .hero-inner {min-height:495px}
@@ -746,4 +749,39 @@ body:has(#map-gallery[open]) {overflow:hidden}
   #map-details span {font-size:.69rem}
   #map-gallery #map-close,#map-city {min-height:31px}
   .map-bottom .btn-primary {font-size:.71rem;width:100%;text-align:center}
+}
+
+#regiments + #screenshots {margin-top:0}
+#regiments[open] {padding-bottom:25px}
+.guide-head {display:flex;align-items:center;gap:15px;flex-wrap:wrap}
+#guide-era {color:var(--ink);background:#fffdf6;font:inherit;font-weight:600;min-height:42px;border:1px solid #aab7a5;border-radius:6px;padding:6px 12px}
+#regiments p {margin:0;font-size:.93rem;color:var(--muted)}
+#guide-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:20px 0;text-align:center}
+#guide-cards canvas {width:96px;height:96px;max-width:100%;display:block;margin:0 auto}
+#guide-cards h4 {margin:8px 0 4px;font:600 1.17rem Georgia,'Songti SC',serif}
+#guide-cards p {font-size:.87rem}
+#drill:not([hidden]) {display:grid;grid-template-columns:minmax(230px,345px) 1fr;align-items:center;gap:26px;background:#ecebdb;border-radius:9px;overflow:hidden}
+.drill-preview {background:radial-gradient(ellipse at 45% 74%,#506762,#203f3c 85%);color:#f7f5ec;text-align:center}
+#drill-scene {display:block;width:100%;height:auto}
+#drill-state {font-size:.82rem;font-variant-numeric:tabular-nums;padding:0 6px 11px}
+.drill-copy {padding:18px 22px 18px 0}
+#drill-title {margin:0 0 8px;font:600 1.25rem Georgia,'Songti SC',serif}
+.drill-buttons {margin-top:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.drill-buttons button {font:inherit;font-size:.9rem;font-weight:650;min-height:42px;border:1px solid #819281;border-radius:6px;padding:8px 13px;color:var(--ink);background:transparent;cursor:pointer}
+#drill-start {background:#244638;color:#fffdf6}
+#drill-reset {border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+.drill-buttons button:disabled {opacity:.56;cursor:default}
+@media(max-width:920px){
+  #guide-cards {grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
+  #guide-cards article {display:grid;grid-template-columns:76px 1fr;column-gap:8px;align-content:center}
+  #guide-cards canvas {grid-row:1/3;align-self:center;width:76px;height:76px}
+  #guide-cards h4 {margin-top:0}
+}
+@media(max-width:690px){
+  #guide-cards,#drill:not([hidden]) {grid-template-columns:1fr}
+  #drill:not([hidden]) {gap:0}
+  #drill-scene {max-width:310px;margin:auto}
+  .drill-copy {padding:14px}
+  .drill-buttons {gap:6px}
+  .drill-buttons button {font-size:.82rem;padding:6px 9px}
 }

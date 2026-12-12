@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.5 · Under siege · December 13, 2026
+
+- Eight battlefields now funnel traffic toward one fort, including Modern Chengdu. Twenty-one have two forts and thirteen have three. The same city can switch layouts as the campaign advances.
+- Redrew the armies for all seven eras, including new riders and command silhouettes. Scout shows each troop’s portrait, behavior and headcount for the current stage.
+- Ember envoys, signal operators and rift weavers start targeting towers in the last three eras. A warning marks their target. Guards, stuns and kills interrupt an attack.
+- Damaged towers repair themselves. Add a rechargeable shield on the same building for 40 funds. At zero durability a tower goes offline until it recovers to 30%.
+- Added the [enemy guide and shield drill](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&troops=4#regiments) to the campaign page. The drill uses separate practice funds and never writes campaign results.
+- Replayed every stage on all three difficulties. See the [balance report](docs/balance.md) for tower hits, recovery and the effect of shields.
+
 ## v1.4 · Hold every fort · December 13, 2026
 
 - Defend two forts on 29 maps and three forts on 13 maps. All forts share 15 defense points. Each wave and each full siege split the attackers as evenly as whole numbers allow.

@@ -16,9 +16,9 @@ const hardRoutes = [
   [0.98, 0.58, 0.83, 1.06, 0.64, 0.76],
   [0.53, 0.44, 0.76, 0.76, 0.58, 0.64],
   [0.58, 0.53, 0.5452, 0.4, 0.53, 0.48],
-  [0.4, 0.4982, 0.53, 0.6016, 0.4136, 0.4512],
-  [0.42413, 0.4136, 0.36, 0.53, 0.4048, 0.32],
-  [0.4136, 0.376, 0.48, 0.4512, 0.32148, 0.376],
+  [0.4, 0.47329, 0.53, 0.6016, 0.4136, 0.4512],
+  [0.42413, 0.37224, 0.36, 0.4982, 0.40075, 0.32],
+  [0.40533, 0.376, 0.4128, 0.38803, 0.32148, 0.376],
 ];
 
 export const NEUTRAL_BALANCE = Object.freeze({
@@ -29,7 +29,8 @@ export const NEUTRAL_BALANCE = Object.freeze({
 export const ACTIVE_BALANCE = Object.freeze({
   ...NEUTRAL_BALANCE,
   routes,
-  hard:{...NEUTRAL_BALANCE.hard,routes:hardRoutes},
+  // These exposed Hangzhou boards need room for a ward in the opening budget.
+  hard:{...NEUTRAL_BALANCE.hard,routes:hardRoutes,openingFunds:{'hangzhou-4':1.12,'hangzhou-5':1.18}},
 });
 
 export function stageTuning(profile, cityId, eraIndex, difficulty='normal') {
@@ -43,7 +44,7 @@ export function stageTuning(profile, cityId, eraIndex, difficulty='normal') {
     speedScale:profile.speed,
     spacingScale:profile.spacing*(mode.spacing??1),
     rewardScale:profile.reward,
-    goldScale:profile.funds*profile.lateFunds**depth,
+    goldScale:profile.funds*profile.lateFunds**depth*(mode.openingFunds?.[cityId+'-'+era]??1),
     damageScale:profile.damage,
   };
 }

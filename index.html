@@ -5,38 +5,42 @@
   <meta name="theme-color" content="#263c31">
   <meta name="description" content="Defend six Chinese cities in a free browser tower defense game. Build towers and garrisons from prehistory to the future.">
   <title>Ramparts of China · City tower defense</title>
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.4">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.4">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.4">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.5">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.5">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.5">
   <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/">
-  <link rel="manifest" href="./site.webmanifest?v=1.4">
+  <link rel="manifest" href="./site.webmanifest?v=1.5">
   <link rel="preload" as="image" href="./assets/ramparts-landscape.webp">
-  <link rel="stylesheet" href="./src/home.css?v=1.4&amp;rev=gallery">
+  <link rel="stylesheet" href="./src/home.css?v=1.5">
   <!-- A fresh HTML document should not mix old and new game modules. -->
   <script type="importmap">
 {
   "imports": {
-    "./src/balance.mjs": "./src/balance.mjs?v=1.4",
-    "./src/campaign.mjs": "./src/campaign.mjs?v=1.4",
-    "./src/characters.mjs": "./src/characters.mjs?v=1.4",
-    "./src/cities.mjs": "./src/cities.mjs?v=1.4",
-    "./src/deployment.mjs": "./src/deployment.mjs?v=1.4",
-    "./src/engine.mjs": "./src/engine.mjs?v=1.4",
-    "./src/exits.mjs": "./src/exits.mjs?v=1.4",
-    "./src/models.mjs": "./src/models.mjs?v=1.4",
-    "./src/renderer.mjs": "./src/renderer.mjs?v=1.4",
-    "./src/roads.mjs": "./src/roads.mjs?v=1.4",
-    "./src/scenery.mjs": "./src/scenery.mjs?v=1.4"
+    "./src/balance.mjs": "./src/balance.mjs?v=1.5",
+    "./src/campaign.mjs": "./src/campaign.mjs?v=1.5",
+    "./src/characters.mjs": "./src/characters.mjs?v=1.5",
+    "./src/cities.mjs": "./src/cities.mjs?v=1.5",
+    "./src/deployment.mjs": "./src/deployment.mjs?v=1.5",
+    "./src/field-guide.mjs": "./src/field-guide.mjs?v=1.5",
+    "./src/engine.mjs": "./src/engine.mjs?v=1.5",
+    "./src/exits.mjs": "./src/exits.mjs?v=1.5",
+    "./src/models.mjs": "./src/models.mjs?v=1.5",
+    "./src/renderer.mjs": "./src/renderer.mjs?v=1.5",
+    "./src/roads.mjs": "./src/roads.mjs?v=1.5",
+    "./src/regiments.mjs": "./src/regiments.mjs?v=1.5",
+    "./src/siege.mjs": "./src/siege.mjs?v=1.5",
+    "./src/siege-art.mjs": "./src/siege-art.mjs?v=1.5",
+    "./src/scenery.mjs": "./src/scenery.mjs?v=1.5"
   }
 }
   </script>
 </head>
 <body>
-<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#blueprints" data-key="catalog">Blueprints</a><a href="#eras" data-key="forts">City walls</a><a href="#updates" data-key="updates">Updates</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
+<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#regiments" data-key="army">Troops</a><a href="#blueprints" data-key="catalog">Blueprints</a><a href="#eras" data-key="forts">City walls</a><a href="#updates" data-key="updates">Updates</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-paint" aria-hidden="true"></div>
-    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong data-version>v1.4</strong><span data-key="headline">Hold every fort</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div><a class="look-ahead" href="?era=6&amp;view=hangzhou&amp;wave=1" id="look-ahead" data-key="lookAhead"></a></div></div>
+    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong data-version>v1.5</strong><span data-key="headline">Under siege</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div><a class="look-ahead" href="?era=6&amp;view=hangzhou&amp;wave=1" id="look-ahead" data-key="lookAhead"></a></div></div>
   </section>
   <section id="cities" class="city-section wrap" aria-labelledby="cities-title">
     <div class="section-head"><h2 id="cities-title" data-key="citiesTitle">Choose your battlefield</h2>
@@ -47,6 +51,27 @@
       <p id="campaign-progress" aria-live="polite"></p>
     </div>
     <div id="city-grid" class="city-grid"></div>
+    <details id="regiments">
+      <summary>
+        <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+          <path d="M12 2 3 6v5c0 6 4 9 9 11 5-2 9-5 9-11V6Z M8 9h8m-8 4h8m-6 4h4"/>
+        </svg>
+        <span data-key="regiments">Enemy guide and shield drill</span>
+      </summary>
+      <div class="guide-head"><select id="guide-era"></select><p id="guide-hint"></p></div>
+      <div id="guide-cards"></div>
+      <div id="drill" hidden>
+        <div class="drill-preview">
+          <canvas id="drill-scene" width="624" height="282" aria-hidden="true"></canvas>
+          <div id="drill-state"></div>
+        </div>
+        <div class="drill-copy">
+          <h3 id="drill-title"></h3>
+          <p id="drill-info"></p>
+          <div class="drill-buttons"><button type="button" id="drill-start"></button><button type="button" id="drill-ward"></button><button type="button" id="drill-reset"></button></div>
+        </div>
+      </div>
+    </details>
     <details id="screenshots">
       <summary>
         <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
@@ -56,16 +81,16 @@
         <span data-key="screenshots">Gameplay screenshots</span>
       </summary>
       <div class="shot-strip">
-        <a href="./assets/screenshots/chengdu-2.webp" target="_blank" rel="noopener" data-city="chengdu" data-era="2">
-          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/chengdu-2.webp" alt="">
+        <a href="./assets/screenshots/chengdu-2.webp?v=1.5" target="_blank" rel="noopener" data-city="chengdu" data-era="2">
+          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/chengdu-2.webp?v=1.5" alt="">
           <span>Chengdu · Qin–Han</span>
         </a>
-        <a href="./assets/screenshots/hangzhou-3.webp" target="_blank" rel="noopener" data-city="hangzhou" data-era="3">
-          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/hangzhou-3.webp" alt="">
+        <a href="./assets/screenshots/hangzhou-3.webp?v=1.5" target="_blank" rel="noopener" data-city="hangzhou" data-era="3">
+          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/hangzhou-3.webp?v=1.5" alt="">
           <span>Hangzhou · Tang–Song</span>
         </a>
-        <a href="./assets/screenshots/beijing-6.webp" target="_blank" rel="noopener" data-city="beijing" data-era="6">
-          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/beijing-6.webp" alt="">
+        <a href="./assets/screenshots/beijing-6.webp?v=1.5" target="_blank" rel="noopener" data-city="beijing" data-era="6">
+          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/beijing-6.webp?v=1.5" alt="">
           <span>Beijing · Future</span>
         </a>
       </div>
@@ -80,7 +105,10 @@
     <div><h2 id="updates-title" data-key="updates">Updates</h2>
       <p><time datetime="2026-12-13" data-key="date">December 13, 2026</time></p></div>
     <article>
-      <h3><span data-version>v1.4</span> <span data-key="headline">Hold every fort</span></h3>
+      <h3><span data-version>v1.5</span> <span data-key="headline">Under siege</span></h3>
+      <p data-key="units"></p><p data-key="siege"></p><p data-key="maps"></p>
+      <a class="art-link" href="#regiments" data-key="openGuide">Try the shield drill</a>
+      <h3><span>v1.4</span> <span data-key="oldFronts">Hold every fort</span></h3>
       <p data-key="fronts"></p><p data-key="marching"></p><p data-key="music"></p>
       <h3><span>v1.3</span> <span data-key="landscapes">Seven cityscapes</span></h3>
       <p data-key="sceneryNote"></p>
@@ -114,5 +142,5 @@
   </div>
 </dialog>
 <footer class="wrap foot"><a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="26" height="26"><span data-key="brand">Ramparts of China</span></a><span data-key="credits">© 2026 Zhengyan Wan · An independent game made with ChatGPT.</span></footer>
-<script type="module" src="./src/home.mjs?v=1.4&amp;rev=gallery"></script>
+<script type="module" src="./src/home.mjs?v=1.5"></script>
 </body></html>

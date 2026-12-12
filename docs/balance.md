@@ -1,4 +1,54 @@
-# Multi-fort campaign balance · v1.4
+# Tower siege and campaign balance · v1.5
+
+The campaign has 8 single-fort, 21 dual-fort and 13 triple-fort boards. All defend a shared pool of 15 lives over five waves. The benchmark buys defenses with earned funds and uses only the blueprints unlocked by earlier first clears.
+
+| Difficulty | Two opening buildings | Seven-site build order | Adaptive defense |
+|---|---:|---:|---:|
+| easy | 1/42 | 42/42 | 42/42 |
+| normal | 1/42 | 25/42 | 42/42 |
+| hard | 0/42 | 10/42 | 42/42 |
+
+The two-building defense never reinvests. The seven-site order makes one purchase every five seconds. The adaptive defense weighs road coverage, reinforces exposed forts and upgrades its best attackers. It can buy a 40-fund ward on a threatened tower. If its first layout fails, it can retry with artillery, patrols or a garrison screen. One opening prioritizes a ward on an upgraded tower, and another keeps the funds for offensive upgrades.
+
+## What hit the towers
+
+Recorded impacts below come from the adaptive player’s 18 complete runs per era (six cities × three difficulties), using the default pace seed. Each attacker with the siege role replaces one ordinary foot soldier. A landed shot can still deal reduced damage to a warded tower while its ward recharges.
+
+| Era / siege unit | Siege units sent | Landed hits | Fully blocked | Tower HP lost | Tower HP healed | Outages | Automatic restarts | Wards bought |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Ming–Qing / Ember envoys | 331 | 162 | 165 | 7,128 | 7,266 | 2 | 2 | 44 |
+| Modern / Signal operators | 426 | 594 | 193 | 14,369 | 14,574 | 31 | 31 | 60 |
+| Future / Rift weavers | 506 | 484 | 349 | 17,220 | 17,444 | 7 | 7 | 70 |
+
+A tower at zero HP stops firing. After five seconds without damage it recovers HP, and recovers faster during a wave break. It returns to service at 30% HP. An upgrade adds 20 maximum HP and preserves the current health percentage. That enlarges the absolute HP deficit of a damaged tower, so subsequent healing can exceed the damage recorded from enemy shots. The ledger tracks actual state transitions, paid ward purchases and the damage at each fortress. The seven era-specific troop rosters and each stage’s exclusive unit counts are recorded alongside the battle results. [v1.5 stage ledger](balance-v1.5.json)
+
+On Modern Nanjing Hard, 31 Signal operators completed 61 shots against the adaptive defense. Its five wards cost 200 funds and fully blocked 11 impacts. The other 50 dealt 1,161 tower damage. The defense recorded two outages and two automatic restarts, and the fortress finished with all 15 lives.
+
+A paired run repeated the first-choice build across all 54 late-era challenges. Allowing paid wards reduced observed tower outages from 209 to 40 and increased clears from 39 to 41. Wards share the offensive build budget. The underfunded stages can still benefit from a different build order.
+
+Eight Hard stages received local adjustments after the previous settings lost seeded runs. Six received only enemy HP changes. Ming–Qing Hangzhou received 12% more starting funds, and Modern Hangzhou received 18% more with 6% lower enemy HP. Other boards and all Easy and Normal settings keep their previous pressure values.
+
+## Replay
+
+```sh
+node scripts/balance/run.mjs verify
+node scripts/balance/run.mjs frames
+node scripts/balance/run.mjs seedcheck 89
+node scripts/balance/run.mjs wardcheck
+node scripts/balance/run.mjs inspect nanjing-5
+```
+
+The default seed, ten alternate pacing seeds (1, 17, 37, 89, 277, 503, 2026, 8091, 65537 and 3735928559) and a default-seed 60 Hz replay all cleared the full 126 challenges with an earned adaptive build. Four further full-campaign checks used seeds 42, 1729, 20261204 and 314159. On seed 42, Future Xi’an Hard finished with 11/15 lives after opening with two laser towers and supporting them with an EMP tower and chain damage. The verifier reproduces the default ledger and checks every road, wave and gate, plus siege impacts, disabled towers and repairs. The frames command replays at 60 Hz. The ward comparison repeats the same first-choice build on every late-era difficulty with ward purchases turned off and on, conserving all normal build and upgrade costs.
+
+## Archived v1.4 results
+
+To replay the original v1.4 simulation, run the verifier in its published source tree.
+
+```sh
+git worktree add --detach ../ramparts-v1.4 c6b2c6a3b2b5eca0aeabae876601df1e7837c847
+cd ../ramparts-v1.4
+node scripts/balance/run.mjs verify
+```
 
 All 42 city-era battlefields have two or three separate fortresses and share 15 lives. A surviving force breaches its own road’s fortress. Each of the five waves divides its attackers evenly between the available fortresses, at the individual enemy level. If the wave size does not divide evenly, some forts receive one extra attacker.
 
@@ -10,7 +60,7 @@ All 42 city-era battlefields have two or three separate fortresses and share 15 
 
 The seven-site build spends every five seconds in a fixed order. The tactical defense allocates coverage by fortress, weights the least-protected routes more heavily and responds to damage at each gate. It can invest in earned long-range patrol towers or artillery, upgrade on shared road segments, and fit a field infirmary to a garrison. It calls waves early when its defenders are healthy.
 
-## Future Beijing
+### Future Beijing in v1.4
 
 | Difficulty | Attackers at forts 1 / 2 / 3 | Combined enemy HP | Individual gap range (seconds) | Seven-site lives | Tactical lives |
 |---|---|---:|---:|---:|---:|

@@ -113,7 +113,7 @@ test('the compact README cover links to the game and its screenshots live in the
   assert.equal(shots.length,3);
   for(const [,path,city,era,image] of shots){
     assert.ok(STAGE_ORDER.some(m=>m.cityId===city && m.era===Number(era)));
-    assert.equal(path,'./assets/screenshots/'+city+'-'+era+'.webp');
+    assert.equal(path,'./assets/screenshots/'+city+'-'+era+'.webp?v='+VERSION);
     assert.ok(image.includes('src="'+path+'"') && image.includes('loading="lazy"'));
     assert.ok(!readme.includes(path));
   }

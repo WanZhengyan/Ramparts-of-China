@@ -23,7 +23,7 @@ function stageWithForts(count) {
 
 test('all 42 stages scout real, evenly supplied destinations on every wave and difficulty', () => {
   assert.equal(STAGE_ORDER.length, 42);
-  const fortCounts = new Set();
+  const mapsByForts = [[],[],[],[]];
 
   for (const {cityId, era} of STAGE_ORDER) {
     for (const difficulty of DIFFICULTIES) {
@@ -31,8 +31,8 @@ test('all 42 stages scout real, evenly supplied destinations on every wave and d
       const {stage, map} = g;
       const name = [cityId, era, difficulty].join(' / ');
       const forts = map.exits.length;
-      assert.ok(forts === 2 || forts === 3, name);
-      fortCounts.add(forts);
+      assert.ok(forts >= 1 && forts <= 3, name);
+      if (difficulty === 'normal') mapsByForts[forts].push(cityId + '-' + era);
       for (const [id, exit] of map.exits.entries()) {
         assert.equal(exit.id, id, name);
         assert.ok(Number.isFinite(exit.x) && Number.isFinite(exit.y), name);
@@ -65,11 +65,13 @@ test('all 42 stages scout real, evenly supplied destinations on every wave and d
       assert.deepEqual(g.exitDamage, zeroes(forts), name + ' fresh gate budget');
     }
   }
-  assert.deepEqual([...fortCounts].sort(), [2, 3]);
+  assert.deepEqual(mapsByForts.slice(1).map(ids => ids.length), [8, 21, 13]);
+  assert.deepEqual(mapsByForts[1], ['chengdu-0', 'xian-1', 'beijing-1', 'hangzhou-2',
+    'jinzhou-3', 'nanjing-4', 'chengdu-5', 'jinzhou-6']);
 });
 
 test('live columns remain on their original route from spawn to the hit at each fort', () => {
-  for (const forts of [2, 3]) {
+  for (const forts of [1, 2, 3]) {
     const {cityId, era} = stageWithForts(forts);
     const g = createGame(cityId, era, {allowedTypes: ['archer'], difficulty: 'normal'});
     assert.ok(startCampaign(g));
@@ -136,6 +138,33 @@ function moveTo(g, e, distance) {
   e.lane = 0;
   Object.assign(e, sampleLane(g.map.routes[e.routeId], distance));
 }
+
+test('attackers from two entrances reach one physical fort and debit one city budget', () => {
+  const g = createGame('hangzhou', 2, {allowedTypes: ['archer'], spacingScale: .1, seed: 11});
+  assert.equal(g.map.exits.length, 1);
+  assert.equal(g.map.entrances.length, 2);
+  assert.equal(g.lives, 15);
+  const entryOf = e => g.map.routes[e.routeId].entryId;
+  gather(g, enemies => new Set(enemies.map(entryOf)).size === 2);
+  const troops = g.map.entrances.map(entry => g.enemies.find(e => entryOf(e) === entry.id));
+  g.enemies = troops;
+
+  for (const e of troops) {
+    assert.equal(e.exitId, 0);
+    const road = g.map.routes[e.routeId];
+    moveTo(g, e, road.length - e.speed * .02);
+    assert.ok(separation(e, g.map.exits[0]) < e.speed * .021);
+  }
+  const cost = troops.reduce((total,e) => total + leakCost[e.kind], 0);
+  tick(g, .05);
+  assert.deepEqual(g.exitDamage, [cost]);
+  assert.deepEqual(g.exitHitAt, [g.time]);
+  assert.equal(g.lives, 15 - cost);
+  assert.equal(g.enemies.length, 0);
+  tick(g, .2);
+  assert.deepEqual(g.exitDamage, [cost]);
+  assert.equal(g.lives, 15 - cost);
+});
 
 test('simultaneous kills and arrivals debit only the surviving attackers’ own forts once', () => {
   const {cityId, era} = stageWithForts(3);

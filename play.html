@@ -6,28 +6,31 @@
   <meta name="theme-color" content="#193e37">
   <title>Ramparts of China</title>
   <meta name="description" content="Defend six Chinese cities in a tower defense campaign from prehistory to the future.">
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.4">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.4">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.4">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.5">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.5">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.5">
   <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/play.html">
-  <link rel="manifest" href="./site.webmanifest?v=1.4">
-  <link rel="stylesheet" href="./src/style.css?v=1.4">
+  <link rel="manifest" href="./site.webmanifest?v=1.5">
+  <link rel="stylesheet" href="./src/style.css?v=1.5">
   <!-- A fresh HTML document should not mix old and new game modules. -->
   <script type="importmap">
 {
   "imports": {
-    "./src/balance.mjs": "./src/balance.mjs?v=1.4",
-    "./src/campaign.mjs": "./src/campaign.mjs?v=1.4",
-    "./src/characters.mjs": "./src/characters.mjs?v=1.4",
-    "./src/cities.mjs": "./src/cities.mjs?v=1.4",
-    "./src/deployment.mjs": "./src/deployment.mjs?v=1.4",
-    "./src/engine.mjs": "./src/engine.mjs?v=1.4",
-    "./src/exits.mjs": "./src/exits.mjs?v=1.4",
-    "./src/models.mjs": "./src/models.mjs?v=1.4",
-    "./src/music.mjs": "./src/music.mjs?v=1.4",
-    "./src/renderer.mjs": "./src/renderer.mjs?v=1.4",
-    "./src/roads.mjs": "./src/roads.mjs?v=1.4",
-    "./src/scenery.mjs": "./src/scenery.mjs?v=1.4"
+    "./src/balance.mjs": "./src/balance.mjs?v=1.5",
+    "./src/campaign.mjs": "./src/campaign.mjs?v=1.5",
+    "./src/characters.mjs": "./src/characters.mjs?v=1.5",
+    "./src/cities.mjs": "./src/cities.mjs?v=1.5",
+    "./src/deployment.mjs": "./src/deployment.mjs?v=1.5",
+    "./src/engine.mjs": "./src/engine.mjs?v=1.5",
+    "./src/exits.mjs": "./src/exits.mjs?v=1.5",
+    "./src/models.mjs": "./src/models.mjs?v=1.5",
+    "./src/music.mjs": "./src/music.mjs?v=1.5",
+    "./src/renderer.mjs": "./src/renderer.mjs?v=1.5",
+    "./src/roads.mjs": "./src/roads.mjs?v=1.5",
+    "./src/regiments.mjs": "./src/regiments.mjs?v=1.5",
+    "./src/siege.mjs": "./src/siege.mjs?v=1.5",
+    "./src/siege-art.mjs": "./src/siege-art.mjs?v=1.5",
+    "./src/scenery.mjs": "./src/scenery.mjs?v=1.5"
   }
 }
   </script>
@@ -36,6 +39,7 @@
   <svg aria-hidden="true" class="sprite" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <symbol id="i-gate" viewBox="0 0 48 48"><path d="M4 20c7-.6 12.5-3.7 20-11.4C31.2 16 37.3 19.6 44 20l-4.6 4H8.5z" fill="currentColor"/><path d="M11 25h26v3H11zm3 4h4v8h-4zm8 0h4v8h-4zm8 0h4v8h-4zM9 39h30v3H9z" fill="currentColor"/><path d="m22 8 2-3 2 3" fill="currentColor"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5 20 6v6.2c0 4.1-4.4 7.8-8 9.5-3.6-1.7-8-5.4-8-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 6v11.1c2.5-1.5 4.4-3.6 4.4-5.7V8z" fill="currentColor"/></symbol>
       <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.7 4.9a5.3 5.3 0 0 0-7.5 0L12 6l-1.2-1.1a5.3 5.3 0 0 0-7.5 7.5l1.2 1.2L12 21l7.5-7.4 1.2-1.2a5.3 5.3 0 0 0 0-7.5z" fill="currentColor"/></symbol>
       <symbol id="i-coin" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22ZM8.7 8.7v6.6h6.6V8.7z"/></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V3m1 1c5.5-4 7 4 13 0v10c-6 4-7.5-4-13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -124,6 +128,7 @@
         <button type="button" id="camera-toggle" class="camera-toggle" aria-label="Zoom"><svg class="ic"><use href="#i-zoom"/></svg></button>
         <button type="button" id="overview" class="overview" hidden aria-label="Overview"><canvas id="overview-map" width="300" height="180" aria-hidden="true"></canvas><span id="overview-label"></span></button>
         <div id="route-notice" class="route-notice" hidden><p id="route-message"></p><button id="route-campaign" type="button" class="text-btn">View campaign</button></div>
+        <button type="button" id="tower-warning" class="tower-warning" hidden><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span id="warning-text"></span><span aria-hidden="true">›</span></button>
         <aside id="command-panel" class="site-popup" aria-labelledby="panel-title" hidden>
           <header class="site-header"><span class="site-emblem"><svg class="ic"><use href="#i-pad"/></svg></span><div><small id="panel-desc"></small><h2 id="panel-title"></h2></div><button id="site-close" type="button" class="site-close" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button></header>
           <div id="build-options" aria-label="Available defenses"><div class="build-tabs" id="build-tabs"></div><div id="build-list" class="build-list"></div></div>
@@ -143,7 +148,7 @@
       </div>
       <button id="start" class="launch-btn"><svg class="ic"><use href="#i-play"/></svg><span>Start defense</span></button>
     </footer>
-    <p id="sr-status" class="sr-only" aria-live="polite"></p><noscript>This game needs JavaScript. 此游戏需要启用 JavaScript。</noscript>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p><p id="siege-status" class="sr-only" role="status"></p><noscript>This game needs JavaScript. 此游戏需要启用 JavaScript。</noscript>
   </main>
   <div id="sheet-store" hidden>
     <section id="operations" data-sheet="menu">
@@ -158,9 +163,9 @@
       <div class="menu-buttons"><button id="codex-open"><svg class="ic"><use href="#i-gate"/></svg><span id="nav-atlas">Fortress atlas</span></button><button id="defense-guide"><svg class="ic"><use href="#i-book"/></svg><span id="guide-label">Defense guide</span></button><button id="help-open"><svg class="ic"><use href="#i-help"/></svg><span id="nav-help">How to play</span></button><button id="restart"><svg class="ic"><use href="#i-restart"/></svg><span id="restart-text">Restart stage</span></button></div>
       <h3 id="eras-title">Cities in this era</h3><ol id="era-track"></ol>
     </section>
-    <section class="enemy-report" id="enemy-report" data-sheet="intel"><div class="intel-heading"><strong id="force-title">Enemy force</strong><span id="force-total"></span><span id="force-arrival"></span></div><p id="force-types"></p><p id="scout-routes"></p><section id="fort-intel" hidden></section><section><h3 id="push-title"></h3><p id="push-help"></p><p id="mode-intel"></p><ol id="push-list"></ol></section><div class="scout-foot"><h3 id="scout-road"></h3><p id="scout-tactic"></p></div></section>
+    <section class="enemy-report" id="enemy-report" data-sheet="intel"><div class="intel-heading"><strong id="force-title">Enemy force</strong><span id="force-total"></span><span id="force-arrival"></span></div><p id="force-types"></p><p id="scout-routes"></p><details id="regiment-file" open><summary id="regiment-heading"></summary><ul id="regiment-roster"></ul></details><section id="fort-intel" hidden></section><section><h3 id="push-title"></h3><p id="push-help"></p><p id="mode-intel"></p><ol id="push-list"></ol></section><div class="scout-foot"><h3 id="scout-road"></h3><p id="scout-tactic"></p></div></section>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner"><header><h2 id="dialog-title"></h2><div class="dialog-head-actions"><button id="dialog-language" class="small-control language" lang="zh-Hans">中文</button><button id="dialog-close" class="small-control" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button></div></header><div id="dialog-body"></div></div></dialog>
-  <script type="module" src="./src/app.mjs?v=1.4"></script>
+  <script type="module" src="./src/app.mjs?v=1.5"></script>
 </body>
 </html>

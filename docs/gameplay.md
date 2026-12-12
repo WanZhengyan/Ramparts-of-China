@@ -25,13 +25,37 @@ On the homepage, tap a city thumbnail and choose an era to preview its battlefie
 3. Select a free site, build, then start the first wave. Kills pay immediately. You can build, upgrade or sell during combat. Once a wave clears, there are nine seconds to regroup. Call the next wave early to collect one extra unit of funds for each remaining second, rounded up.
 4. Survive the fifth wave with at least one of the city’s 15 defense points. Finish with all 15 for three stars, or with at least eight for two. The game records victories, best remaining city defense and stars separately for each difficulty.
 
-### Defending multiple forts
+### Defending the approaches
 
-Forts are numbered from north to south. There are two forts on 29 maps and three on 13 maps, with up to eight distinct entrance-to-fort paths. Each attacker has a destination before it spawns. The headcount difference between forts stays within one for each wave and for the whole siege. An enemy that reaches its fort reduces the city’s shared pool of 15 defense points.
+Forts are numbered from north to south. There is one fort on 8 maps, two on 21 maps and three on 13 maps, with up to eight distinct entrance-to-fort paths. Each attacker has a destination before it spawns. The headcount difference between forts stays within one for each wave and for the whole siege. An enemy that reaches its fort reduces the city’s shared pool of 15 defense points.
 
-- Preview [Prehistoric Jinzhou](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=jinzhou&era=0&wave=1) or [Future Beijing](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&wave=5). Pick a wave to see an unopposed march at 4× speed. Choose **Overview** to stop. Tap a fort number to trace its approaches, then tap it again to restore all routes.
+- Preview [Modern Chengdu](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=chengdu&era=5&wave=2), [Prehistoric Jinzhou](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=jinzhou&era=0&wave=1) or [Future Beijing](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&wave=5). Pick a wave to see an unopposed march at 4× speed. Choose **Overview** to stop. Tap a fort number to trace its approaches, then tap it again to restore all routes.
 - In battle, use the numbered buttons, forts or minimap markers to track a destination. Before each wave, the buttons show scheduled headcounts. During the wave they show attackers still on the road. Open Scout to compare waves and check losses by fort.
 - Retries randomize the pace of real missions. The tutorial and map previews use repeatable timing. A preview cannot record a victory or spend city resources.
+
+### Enemy guide
+
+Open **Scout** in battle to see the current army and the number of each troop type. The [illustrated guide](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&troops=3#regiments) lets you compare all seven eras without opening a campaign save.
+
+| Era | Troops to watch | Behavior |
+| --- | --- | --- |
+| Prehistory | Wind runners | Have 15% less health than ordinary runners. |
+| Shang–Zhou | Bronze sentinels | Gain 15% health but move 8% more slowly than ordinary heavy troops. |
+| Qin–Han | Frontier ranks | Strike guards every 0.92 seconds, compared with the usual 1.15. |
+| Tang–Song | Mounted couriers | Travel 10% faster than ordinary runners and have 10% less health. |
+| Ming–Qing | Ember envoys | Stop to send a single fire kite at a tower. |
+| Modern | Signal operators | Send up to two pulses. Both can hit the same tower. |
+| Future | Rift weavers | Can strike two different towers, once each. |
+
+### Tower damage and repair
+
+Starting in Ming–Qing, specialists can damage ranged towers and signal beacons. Camps, attached infirmaries, mints and drums are immune. Look for a dotted line and a marker on the threatened tower. Tap the alert to select that site. Defeat, stun or intercept the attacker before it finishes charging to cancel the strike.
+
+- **Durability.** A tower starts with 100 durability. Each upgrade adds 20 to its maximum and keeps its current health percentage. At zero, it stops firing. It restarts automatically when it reaches 30%.
+- **Repairs.** After five seconds without a hit, a tower repairs 5% of its maximum durability per second. Between waves, repairs start immediately at 15% per second. Waiting to call the next wave can give damaged towers time to recover.
+- **Tower shield.** Select a vulnerable tower and choose **Fit shield**. The upgrade costs 40 funds and uses no extra site. It blocks the next strike completely. Further hits deal half damage until the tower goes 12 seconds without another hit. The shield stays through upgrades and contributes to the sale refund.
+
+[Try the shield drill](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&troops=4#regiments). Select **Test a hit** to send one attacker, then fit a shield and repeat. Watch the durability counter as the tower repairs. The drill spends no campaign funds.
 
 ### Field controls
 

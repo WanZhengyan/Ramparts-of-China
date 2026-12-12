@@ -19,9 +19,11 @@ A browser tower defense game set in six Chinese cities across seven eras. Begin 
 
 Place a tower near a junction, start the first wave and spend the funds from each kill. Drag a guard or a rally flag to cover a road. All forts share 15 defense points. Hold out for five waves to advance.
 
+Try the [enemy guide and shield drill](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&troops=4#regiments). You can inspect every era’s troops before unlocking a map. From Ming–Qing onward, watch for enemies targeting your towers. Block them with infantry or fit a shield on the threatened site.
+
 Clear the six cities in each era to enter the next. Collect 18 blueprints, try three difficulties and compare the music as you travel. Turn on **Background music** in the game menu. The interface and tutorial are available in English and Simplified Chinese.
 
-[What’s new in v1.4](CHANGELOG.md) · [Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
+[What’s new in v1.5](CHANGELOG.md) · [Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
 
 ## Run locally
 
@@ -49,6 +51,8 @@ To inspect just the final siege, run `node scripts/balance/run.mjs inspect beiji
 | [home.mjs](src/home.mjs) and [app.mjs](src/app.mjs) | Campaign preview, battle controls and language switching |
 | [campaign.mjs](src/campaign.mjs) and [engine.mjs](src/engine.mjs) | Unlocks, saves, economy, movement and combat |
 | [cities.mjs](src/cities.mjs), [roads.mjs](src/roads.mjs) and [exits.mjs](src/exits.mjs) | City layouts, routes and fort assignments |
+| [regiments.mjs](src/regiments.mjs) and [siege.mjs](src/siege.mjs) | Era-specific troops, tower damage, repairs and shields |
+| [characters.mjs](src/characters.mjs) and [siege-art.mjs](src/siege-art.mjs) | Animated troops, warnings and tower effects |
 | [deployment.mjs](src/deployment.mjs) | Rally points and troop reach |
 | [renderer.mjs](src/renderer.mjs) and [scenery.mjs](src/scenery.mjs) | Battlefield drawing, animation and era-specific scenery |
 | [music.mjs](src/music.mjs) | Era themes, city motifs and audio playback |

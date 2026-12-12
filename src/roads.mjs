@@ -29,27 +29,27 @@ function makeTrack(path) {
 // Some cities add a third approach from the opposite arm of the inner loop.
 const finalApproaches = {
   jinzhou: {
-    mainY:273, sideY:496, extraY:122, sideTurn:3, loneTurn:10, extraTurn:13, thirdEras:[5],
+    mainY:273, sideY:496, extraY:122, sideTurn:3, loneTurn:10, extraTurn:13, singleEras:[3,6], thirdEras:[5],
     sideRun:[[747,535],[819,506]], loneRun:[[702,480],[785,504],[844,497]], extraRun:[[743,119],[813,102]],
   },
   xian: {
-    mainY:356, sideY:122, extraY:505, sideTurn:3, loneTurn:9, extraTurn:12, thirdEras:[4,6],
+    mainY:356, sideY:122, extraY:505, sideTurn:3, loneTurn:9, extraTurn:12, singleEras:[1], thirdEras:[4,6],
     sideRun:[[724,70],[787,93],[837,116]], loneRun:[[615,95],[705,69],[811,103]], extraRun:[[699,457],[770,491],[837,483]],
   },
   chengdu: {
-    mainY:221, sideY:495, extraY:121, sideTurn:3, loneTurn:8, extraTurn:13, thirdEras:[4,6],
+    mainY:221, sideY:495, extraY:121, sideTurn:3, loneTurn:8, extraTurn:13, singleEras:[0,5], thirdEras:[4,6],
     sideRun:[[777,509],[833,480]], loneRun:[[530,501],[649,528],[745,510],[820,482]], extraRun:[[617,92],[718,84],[813,112]],
   },
   hangzhou: {
-    mainY:321, sideY:505, extraY:125, sideTurn:4, loneTurn:12, extraTurn:15, thirdEras:[3,5,6],
+    mainY:321, sideY:505, extraY:125, sideTurn:4, loneTurn:12, extraTurn:15, singleEras:[2], thirdEras:[3,5,6],
     sideRun:[[708,534],[765,499],[826,503]], loneRun:[[634,519],[716,525],[802,487]], extraRun:[[755,158],[824,120]],
   },
   nanjing: {
-    mainY:294, sideY:124, extraY:500, sideTurn:3, loneTurn:11, extraTurn:15, thirdEras:[3,6],
+    mainY:294, sideY:124, extraY:500, sideTurn:3, loneTurn:11, extraTurn:15, singleEras:[4], thirdEras:[3,6],
     sideRun:[[767,75],[815,93]], loneRun:[[552,107],[647,79],[740,95],[816,111]], extraRun:[[730,491],[790,514],[847,484]],
   },
   beijing: {
-    mainY:275, sideY:501, extraY:126, sideTurn:3, loneTurn:10, extraTurn:15, thirdEras:[4,5,6],
+    mainY:275, sideY:501, extraY:126, sideTurn:3, loneTurn:10, extraTurn:15, singleEras:[1], thirdEras:[4,5,6],
     sideRun:[[759,529],[805,504],[847,486]], loneRun:[[583,473],[679,515],[770,522],[837,493]], extraRun:[[742,101],[805,83],[849,110]],
   },
 };
@@ -58,6 +58,7 @@ export function makeRoads(city,era,transform) {
   const plan=approaches[city.id], final=finalApproaches[city.id];
   const layout=era>=4 ? 'both' : plan.layouts[era];
   const hasEntry=layout==='entry'||layout==='both', hasSplit=layout==='split'||layout==='both';
+  const single=final.singleEras.includes(era);
   const third=hasSplit&&final.thirdEras.includes(era);
   const base=city.path;
   const middle=plan.merge*10, fork=plan.fork*10, rejoin=plan.rejoin*10;
@@ -68,10 +69,8 @@ export function makeRoads(city,era,transform) {
     const y=mirroredY+8*Math.sin(era*1.35+citySeed*.22+variant);
     return {name,x:Math.round(x),y:Math.round(y)};
   };
-  const targets=[
-    worldExit('main',third?309+(final.mainY%13):final.mainY,0),
-    worldExit('side',final.sideY,2),
-  ];
+  const targets=[worldExit('main',third?309+(final.mainY%13):final.mainY,0)];
+  if(!single)targets.push(worldExit('side',final.sideY,2));
   if(third)targets.push(worldExit('extra',final.extraY,4));
   targets.sort((a,b)=>a.y-b.y);
   const exits=targets.map(({x,y},id)=>({id,x,y}));
@@ -117,12 +116,19 @@ export function makeRoads(city,era,transform) {
       original('main-arm','fork','rejoin',fork,rejoin);
     }
     const outer=sampleRoad([pair(base[fork]),...plan.side,pair(base[rejoin])]);
-    const spur=final.sideTurn*10;
-    add('outer-arm','fork','side-turn',outer.slice(0,spur+1).map(transform));
-    add('outer-return','side-turn','rejoin',outer.slice(spur).map(transform));
-    terminal('side','bank-gate','side-turn',outer[spur],final.sideRun);
-    junction(outer[spur],'fork');
+    if(single){
+      // Both arms of the loop return to the same defended approach.
+      add('outer-arm','fork','rejoin',outer.map(transform));
+    }else{
+      const spur=final.sideTurn*10;
+      add('outer-arm','fork','side-turn',outer.slice(0,spur+1).map(transform));
+      add('outer-return','side-turn','rejoin',outer.slice(spur).map(transform));
+      terminal('side','bank-gate','side-turn',outer[spur],final.sideRun);
+      junction(outer[spur],'fork');
+    }
     junction(base[rejoin],'merge');
+  }else if(single){
+    original('trunk',entryNode,'rejoin',entryIndex,rejoin);
   }else{
     const spur=final.loneTurn*10;
     original('trunk',entryNode,'side-turn',entryIndex,spur);

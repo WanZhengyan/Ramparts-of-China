@@ -121,15 +121,20 @@ test('each network has unique physical segments and fork/merge topology, with no
     assert.equal(map.roadSegments.length,new Set(map.roadSegments.map(s=>s.id)).size);
     assert.equal(map.entrances.length,new Set(map.routes.map(r=>r.path[0].y)).size);
     const forks=map.junctions.filter(j=>j.kind==='fork').length;
-    assert.ok(forks>=1);
+    const forksNeeded=map.routes.length>map.entrances.length;
+    assert.equal(forks>0,forksNeeded);
     if(era===6)assert.ok(map.entrances.length===2);
-    assert.ok(map.exits.length===2 || map.exits.length===3);
+    assert.ok(map.exits.length>=1 && map.exits.length<=3);
     if(era===6 && ['beijing','hangzhou'].includes(city.id))assert.equal(map.exits.length,3);
     for(const [i,exit] of map.exits.entries()){
       assert.equal(exit.id,i);
       assert.ok(exit.x<=935 && exit.y>=100 && exit.y<=548);
       if(i)assert.ok(exit.y-map.exits[i-1].y>=150);
       const finals=map.roadSegments.filter(s=>s.exitId===exit.id);
+      if(map.exits.length===1) {
+        assert.ok(map.routes.every(r=>r.sections.at(-1).id===finals[0]?.id),'all traffic shares the same last stretch');
+        assert.ok(map.junctions.some(j=>j.kind==='merge'),'approaches join before the sole fort');
+      }
       assert.equal(finals.length,1);
       assert.ok(finals[0].length>50);
     }
