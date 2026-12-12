@@ -17,9 +17,8 @@ const copy = {
     route:'Start in prehistoric Jinzhou, then hold Xi’an, Chengdu, Hangzhou, Nanjing and Beijing. Victory in Beijing brings you back to Jinzhou in the next era. Easy, Normal and Hard have separate records across all 36 stages.',
     rally:'Drag a guard, rider or rally flag onto the road inside the camp’s circle. You can also select the camp and issue a move order. Troops stop blocking while they move. Riders can cover a wider stretch of road.',
     fortNote:'Each city and era has its own approach road, plots and 3D gatehouse. Attackers spread across the road. Guards close to one shoulder can miss a runner on the other.',
-    records:'Save compatibility and balance revisions', saves:'Your old victories, open stages and blueprints carry over. Earlier scored victories count toward Normal. This release includes balance revisions 101–200.',
-    previous:'v100 · Blueprints and city campaigns', v100:'Added twelve defenses, first-clear blueprints, an interactive tutorial and browser saves. Enemies arrive continuously and every kill funds new construction.',
-    log:'Across 32,400 scripted trials of 100 balance settings, we tested every city, era and difficulty. On v200 the same seven-site build order cleared 36 stages on Easy, 24 on Normal and 10 on Hard. A map-specific plan cleared all three modes.', footer:'An independent browser game inspired by Chinese cities and architecture.', navigation:'Navigation',
+    records:'Save compatibility and balance revisions', saves:'Your old victories, open stages and blueprints carry over. Earlier scored victories count toward Normal. This is the first numbered campaign release.',
+    log:'Across 32,400 scripted trials of 100 balance settings, we tested every city, era and difficulty. On v1 the same seven-site build order cleared 36 stages on Easy, 24 on Normal and 10 on Hard. A map-specific plan cleared all three modes.', footer:'An independent browser game inspired by Chinese cities and architecture.', navigation:'Navigation',
     easy:'Easy', normal:'Normal', hard:'Hard',
   },
   zh: {
@@ -33,9 +32,8 @@ const copy = {
     route:'从远古锦州出发，依次守住西安、成都、杭州、南京和北京，再回到商周锦州。共 36 关，每关的简单、普通、困难都单独计星。',
     rally:'把步兵、骑兵或集结旗拖到营地圆圈内的道路上，也可以选中营地后下令调动。换位途中会暂时停止拦截，骑兵可以驰援更远的位置。',
     fortNote:'36 个战场各有自己的道路、地块和立体城楼。敌人会分散在路面上，步兵贴着一侧驻守，可能漏掉另一侧的快兵。',
-    records:'旧存档与平衡调整',saves:'已通关和已开放的关卡、已获得的图纸都会保留。旧版有分数的战绩计入普通难度。这次收录了第 101 至 200 版的平衡调整。',
-    previous:'v100 · 工事图纸与城市战役',v100:'加入十二类工事、首胜图纸、互动教学和本地存档。敌人持续进场，击杀后可以立刻用军资建造新塔。',
-    log:'本轮测试覆盖 100 套平衡参数，共记录 32,400 项模拟结果。固定七个建造位的打法在 v200 简单、普通、困难分别守住 36、24、10 关。按地图选址并及时升级的打法可以通过三档全部关卡。', footer:'一款以中国城市与城防建筑为灵感的独立网页游戏。', navigation:'主导航',
+    records:'旧存档与平衡调整',saves:'已通关和已开放的关卡、已获得的图纸都会保留。旧版有分数的战绩计入普通难度。从本版起按大型玩法更新编号。',
+    log:'本轮测试覆盖 100 套平衡参数，共记录 32,400 项模拟结果。固定七个建造位的打法在 v1 简单、普通、困难分别守住 36、24、10 关。按地图选址并及时升级的打法可以通过三档全部关卡。', footer:'一款以中国城市与城防建筑为灵感的独立网页游戏。', navigation:'主导航',
     easy:'简单', normal:'普通', hard:'困难',
   },
 };

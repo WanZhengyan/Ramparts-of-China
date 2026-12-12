@@ -52,4 +52,4 @@
 
 在仓库根目录运行 `python3 -m http.server 8000`，打开[游戏首页](http://localhost:8000/)。使用 Node.js 20 或更新版本运行 `node --test` 执行测试。游戏无需安装 npm 依赖。
 
-当前网站使用 v200。[第 101–200 版](docs/balance.md)共 100 套可复现的平衡配置。每一版都测试了 36 关、三种难度和三种打法，共记录 32,400 项结果。使用 `node scripts/balance/run.mjs verify` 可以完整复现。[第 001–100 版](docs/balance-v001-100.md)保留原有引擎和测试记录。
+公开游戏版号为 v1。[第 101–200 版](docs/balance.md)共 100 套可复现的平衡配置。每一版都测试了 36 关、三种难度和三种打法，共记录 32,400 项结果。使用 `node scripts/balance/run.mjs verify` 可以完整复现。[第 001–100 版](docs/balance-v001-100.md)保留原有引擎和测试记录。

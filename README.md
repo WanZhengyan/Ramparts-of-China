@@ -56,4 +56,4 @@ The [GitHub Pages site](https://wanzhengyan.github.io/Jinzhou-Ramparts/) serves 
 
 Serve the repository root with `python3 -m http.server 8000` and open [the game](http://localhost:8000/). The browser game has no npm dependencies. Use Node.js 20 or newer to run `node --test`.
 
-The live game uses **v200**. [Revisions 101–200](docs/balance.md) are 100 playable balance configurations tested across all 36 stages, three difficulties and three scripted strategies. This produced 32,400 measured outcomes, plus alternate-plan retries. Run `node scripts/balance/run.mjs verify` to replay the complete set. The [first 100 revisions](docs/balance-v001-100.md) retain their original engine and ledger.
+The live game uses **v1**. [Revisions 101–200](docs/balance.md) are 100 playable balance configurations tested across all 36 stages, three difficulties and three scripted strategies. This produced 32,400 measured outcomes, plus alternate-plan retries. Run `node scripts/balance/run.mjs verify` to replay the complete set. The [first 100 revisions](docs/balance-v001-100.md) retain their original engine and ledger.
