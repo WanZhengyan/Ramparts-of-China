@@ -1,6 +1,6 @@
 # Ramparts of China · 九州城防
 
-A bilingual browser tower defense game. Start with a slinger and a handful of guards outside a wooden stockade. The 42nd and final siege takes place at Beijing’s Orbital Citadel.
+A bilingual browser tower defense game. Start with a slinger and a handful of guards outside a wooden stockade. The 42nd and final siege takes place at Beijing’s neon-lit Orbital Citadel.
 
 **[Play on GitHub Pages](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en)** · [Original game site](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en) · [Interactive tutorial](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [简体中文](README.zh-CN.md)
 
@@ -8,17 +8,19 @@ A bilingual browser tower defense game. Start with a slinger and a handful of gu
 
 ## Explore the seven eras
 
-On the homepage, select a city on a blueprint to find the mission that awards it.
+**Hangzhou** · [Firelight](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en&era=0&view=hangzhou) · [Winter frontier](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en&era=2&view=hangzhou) · [Lantern market](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en&era=3&view=hangzhou) · [Aurora city](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en&era=6&view=hangzhou)
 
-| Era | Fortress  |
-| --- | ---  |
-| Prehistory | Village Stockade  |
-| Shang–Zhou | Rammed-Earth Wall  |
-| Qin–Han | Frontier Gate  |
-| Tang–Song | Gatehouse Towers  |
-| Ming–Qing | Brick Barbican  |
-| Modern | Concrete Stronghold  |
-| Future | Orbital Citadel  |
+On the homepage, tap a city thumbnail and choose an era to preview its battlefield, even if that mission is still locked. Compare the roads into the same city across eras, or look at all six cities in one period. The blueprint collection shows the defenses you own and where to earn the rest.
+
+| Era | Fortress | Battlefield landscape |
+| --- | --- | --- |
+| Prehistory | Village Stockade | Hearthlands |
+| Shang–Zhou | Rammed-Earth Wall | Harvest terraces |
+| Qin–Han | Frontier Gate | Snowbound frontier |
+| Tang–Song | Gatehouse Towers | Lantern market |
+| Ming–Qing | Brick Barbican | Vermilion streets |
+| Modern | Concrete Stronghold | Riverside transit |
+| Future | Orbital Citadel | Aurora city |
 
 ## Play the campaign
 
@@ -72,7 +74,8 @@ Campaign progress is saved in this browser for the site you played on. Return to
 | --- | --- |
 | v1 | Original public campaign with six cities, six eras, twelve blueprints and three difficulty settings. The archived numbers 001–200 identify internal balance revisions. |
 | v2 | Split roads, five distinct waves with early calls, larger garrisons, camp medical wings and a revised battle interface. |
-| v3 | The Future era expanded the campaign to 42 stages. Six additional defenses arrived across Tang–Song, Ming–Qing, Modern and Future. |
+| v3 | The Future era expanded the campaign to 42 stages. Six additional defenses arrived across Tang–Song, Ming–Qing, Modern and Future. The homepage gained a blueprint collection. |
+| **v4** | Seven illustrated battlefield environments with period lighting and an interactive city-and-era preview. v4 uses the v3 combat balance. |
 
 ## Run locally
 

@@ -1,3 +1,4 @@
+import { sceneryName } from './scenery.mjs';
 import { CITIES } from './cities.mjs';
 import { createGame, eraText, typeText, getStage, TYPES } from './engine.mjs';
 import { DIFFICULTIES, STAGE_ORDER, BLUEPRINT_COUNT, ERA_COUNT, getNextStage, getStageProgress, getStageRewards, getBlueprintRequirement,
@@ -9,12 +10,14 @@ const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'Beyond the city walls', crossroads:'At the crossroads',
+    headline:'Seven changing landscapes', future:'Beyond the city walls',
+    lookAhead:'Preview Future Hangzhou ↗', preview:'View map',
+    sceneryNote:'The same city changes from a firelit settlement to harvest fields, snowy outposts, a lantern market, vermilion courtyards, riverside blocks and a glowing skyline. Open a map to compare eras, including locked stages.', crossroads:'At the crossroads',
     catalog:'Blueprints', catalogLead:'Explore the defenses in unlock order. Choose a city on a blueprint to see the mission that awards it.',
     expansion:'Six Future missions follow Modern Beijing. Earn the Repeater and Storm Tower in earlier cities, then add drones, a laser beam, electromagnetic pulses and a gravity field to your defenses.', date:'December 13, 2026',
     lead:'Choose a bend for your watchtower. Rally guards at the crossing. Hold six cities to reach the next era.',
-    citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. See how the size of the attacking force changes below.',
-    erasTitle:'Seven eras of city walls', erasIntro:'Follow one city from timber gates to the Star Ring fortress. Compare its gatehouse in every era.',
+    citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. Tap any map to compare all seven eras.',
+    erasTitle:'Seven eras of city walls', erasIntro:'Follow one city from timber gates to the Orbital Citadel. Compare its gatehouse in every era.',
     openArt:'View the historical concept art',
     route:'Hold Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing to advance an era. Each city has its own routes, building sites and gatehouse.',
     rally:'Drag guards, riders or a rally flag to a road within the camp’s reach. Upgrade to call in more troops. The infirmary attaches to a garrison or cavalry camp and leaves a site free.',
@@ -26,11 +29,13 @@ const copy = {
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'未来六城', crossroads:'岔路守城',
+    headline:'一城七景', future:'未来六城',
+    lookAhead:'抢先看未来杭州 ↗', preview:'查看地图',
+    sceneryNote:'远古有篝火聚落，商周有黍田粮仓，秦汉边关飘雪，唐宋夜市灯火映水，明清朱墙映晚霞，现代街区通车，未来城亮起霓虹。点击战场缩略图，未解锁的时代也能预览。', crossroads:'岔路守城',
     catalog:'工事图鉴', catalogLead:'按解锁顺序查看各建筑的作用，点击图纸上的城市可找到对应关卡。',
     expansion:'守住现代北京后进入未来六城。唐宋起陆续解锁连发楼、风雷台和巡航站，未来用激光塔持续追击强敌，配合电磁塔和引力塔控场。', date:'2026 年 12 月 13 日',
     lead:'在弯道旁立起望台，把守军调到两路交汇处。依次守住六城，带着新图纸进入下一个时代。',
-    citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。切换难度即可比较敌军人数和总生命。',
+    citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。点击地图即可预览同一座城的七个时代。',
     erasTitle:'七个时代的城墙', erasIntro:'从木栅聚落到星环要塞，选一座城，看看它在历代的城门样式。',
     openArt:'查看历代城防概念图',
     route:'依次守住锦州、西安、成都、杭州、南京和北京，再进入下一个时代。每座城都有自己的道路、地块和城门。',
@@ -90,9 +95,13 @@ const cards=CITIES.map(city=>{
   const tactic=make('p'), reward=make('p','reward'), action=make('div','mission-action');
   heading.append(name,region);
   info.append(heading,caption,tactic,reward,action);
-  card.append(preview,info);
+  const inspect=make('button','inspect'), label=make('span');
+  inspect.type='button';
+  inspect.append(preview,label);
+  inspect.addEventListener('click',()=>openMap(city.id,era));
+  card.append(inspect,info);
   el('city-grid').append(card);
-  return {city,card,name,region,caption,tactic,reward,action,renderer:createRenderer(preview)};
+  return {city,card,name,region,caption,tactic,reward,action,inspect,label,renderer:createRenderer(preview)};
 });
 
 // Use the actual battle models and economy in the collection. A locked
@@ -173,6 +182,8 @@ function updateCampaign() {
     const game=entry.game=createGame(city.id,era,{difficulty,progress});
     card.classList.toggle('locked-chapter',!result.unlocked);
     card.classList.toggle('current',active);
+    entry.label.textContent=sceneryName(era,lang)+'  ⤢';
+    entry.inspect.setAttribute('aria-label',[copy[lang].preview,city.name[lang],eraText(era,lang).name,sceneryName(era,lang)].join(' · '));
     name.textContent=city.name[lang];
     region.textContent=city.tagline[lang];
     const n=game.map.entrances.length;
@@ -216,6 +227,84 @@ function drawGallery() {
   }
 }
 fortPicker.addEventListener('change',drawGallery);
+// A read-only scout view can compare eras even before a first clear. A
+// preview never starts a mission or writes to the campaign record.
+const gallery=el('map-gallery'), mapCity=el('map-city'), mapCanvas=el('map-canvas');
+const mapRenderer=createRenderer(mapCanvas);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let scouted=null, mapEra=0, frame=0, lastFrame=0;
+for(const city of CITIES)mapCity.add(new Option(city.name[lang],city.id));
+const mapEras=Array.from({length:ERA_COUNT},(_,i)=>{
+  const btn=make('button');
+  btn.type='button';
+  btn.addEventListener('click',()=>{mapEra=i;drawMap();});
+  el('map-eras').append(btn);
+  return btn;
+});
+function mapFrame(t){
+  if(!gallery.open || reduced.matches)return;
+  if(t-lastFrame>65) {
+    scouted.time=t*.001;
+    mapRenderer.draw(scouted);
+    lastFrame=t;
+  }
+  frame=requestAnimationFrame(mapFrame);
+}
+function drawMap(){
+  const city=CITIES.find(c=>c.id===mapCity.value);
+  const progress=loadProgress(),g=scouted=createGame(city.id,mapEra,{difficulty,progress});
+  const title=sceneryName(mapEra,lang);
+  mapEras.forEach((btn,i)=>{
+    btn.setAttribute('aria-pressed',String(i===mapEra));
+    btn.textContent=eraText(i,lang).name;
+  });
+  el('map-kicker').textContent=eraText(mapEra,lang).name+'   /   '+eraText(mapEra,lang).fort;
+  el('map-title').textContent=title;
+  mapCanvas.setAttribute('aria-label',city.name[lang]+' · '+title);
+  const points=g.map.slots.length, starts=g.map.entrances.length, paths=g.map.routes.length;
+  const stats=L(starts+(starts===1?' entry':' entries')+' · '+paths+(paths===1?' path':' paths')+' · '+points+' sites',
+    starts+' 个入口 · '+paths+' 条路线 · '+points+' 个地块');
+  const pressure=make('span');
+  pressure.textContent=copy[lang][difficulty]+' · '+g.totalEnemies+L(' troops',' 名敌人');
+  el('map-details').replaceChildren(stats,pressure);
+  const go=el('map-go');
+  if(g.stageUnlocked) {
+    go.href=missionLink(city.id,mapEra);
+    go.textContent=L('Defend '+city.name.en,'守卫'+city.name.zh);
+  } else {
+    go.removeAttribute('href');
+    go.textContent=L('Preview only','尚未解锁');
+  }
+  mapRenderer.draw(g);
+  remember('view',city.id);
+  remember('era',mapEra);
+}
+function openMap(id,age){
+  mapCity.value=id;
+  mapEra=age;
+  gallery.showModal();
+  drawMap();
+  if(!reduced.matches)frame=requestAnimationFrame(mapFrame);
+}
+gallery.addEventListener('close',()=>{
+  cancelAnimationFrame(frame);
+  const url=new URL(location.href);
+  url.searchParams.delete('view');
+  url.searchParams.set('era',era);
+  try{history.replaceState(null,'',url);}catch{}
+});
+gallery.addEventListener('click',e=>{
+  if(e.target!==gallery)return;
+  const r=gallery.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)gallery.close();
+});
+window.addEventListener('resize',()=>{if(gallery.open)mapRenderer.draw(scouted);});
+mapCity.addEventListener('change',drawMap);
+el('look-ahead').addEventListener('click',e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  openMap('hangzhou',ERA_COUNT-1);
+});
 function applyLanguage() {
   const t=copy[lang];
   document.documentElement.lang=L('en','zh-Hans');
@@ -227,6 +316,11 @@ function applyLanguage() {
   el('mode-picker').setAttribute('aria-label',L('Difficulty','难度'));
   fortPicker.setAttribute('aria-label',L('Fortress city','查看城市的历代城楼'));
   CITIES.forEach((city,i)=>fortPicker.options[i].text=city.name[lang]);
+  CITIES.forEach((city,i)=>mapCity.options[i].text=city.name[lang]);
+  el('map-city').setAttribute('aria-label',L('Preview city','预览城市'));
+  el('map-close').setAttribute('aria-label',L('Close preview','关闭预览'));
+  el('map-eras').setAttribute('aria-label',L('Compare eras','切换时代'));
+  el('look-ahead').href='?'+new URLSearchParams({lang,era:ERA_COUNT-1,view:'hangzhou',difficulty});
   drawGallery();
   el('siege-note').textContent=L('Five waves per siege, with nine seconds to rebuild after each of the first four. Call the next wave early for gold. Hard sends '+counts.hard+' attackers per stage in larger groups with more time between them.',
     '每关五波。前四波清场后各有 9 秒整备，提前开波可赚军资。困难模式每关有 '+counts.hard+' 名敌人，每队人数更多，出兵间隔更长。');
@@ -242,3 +336,5 @@ window.addEventListener('storage',event=>{if(!event.key||isProgressStorageKey(ev
 applyLanguage();
 if ('ResizeObserver' in window) new ResizeObserver(repaint).observe(el('city-grid'));
 else window.addEventListener('resize',repaint);
+
+if(CITIES.some(city=>city.id===params.get('view')))openMap(params.get('view'),era);

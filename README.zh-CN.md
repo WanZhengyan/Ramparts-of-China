@@ -1,6 +1,6 @@
 # 九州城防 · Ramparts of China
 
-一款支持中文和英文的浏览器塔防游戏。从远古锦州的一座投石望台、几名守军和一道木栅开始，打完七个时代的 42 场守城战，最后在守卫未来北京的星环要塞。
+一款支持中文和英文的浏览器塔防游戏。从远古锦州的一座投石望台、几名守军和一道木栅开始，打完七个时代的 42 场守城战，最后在极光映照下守卫未来北京的星环要塞。
 
 **[在 GitHub Pages 开始游戏](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh)** · [原游戏站点](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh) · [实战新手教程](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=zh&tutorial=1) · [English](README.md)
 
@@ -8,17 +8,19 @@
 
 ## 先看看七个时代
 
-首页的工事图鉴展示每张图纸的能力和解锁关卡。点击图纸上的城市就能找到对应战场。
+**杭州实景预览** · [篝火聚落](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh&era=0&view=hangzhou) · [霜雪边关](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh&era=2&view=hangzhou) · [灯火夜市](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh&era=3&view=hangzhou) · [极光新城](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh&era=6&view=hangzhou)
 
-| 时代 | 城防  |
-| --- | ---  |
-| 远古 | 聚落木栅  |
-| 商周 | 夯土城垣  |
-| 秦汉 | 边塞关城  |
-| 唐宋 | 重楼城门  |
-| 明清 | 砖石瓮城  |
-| 现代 | 钢筋混凝土堡  |
-| 未来 | 星环要塞  |
+在首页点选城市缩略图，再切换时代，就能预览战场。尚未解锁的关卡也能查看。你可以比较同一座城市历代的进城路线，也可以横看一个时代的六座城。首页的图纸收藏会显示已经取得的工事，以及其余图纸的解锁关卡。
+
+| 时代 | 城防 | 战场景观 |
+| --- | --- | --- |
+| 远古 | 聚落木栅 | 原野炊烟 |
+| 商周 | 夯土城垣 | 黍田秋收 |
+| 秦汉 | 边塞关城 | 霜雪边关 |
+| 唐宋 | 重楼城门 | 灯火夜市 |
+| 明清 | 砖石瓮城 | 朱墙暮色 |
+| 现代 | 钢筋混凝土堡 | 滨河街区 |
+| 未来 | 星环要塞 | 极光新城 |
 
 ## 战役怎么玩
 
@@ -72,7 +74,8 @@
 | --- | --- |
 | v1 | 最初公开的战役包含六城、六个时代、十二类图纸与三档难度。档案中的 001–200 是内部平衡测试编号。 |
 | v2 | 加入分岔道路、五波攻势、提前呼叫、扩编守军和营地附属医舍，更新战斗界面。 |
-| v3 | 未来时代把战役扩展至 42 关。唐宋、明清、现代和未来陆续加入六种新工事。 |
+| v3 | 未来时代把战役扩展至 42 关。唐宋、明清、现代和未来陆续加入六种新工事，首页增加工事图鉴。 |
+| **v4** | 七套原创战场景观配上各时代的环境光效，首页可互动预览各城各时代的战场。沿用 v3 的战斗平衡。 |
 
 ## 本地运行
 

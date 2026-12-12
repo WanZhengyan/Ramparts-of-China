@@ -25,7 +25,7 @@ Active play scores available plots by the length of all approaching routes under
 
 Across all 42 v3 maps, Hard has 1.42–2.27 times the combined enemy HP of Normal. Hard formations enter farther apart and carry more units across the available routes. Formation intervals above use the authored spawn time, excluding intermissions and the time spent clearing stragglers. Gate values come from standard 50 ms engine substeps.
 
-Release v2 replays its own six-era ledger.
+Release v4 shares the v3 campaign balance, 42 layouts and benchmark ledger. Release v2 replays its own six-era ledger.
 
 ## Reproduce the results
 

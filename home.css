@@ -568,3 +568,58 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
   #era-picker {grid-template-columns:repeat(3,minmax(0,1fr))}
   #era-picker button:last-child {grid-column:1/4}
 }
+
+/* In-engine map inspector */
+.inspect {width:100%;display:block;position:relative;border:0;padding:0;cursor:zoom-in}
+.inspect span {position:absolute;right:9px;bottom:9px;font-weight:600;font-size:.78rem;line-height:1.2;font-family:inherit;background:#142820e6;color:#fff8e4;border:1px solid #efe3b64d;border-radius:5px;padding:6px 10px}
+.inspect:hover span,.inspect:focus-visible span {background:#923c28}
+.inspect:focus-visible {outline-offset:-4px}
+.look-ahead {display:inline-block;margin-top:20px;text-decoration-thickness:1px;font-size:.93rem;text-underline-offset:5px;font-weight:650}
+body:has(#map-gallery[open]) {overflow:hidden}
+#map-gallery {width:min(96vw,1080px);max-width:100%;max-height:96vh;max-height:96dvh;background:#152f2b;color:#faf0d8;border:1px solid #a79670;padding:0;border-radius:12px;overscroll-behavior:contain;box-shadow:0 20px 90px #06140e99}
+#map-gallery::backdrop {background:#0a1a17bd;backdrop-filter:blur(6px)}
+.map-view {background:#0d201f;display:grid;place-items:center;overflow:hidden}
+#map-canvas {display:block;width:min(100%,calc((94vh - 208px) * 5 / 3));width:min(100%,calc((94dvh - 208px) * 5 / 3));aspect-ratio:5/3;height:auto}
+.map-bar,.map-tools {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.map-bar {padding:14px 22px}
+.map-bar h2 {font:500 clamp(1.4rem,2.4vw,2rem)/1.1 Georgia,'Songti SC',serif;letter-spacing:-.015em;margin:3px 0 0}
+.map-bar small {color:#e1c288}
+#map-gallery button,#map-city {appearance:none;font-weight:600;font-size:.94rem;line-height:1.2;font-family:inherit;background:#27453d;color:#fff6dd;border:1px solid #82968666;border-radius:5px;padding:9px 12px;min-height:42px;cursor:pointer}
+#map-gallery button:hover,#map-city:hover {border-color:#f7d79b}
+#map-city {background:#eee3c6;color:#1e332c;font-size:1rem;text-align:center}
+#map-gallery #map-close {width:42px;padding:3px;font-size:1.6rem;line-height:1}
+#map-eras {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:12px 20px 0}
+#map-gallery #map-eras button {padding:5px 2px;font-weight:600}
+#map-gallery #map-eras [aria-pressed=true] {background:#f0cb86;color:#243830}
+#map-details {margin:0;font-size:.94rem;line-height:1.4}
+.map-bottom .btn-primary {background:#f4cb80;color:#172f26;flex-shrink:0;padding:10px 14px;font-size:.92rem}
+.map-bottom a:not([href]) {color:#d4dfcf;background:transparent;border:1px solid #668478}
+@media(max-width:745px) {
+  .map-bar {padding:11px 12px;gap:6px}
+  .map-tools {gap:5px}
+  .map-bar h2 {font-size:1.23rem}
+  .map-bar small {font-size:.72rem}
+  #map-eras {grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 9px 0;gap:5px}
+  #map-eras button:last-child {grid-column:3/5}
+  #map-gallery #map-eras button {font-size:clamp(.68rem,3.4vw,.9rem)}
+  #map-details {font-size:.79rem}
+  #map-city {padding:4px;font-size:.86rem}
+  .map-bottom .btn-primary {font-size:.8rem;padding:9px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #map-gallery[open] {display:grid;grid-template-columns:minmax(0,1fr) min(31%,240px);grid-template-rows:auto 1fr auto;width:99vw;max-height:99dvh}
+  #map-canvas {width:min(100%,160dvh)}
+  .map-view {grid-area:1/1/4/2}
+  .map-bar {flex-wrap:wrap;gap:3px;padding:6px 8px}
+  .map-bar h2 {font-size:1.04rem}
+  .map-bar small,.map-bottom .btn-primary,#map-details {font-size:.74rem}
+  .map-tools {width:100%}
+  #map-eras {grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:2px 8px;align-content:center}
+  #map-gallery #map-eras button {font-size:.73rem;min-height:32px}
+  #map-eras button:last-child {grid-column:1/3}
+  .map-bottom .btn-primary {padding:6px 8px}
+}
+
+#map-details span {display:inline-block;margin-inline-start:1em;color:#efd29c}
+@media(max-width:760px),(max-height:520px){#map-details span{display:block;margin-inline-start:0}}
+#map-city {padding-right:27px;background-image:linear-gradient(45deg,transparent 50%,#375543 50%),linear-gradient(135deg,#375543 50%,transparent 50%);background-position:calc(100% - 14px) center,calc(100% - 9px) center;background-size:5px 5px;background-repeat:no-repeat}

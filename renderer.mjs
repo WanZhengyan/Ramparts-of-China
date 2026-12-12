@@ -1,6 +1,7 @@
 import { WORLD, CITY_BY_ID, getStats } from './engine.mjs';
 import { rallyPoint, defaultRally, guardPosts, lanePosition, canIntercept } from './deployment.mjs';
 import { drawFortModel, compileSpriteMesh } from './models.mjs';
+import { paintEraEnvironment, paintEraAnimation } from './scenery.mjs';
 import { paintCharacterGear } from './characters.mjs';
 
 const { width: W, height: H } = WORLD;
@@ -556,6 +557,7 @@ function landscape(c,map,era) {
   }
   scene.props.sort((a,b)=>a.y-b.y);
   for(const p of scene.props)(treePainters[p.kind]||rock)(c,p.x,p.y,p.s,p.tone);
+  paintEraEnvironment(c,scene,era,'land');
   waterfrontSites(c,scene,era);
   drawRoads(c,scene,era);
   for(const road of roads)spanCrossings(c,scene,road.points,era);
@@ -567,6 +569,7 @@ function landscape(c,map,era) {
       banner(c,x,y,side<0?.78:.6,'#ad513c');
     }
   }
+  paintEraEnvironment(c,scene,era,'lights');
 }
 
 function mountainRange(c,x,y,w,h,seed,palette) {
@@ -1828,6 +1831,7 @@ export function createRenderer(canvas) {
     c.drawImage(terrain,0,0);
     c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
     c.lineJoin='round';c.lineCap='round';
+    if(!thumbnail)paintEraAnimation(c,currentMap,age,g.time||0);
     const selected=resolveId(options.selectedSlot),hover=resolveId(options.hoverSlot);
     occupied=new Map(g.towers.map(t=>[t.slotId,t]));
     const preview=options.rallyPreview;
