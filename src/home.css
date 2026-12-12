@@ -205,6 +205,62 @@ a:focus-visible,button:focus-visible {
   gap: 24px;
 }
 
+/* Keep the optional gallery compact, even on wide monitors. */
+#screenshots {
+  border-top: 1px solid var(--line);
+  margin-top: 28px;
+  scroll-margin-top: 12px;
+}
+#screenshots summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  font-weight: 650;
+  list-style: none;
+}
+#screenshots summary::-webkit-details-marker {display:none}
+#screenshots summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin: 0 5px 4px auto;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#screenshots[open] summary::after {transform:rotate(225deg);margin-bottom:-4px}
+.shot-strip {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,260px));
+  gap: clamp(12px,3vw,36px);
+  justify-content: center;
+  padding-top: 6px;
+}
+.shot-strip a {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+  font-size: .91rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+  cursor: zoom-in;
+}
+.shot-strip img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.shot-strip span::after {content:' ↗';color:#95552f}
+.shot-strip a:hover span {text-decoration:underline;text-underline-offset:4px}
+@media(max-width:580px) {
+  .shot-strip {grid-template-columns:1fr}
+  .shot-strip a {grid-template-columns:min(40%,144px) 1fr;gap:14px;text-align:left}
+}
+
 .city-card {
   display: block;
   text-decoration: none;
