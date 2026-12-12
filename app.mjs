@@ -496,12 +496,13 @@ function refreshLanguage() {
 }
 
 function timeLabel(seconds) {
-  const whole=Math.max(0,Math.ceil(seconds));
+  const whole=Math.max(0,Math.round(seconds));
   return Math.floor(whole/60)+':'+String(whole%60).padStart(2,'0');
 }
 
 function renderClock() {
-  const progress=eraProgress(game), remaining=Math.ceil(progress.remaining);
+  const progress=eraProgress(game);
+  const remaining=game.spawned<game.totalEnemies ? Math.max(1,Math.round(progress.remaining)) : 0;
   const key=[lang,game.cityId,game.era,game.phase,remaining].join('|');
   if(key===lastClock) return;
   lastClock=key;
