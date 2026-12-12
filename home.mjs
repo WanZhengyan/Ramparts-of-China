@@ -1,18 +1,20 @@
 import { CITIES } from './cities.mjs';
 import { createGame, eraText, typeText, getStage, TYPES } from './engine.mjs';
-import { DIFFICULTIES, STAGE_ORDER, BLUEPRINT_COUNT, ERA_COUNT, getNextStage, getStageProgress, getStageRewards,
+import { DIFFICULTIES, STAGE_ORDER, BLUEPRINT_COUNT, ERA_COUNT, getNextStage, getStageProgress, getStageRewards, getBlueprintRequirement,
   getUnlockedBlueprints, loadProgress, isProgressStorageKey } from './campaign.mjs';
 import { paintFortPortrait } from './models.mjs';
-import { createRenderer } from './renderer.mjs';
+import { createRenderer, paintTowerPortrait } from './renderer.mjs';
 
 const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'At the crossroads', date:'December 13, 2026',
+    headline:'Beyond the city walls', crossroads:'At the crossroads',
+    catalog:'Blueprints', catalogLead:'Explore the defenses in unlock order. Choose a city on a blueprint to see the mission that awards it.',
+    expansion:'Six Future missions follow Modern Beijing. Earn the Repeater and Storm Tower in earlier cities, then add drones, a laser beam, electromagnetic pulses and a gravity field to your defenses.', date:'December 13, 2026',
     lead:'Choose a bend for your watchtower. Rally guards at the crossing. Hold six cities to reach the next era.',
     citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. See how the size of the attacking force changes below.',
-    erasTitle:'Six eras of city walls', erasIntro:'Follow one city from timber gates to concrete strongholds. Compare its gatehouse in every era.',
+    erasTitle:'Seven eras of city walls', erasIntro:'Follow one city from timber gates to the Star Ring fortress. Compare its gatehouse in every era.',
     openArt:'View the historical concept art',
     route:'Hold Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing to advance an era. Each city has its own routes, building sites and gatehouse.',
     rally:'Drag guards, riders or a rally flag to a road within the camp’s reach. Upgrade to call in more troops. The infirmary attaches to a garrison or cavalry camp and leaves a site free.',
@@ -24,10 +26,12 @@ const copy = {
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'岔路守城', date:'2026 年 12 月 13 日',
+    headline:'未来六城', crossroads:'岔路守城',
+    catalog:'工事图鉴', catalogLead:'按解锁顺序查看各建筑的作用，点击图纸上的城市可找到对应关卡。',
+    expansion:'守住现代北京后进入未来六城。唐宋起陆续解锁连发楼、风雷台和巡航站，未来用激光塔持续追击强敌，配合电磁塔和引力塔控场。', date:'2026 年 12 月 13 日',
     lead:'在弯道旁立起望台，把守军调到两路交汇处。依次守住六城，带着新图纸进入下一个时代。',
     citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。切换难度即可比较敌军人数和总生命。',
-    erasTitle:'六个时代的城墙', erasIntro:'从木栅聚落到现代堡垒，选一座城，看看它在历代的城门样式。',
+    erasTitle:'七个时代的城墙', erasIntro:'从木栅聚落到星环要塞，选一座城，看看它在历代的城门样式。',
     openArt:'查看历代城防概念图',
     route:'依次守住锦州、西安、成都、杭州、南京和北京，再进入下一个时代。每座城都有自己的道路、地块和城门。',
     rally:'拖动步兵、骑兵或集结旗到营地范围内的道路上，升级兵营可增加守军。医舍直接附建在兵营或骑营上，不再占用独立地块。',
@@ -79,6 +83,8 @@ const cards=CITIES.map(city=>{
   preview.width=1000;
   preview.height=600;
   preview.setAttribute('aria-hidden','true');
+  card.id='mission-'+city.id;
+  card.tabIndex=-1;
   const info=make('div','city-info'), heading=make('div','city-heading');
   const name=make('h3'), region=make('span'), caption=make('div','chapter-status');
   const tactic=make('p'), reward=make('p','reward'), action=make('div','mission-action');
@@ -89,6 +95,38 @@ const cards=CITIES.map(city=>{
   return {city,card,name,region,caption,tactic,reward,action,renderer:createRenderer(preview)};
 });
 
+// Use the actual battle models and economy in the collection. A locked
+// blueprint takes the reader to the map, never into a locked mission.
+const plans=Object.keys(TYPES).map(type=>{
+  const {cityId,era:wonIn,minEra}=getBlueprintRequirement(type);
+  const city=CITIES.find(c=>c.id===cityId);
+  const index=city?STAGE_ORDER.findIndex(s=>s.cityId===cityId && s.era===wonIn):-1;
+  const tile=make('article'), portrait=make('canvas'), name=make('h3');
+  const body=make('p'),status=make('small'), link=make(city?'a':'span','source');
+  portrait.setAttribute('aria-hidden','true');
+  paintTowerPortrait(portrait,type,Math.max(wonIn??0,minEra),2);
+  if(city) {
+    link.href='#mission-'+cityId;
+    link.addEventListener('click',()=>{
+      era=wonIn;
+      remember('era',era);
+      updateCampaign();
+    });
+  }
+  tile.append(portrait,status,name,body,link);
+  return {type,index,tile,name,body,status,city,link,wonIn,minEra};
+}).sort((a,b)=>a.index-b.index);
+el('plans').append(...plans.map(p=>p.tile));
+function labelPlans(owned){
+  for(const {type,tile,name,body,status,city,link,wonIn,minEra} of plans){
+    const text=typeText(type,lang), unlocked=owned.includes(type);
+    tile.classList.toggle('earned',unlocked);
+    status.textContent=(unlocked?L('✓ Owned','✓ 已获得'):L('Locked','未解锁'))+'  ·  '+text.cost+L(' gold',' 军资');
+    name.textContent=text.name;
+    body.textContent=text.desc+(minEra?L(' From '+eraText(minEra,lang).name+' onward.','自'+eraText(minEra,lang).name+'起可用。'):'');
+    link.textContent=city?eraText(wonIn,lang).name+' · '+city.name[lang]+' ↗':L('Starting blueprint','初始图纸');
+  }
+}
 function repaint() {
   for (const entry of cards) if (entry.game) entry.renderer.draw(entry.game);
 }
@@ -102,6 +140,7 @@ function updateCampaign() {
   play.textContent=next?L('Defend '+city.name.en+' · '+eraText(mission.era,'en').name,'守卫'+city.name.zh+' · '+eraText(mission.era,'zh').name):L('Replay Jinzhou','重守锦州');
   el('hero-tutorial').href=missionLink('jinzhou',0)+'&tutorial=1';
   const blueprints=getUnlockedBlueprints(progress);
+  labelPlans(blueprints);
   let cleared=0, modeWins=0;
   eras.forEach((b,i)=>{
     const results=CITIES.map(c=>getStageProgress(progress,c.id,i,difficulty));

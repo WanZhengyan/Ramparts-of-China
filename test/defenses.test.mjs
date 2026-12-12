@@ -251,6 +251,98 @@ test('beacons increase damage to marked targets, including damage over time', ()
   near(before-e.hp,.2*fire.stats.burnDps*multiplier);
 });
 
+function lateTarget(type) {
+  const g=sandbox(ERAS.length-1);
+  assert.ok(build(g,1,type));
+  const t=g.towers[0], slot=g.map.slots[1];
+  const e=isolatedTarget(g,slot.rallyDistance,slot.rallyRouteId,0);
+  e.speed=0;
+  return {g,t,e};
+}
+
+test('repeater subshots are separated in time and followed by a longer reload', {skip:!TYPES.repeater},()=>{
+  const {g,t,e}=lateTarget('repeater');
+  const hp=e.hp;
+  tick(g,.01);
+  near(hp-e.hp,t.stats.damage);
+  tick(g,.07);
+  near(hp-e.hp,t.stats.damage);
+  tick(g,.29);
+  near(hp-e.hp,t.stats.damage*t.stats.burst);
+  tick(g,.8);
+  near(hp-e.hp,t.stats.damage*t.stats.burst);
+});
+
+test('storm bounces to distinct nearby targets with diminishing damage, but cannot cross a large gap', {skip:!TYPES.tempest},()=>{
+  const {g,t,e}=lateTarget('tempest');
+  const p={x:t.x+40,y:t.y};
+  g.enemies=[0,45,200].map((dx,i)=>({...e,id:200+i,...p,x:p.x+dx,distance:100-i,hp:1000}));
+  tick(g,.001);
+  near(1000-g.enemies[0].hp,t.stats.damage);
+  near(1000-g.enemies[1].hp,t.stats.damage*t.stats.jumpPercent/100);
+  near(1000-g.enemies[2].hp,0);
+  assert.deepEqual(g.shots.map(s=>s.link),[0,1]);
+  assert.equal(g.shots[1].fromX,p.x);
+});
+
+test('drones deliver damage after the outbound flight rather than at launch', {skip:!TYPES.drone},()=>{
+  const {g,t,e}=lateTarget('drone');
+  const hp=e.hp;
+  tick(g,.1);
+  assert.equal(e.hp,hp);
+  assert.equal(g.flights.length,1);
+  assert.equal(g.shots[0].type,'drone');
+  tick(g,t.stats.flightTime);
+  near(hp-e.hp,t.stats.damage);
+  assert.equal(g.flights.length,0);
+});
+
+test('laser damage ramps on one target, then restarts at base power on the next target', {skip:!TYPES.laser},()=>{
+  const {g,t,e}=lateTarget('laser'), hp=e.hp;
+  tick(g,.01);
+  near(hp-e.hp,t.stats.damage);
+  tick(g,t.stats.interval+.05);
+  near(hp-e.hp,t.stats.damage*(2+t.stats.beamStep/100));
+  assert.ok(g.shots.some(s=>s.type==='laser'&&s.charge>0));
+  const fresh={...e,id:999,hp:1000};
+  g.enemies=[fresh];
+  tick(g,t.stats.interval+.05);
+  near(1000-fresh.hp,t.stats.damage);
+  assert.equal(t.laserStacks,0);
+});
+
+test('pulse stun stops the affected group and movement resumes after its duration', {skip:!TYPES.pulse},()=>{
+  const {g,t,e}=lateTarget('pulse');
+  const second={...e,id:998,x:e.x+5};
+  g.enemies.push(second); e.speed=second.speed=40;
+  const at=e.distance;
+  tick(g,.1);
+  near(e.distance,at);near(second.distance,at);
+  assert.ok(e.stunTime>0 && second.stunTime>0);
+  assert.equal(g.shots.at(-1).radius,t.stats.pulseRadius);
+  sell(g,t.slotId);
+  tick(g,t.stats.stunDuration+.2);
+  assert.ok(e.distance>at);
+  assert.equal(e.stunTime,0);
+});
+
+test('gravity persists after tower sale and its slow and damage end when the field expires', {skip:!TYPES.gravity},()=>{
+  const {g,t,e}=lateTarget('gravity');
+  e.speed=9;
+  const at=e.distance,hp=e.hp,stats=t.stats;
+  tick(g,.2);
+  assert.ok(e.inGravity);
+  near(hp-e.hp,stats.fieldDps*.2);
+  near(e.distance-at,9*.2*(1-stats.gravitySlow/100));
+  assert.equal(g.fields.length,1);
+  sell(g,t.slotId);
+  tick(g,stats.fieldDuration+.1);
+  assert.equal(g.fields.length,0);
+  assert.equal(e.inGravity,false);
+  const finalHp=e.hp, distance=e.distance;
+  tick(g,.4);near(e.hp,finalHp);near(e.distance-distance,9*.4);
+});
+
 test('company upgrades add defenders, retain surviving identities, and share the camp site with a removable medical wing',()=>{
   const g=sandbox();g.gold=2000;
   assert.ok(build(g,4,'barracks'));

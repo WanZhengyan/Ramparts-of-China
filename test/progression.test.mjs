@@ -244,3 +244,26 @@ test('historic medals cannot pre-clear future maps or open them with missing ear
     assert.ok(!score.unlocked && !score.cleared);
   }
 });
+
+test('a six-era save can wrap into Future and spend late blueprints on the next mission',{skip:ERA_COUNT<7},()=>{
+  const store=memoryStorage();
+  let p=createProgress();
+  for(const {cityId,era} of STAGE_ORDER.slice(0,36)) p=recordVictory(p,cityId,era,11,'old-play','hard');
+  saveProgress(p,store);
+  p=loadProgress(store);
+  assert.deepEqual(getNextStage(p),{cityId:'jinzhou',era:6});
+  assert.equal(getStageProgress(p,'beijing',5,'hard').bestLives,11);
+  for (const [id,min] of [['repeater',3],['tempest',4],['drone',5],['laser',6]]) {
+    assert.ok(getAvailableBlueprints(p,min).includes(id));
+    assert.ok(!getAvailableBlueprints(p,min-1).includes(id));
+  }
+  assert.ok(!getAvailableBlueprints(p,6).includes('pulse'));
+  for(const {cityId,era} of STAGE_ORDER.slice(36)) {
+    p=recordVictory(p,cityId,era,14,'future-'+cityId,'normal');
+    assert.ok(getAvailableBlueprints(p,6).includes('pulse'));
+    if(cityId==='chengdu') assert.ok(getAvailableBlueprints(p,6).includes('gravity'));
+  }
+  assert.equal(getUnlockedBlueprints(p).length,18);
+  saveProgress(p,store);
+  assert.equal(getNextStage(loadProgress(store)),null);
+});

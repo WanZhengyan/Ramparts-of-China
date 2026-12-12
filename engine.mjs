@@ -13,6 +13,7 @@ const eraCatalog = [
   { name: '唐宋', en: 'Tang–Song', fort: '重楼城门', units: { archer: '神臂弩台', artillery: '霹雳砲台', barracks: '巡城营', fire:'流火楼', frost:'云雾台', drum:'军乐鼓楼', stable:'巡骑营', ballista:'劲弩床台', volley:'飞矢楼', mint:'市舶钱庄', infirmary:'惠民药局', beacon:'传烽楼' } },
   { name: '明清', en: 'Ming–Qing', fort: '砖石瓮城', units: { archer: '鸟铳楼', artillery: '城防炮台', barracks: '城门兵营', fire:'赤焰楼', frost:'霜华台', drum:'城门鼓楼', stable:'巡城马营', ballista:'城楼巨弩', volley:'齐射楼', mint:'城门钱庄', infirmary:'营医所', beacon:'望旗楼' } },
   { name: '现代', en: 'Modern', fort: '钢筋混凝土堡', units: { archer: '警戒哨塔', artillery: '支援炮塔', barracks: '驻防哨所', fire:'赤焰哨塔', frost:'冰雾哨塔', drum:'节律中继站', stable:'骑巡站', ballista:'贯星哨台', volley:'群星阵台', mint:'补给站', infirmary:'救护站', beacon:'标记哨' } },
+  {name:'未来',en:'Future',fort:'星环要塞',units:{archer:'光矢哨塔',artillery:'星坠炮台',barracks:'星城守备营',fire:'恒焰台',frost:'极光台',drum:'协同枢纽',stable:'疾行骑巡营',ballista:'轨迹弩台',volley:'群星阵列',mint:'资源中枢',infirmary:'再生医疗舱',beacon:'星标信号站'}},
 ];
 const typeCatalog = {
   archer: { name: '哨塔', cost: 45, desc: '快速单体攻击，优先拦截最靠前的敌人。' },
@@ -27,9 +28,19 @@ const typeCatalog = {
   mint: { name:'钱坊', cost:50, desc:'范围内发生击杀时额外获得军资，重叠钱坊取最高值。' },
   infirmary: { name:'医舍', cost:55, desc:'附建于兵营或骑营，定期治疗附近受伤的守军。' },
   beacon: { name:'号台', cost:60, desc:'标记敌人，使其短时间内受到更多伤害。' },
+  repeater:{name:'连发楼',cost:78,desc:'短时间内连续攻击，随后重新装填。'},
+  tempest:{name:'风雷台',cost:94,desc:'雷光在相邻敌人间依次传导。'},
+  drone:{name:'巡航站',cost:102,desc:'派出巡航机跨越大片区域，在抵达目标后攻击。'},
+  laser:{name:'激光塔',cost:108,desc:'对同一目标持续照射，逐渐提高光束伤害。'},
+  pulse:{name:'电磁塔',cost:104,desc:'电磁脉冲暂时击晕一片区域内的敌人。'},
+  gravity:{name:'引力塔',cost:118,desc:'在路面生成引力场，对停留其中的敌人持续减速并造成伤害。'},
 };
 export const TYPES = Object.fromEntries(Object.entries(typeCatalog).filter(([key])=>getBlueprintRequirement(key)));
 export const ERAS = eraCatalog.slice(0,ERA_COUNT);
+const lateTypeIds=['repeater','tempest','drone','laser','pulse','gravity'];
+for (const era of ERAS) {
+  for (const key of lateTypeIds) if (TYPES[key]) era.units[key]=TYPES[key].name;
+}
 
 // Legacy single-map exports use the opening campaign's battlefield.
 export const PATH = CITIES[0].path;
@@ -60,6 +71,12 @@ const englishTypes = {
   mint: { name:'Mint', desc:'Pays a bounty for nearby kills. Only the strongest mint pays.' },
   infirmary: { name:'Infirmary', desc:'Attaches to a garrison or cavalry camp to heal nearby wounded defenders.' },
   beacon: { name:'Signal Beacon', desc:'Marks enemies so all incoming hits deal more damage.' },
+  repeater:{name:'Repeater',desc:'Fires a rapid burst, then reloads before its next burst.'},
+  tempest:{name:'Storm Tower',desc:'Lightning leaps from one enemy to nearby targets.'},
+  drone:{name:'Drone Station',desc:'Launches a long-range sortie that hits on arrival.'},
+  laser:{name:'Laser Tower',desc:'A continuous beam deals increasing damage against the same target.'},
+  pulse:{name:'EMP Tower',desc:'An electromagnetic pulse briefly stuns enemies around the impact.'},
+  gravity:{name:'Gravity Tower',desc:'Creates a persistent field that slows and damages enemies within it.'},
 };
 
 export function eraText(index, lang='en') {
@@ -214,6 +231,12 @@ export function createGame(cityId='jinzhou',era=0,options={}) {
 }
 
 const combatProfiles = {
+  repeater: {role:'ranged',range:133,rangeGrowth:7,damage:5.5,interval:1.58},
+  tempest: {role:'ranged',range:132,rangeGrowth:8,damage:17,interval:1.68},
+  drone: {role:'ranged',range:209,rangeGrowth:10,damage:27,interval:2.16},
+  laser: {role:'ranged',range:145,rangeGrowth:8,damage:5,interval:.31},
+  pulse: {role:'ranged',range:139,rangeGrowth:7,damage:7,interval:2.65},
+  gravity: {role:'ranged',range:137,rangeGrowth:8,damage:0,interval:3.5},
   archer: { role:'ranged', range:137, rangeGrowth:8, damage:10, interval:.84 },
   artillery: { role:'ranged', range:129, rangeGrowth:8, damage:18, interval:2.25, splash:54 },
   barracks: { role:'troop', range:84, rangeGrowth:0, damage:6, interval:.93, troops:3, troopHp:47, intercept:12, respawn:5 },
@@ -267,6 +290,16 @@ export function getStats(g,type,level=1,slotId=null) {
   const boost = base.role === 'ranged' ? nearbyBoost(g,g.map.slots[slotId]) : 0;
   stats.interval = base.interval/(1+boost/100);
   if (base.role === 'ranged') stats.boostPercent = boost;
+  if (type==='repeater') { stats.burst=2+level;stats.burstGap=.16/(1+boost/100); }
+  if (type==='tempest') { stats.chain=1+level;stats.chainReach=67+4*(level-1);stats.jumpPercent=78; }
+  if (type==='drone') stats.flightTime=.55;
+  if (type==='laser') { stats.beamStep=22+4*(level-1);stats.beamLimit=5; }
+  if (type==='pulse') { stats.pulseRadius=44+5*(level-1);stats.stunDuration=1+.16*(level-1); }
+  if (type==='gravity') {
+    delete stats.damage;
+    stats.fieldRadius=47+5*(level-1);stats.fieldDps=5.8*power;stats.fieldDuration=2.3+.2*(level-1);
+    stats.gravitySlow=30+7*(level-1);
+  }
   if (base.splash) stats.splash = base.splash;
   if (base.burnDps) {
     stats.burnDps = base.burnDps*power;
@@ -494,8 +527,54 @@ function fireBolt(g,tower,target) {
   shot(g,tower,{x:tower.x+dx*tower.range,y:tower.y+dy*tower.range},.24);
 }
 
+function discharge(g,tower,enemy) {
+  const a=tower.stats;
+  tower.cooldown=a.interval;
+  if (tower.type==='repeater') {
+    if (!tower.burstRemaining) tower.burstRemaining=a.burst;
+    hit(enemy,a.damage);
+    shot(g,tower,enemy,.16);
+    if (--tower.burstRemaining>0) tower.cooldown=a.burstGap;
+  } else if (tower.type==='tempest') {
+    let victim=enemy,source=tower,damage=a.damage;
+    const used=new Set();
+    for (let link=0;victim && link<a.chain;link++) {
+      hit(victim,damage);
+      shot(g,tower,victim,.28,{fromX:source.x,fromY:source===tower?source.y-10:source.y,link});
+      used.add(victim.id);source=victim;victim=null;
+      let nearest=a.chainReach*a.chainReach;
+      for (const candidate of g.enemies) {
+        if (candidate.hp<=0 || used.has(candidate.id)) continue;
+        const gap=(source.x-candidate.x)**2+(source.y-candidate.y)**2;
+        if (gap<=nearest) {nearest=gap;victim=candidate;}
+      }
+      damage*=a.jumpPercent/100;
+    }
+  } else if (tower.type==='drone') {
+    g.flights.push({targetId:enemy.id,damage:a.damage,remaining:a.flightTime});
+    shot(g,tower,enemy,2*a.flightTime,{targetId:enemy.id});
+  } else if (tower.type==='laser') {
+    tower.laserStacks=tower.beamTarget===enemy.id ? Math.min(a.beamLimit,(tower.laserStacks??0)+1) : 0;
+    tower.beamTarget=enemy.id;
+    hit(enemy,a.damage*(1+a.beamStep*tower.laserStacks/100));
+    shot(g,tower,enemy,a.interval+.015,{charge:tower.laserStacks/a.beamLimit});
+  } else if (tower.type==='pulse') {
+    for (const target of g.enemies) {
+      if (target.hp>0 && (target.x-enemy.x)**2+(target.y-enemy.y)**2<=a.pulseRadius*a.pulseRadius) {
+        hit(target,a.damage);target.stunTime=Math.max(target.stunTime,a.stunDuration);
+      }
+    }
+    shot(g,tower,enemy,.45,{radius:a.pulseRadius});
+  } else {
+    g.fields.push({type:'gravity',slotId:tower.slotId,x:enemy.x,y:enemy.y,radius:a.fieldRadius,
+      life:a.fieldDuration,maxLife:a.fieldDuration,dps:a.fieldDps,slow:a.gravitySlow/100});
+    shot(g,tower,enemy,.35,{radius:a.fieldRadius});
+  }
+}
+
 function fire(g,tower,enemy) {
   const stats=tower.stats;
+  if (lateTypeIds.includes(tower.type)) {discharge(g,tower,enemy);return;}
   if (stats.pierce) {
     fireBolt(g,tower,enemy);
   } else if (stats.targets) {
@@ -559,6 +638,7 @@ function towersAct(g,dt) {
     let target=null,best=-Infinity;
     for (const e of g.enemies) {
       if (e.hp<=0 || (e.x-t.x)**2+(e.y-t.y)**2>t.range**2) continue;
+      if (t.type==='laser' && t.beamTarget===e.id) {target=e;break;}
       const fresh=(t.type==='fire' && !e.burnTime) || (t.type==='frost' && !e.slowTime) || (role==='marker' && !e.markTime);
       const score=-(routeLength(g,e)-e.distance)+(fresh ? 10000 : 0);
       if (score>best) {
@@ -567,6 +647,7 @@ function towersAct(g,dt) {
       }
     }
     if (target) fire(g,t,target);
+    else if(t.type==='laser') {t.beamTarget=null;t.laserStacks=0;}
   }
 }
 

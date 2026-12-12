@@ -1,10 +1,24 @@
 # Ramparts of China · 九州城防
 
-Defend six cities before entering the next era. Each of the 36 stages has five waves and three difficulties.
+A bilingual browser tower defense game. Start with a slinger and a handful of guards outside a wooden stockade. The 42nd and final siege takes place at Beijing’s Orbital Citadel.
 
 **[Play on GitHub Pages](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=en)** · [Original game site](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=en) · [Interactive tutorial](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=en&tutorial=1) · [简体中文](README.zh-CN.md)
 
 ![An illustrated Chinese gatehouse overlooking a river and an arched stone bridge](assets/ramparts-landscape.webp)
+
+## Explore the seven eras
+
+On the homepage, select a city on a blueprint to find the mission that awards it.
+
+| Era | Fortress  |
+| --- | ---  |
+| Prehistory | Village Stockade  |
+| Shang–Zhou | Rammed-Earth Wall  |
+| Qin–Han | Frontier Gate  |
+| Tang–Song | Gatehouse Towers  |
+| Ming–Qing | Brick Barbican  |
+| Modern | Concrete Stronghold  |
+| Future | Orbital Citadel  |
 
 ## Play the campaign
 
@@ -40,9 +54,15 @@ A first victory at the listed stage grants a permanent blueprint. Each reward is
 | Shang–Zhou · Beijing | Ballista | Pierce enemies in a straight line. |
 | Qin–Han · Chengdu | Frost Tower | Slow passing enemies. |
 | Qin–Han · Nanjing | Infirmary | Attach to a camp and heal nearby guards. |
+| Tang–Song · Xi’an | Repeater | Fire a rapid burst, then reload. |
 | Tang–Song · Hangzhou | Volley Tower | Hit several different targets at once. |
 | Ming–Qing · Xi’an | Mint | Earn bonus coins from nearby kills. |
+| Ming–Qing · Chengdu | Storm Tower | Chain lightning between nearby enemies. |
 | Modern · Jinzhou | Signal Beacon | Mark an enemy to amplify incoming damage. |
+| Modern · Xi’an | Drone Station | Launch a long-range attack that hits on arrival. |
+| Modern · Beijing | Laser Tower | Build up beam damage while tracking one target. |
+| Future · Jinzhou | EMP Tower | Briefly stun a group with a pulse. |
+| Future · Chengdu | Gravity Tower | Leave a field that slows and damages enemies inside. |
 
 ## Saves and releases
 
@@ -52,6 +72,7 @@ Campaign progress is saved in this browser for the site you played on. Return to
 | --- | --- |
 | v1 | Original public campaign with six cities, six eras, twelve blueprints and three difficulty settings. The archived numbers 001–200 identify internal balance revisions. |
 | v2 | Split roads, five distinct waves with early calls, larger garrisons, camp medical wings and a revised battle interface. |
+| v3 | The Future era expanded the campaign to 42 stages. Six additional defenses arrived across Tang–Song, Ming–Qing, Modern and Future. |
 
 ## Run locally
 
@@ -61,14 +82,14 @@ Serve the repository root with Python 3 and open the local game. The browser cli
 python3 -m http.server 8000
 ```
 
-Run the game tests and the campaign balance replay with Node.js 20 or newer. The final command inspects the three difficulty settings for Modern Beijing. [Balance methods and recorded results](docs/balance.md)
+Run the game tests and the campaign balance replay with Node.js 20 or newer. The final command inspects the three difficulty settings for Future Beijing. [Balance methods and recorded results](docs/balance.md)
 
 ```sh
 node --test
 node scripts/balance/run.mjs verify
-node scripts/balance/run.mjs inspect beijing-5
+node scripts/balance/run.mjs inspect beijing-6
 ```
 
 ## Credits
 
-Ramparts of China is an original game developed in the **wanzhengyan/Jinzhou-Ramparts** project. Its city maps, fortress models, landscapes and defense designs draw on Chinese architectural history. The early fortress concept sheet shows how the historical gate designs began. [Project and contributors](https://github.com/wanzhengyan/Jinzhou-Ramparts) · [Fortress concept art](assets/fortress-eras.webp)
+Ramparts of China is an original game developed in the **wanzhengyan/Jinzhou-Ramparts** project. Its city maps, fortress models, landscapes and defense designs draw on Chinese architectural history. The Future chapter imagines a seventh era. The early fortress concept sheet shows how the historical gate designs began. [Project and contributors](https://github.com/wanzhengyan/Jinzhou-Ramparts) · [Fortress concept art](assets/fortress-eras.webp)

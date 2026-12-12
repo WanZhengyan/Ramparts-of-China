@@ -1,10 +1,24 @@
 # 九州城防 · Ramparts of China
 
-守住六城，再进入下一个时代。战役共 36 关，每关包含五波敌军和三档难度。
+一款支持中文和英文的浏览器塔防游戏。从远古锦州的一座投石望台、几名守军和一道木栅开始，打完七个时代的 42 场守城战，最后在守卫未来北京的星环要塞。
 
 **[在 GitHub Pages 开始游戏](https://wanzhengyan.github.io/Jinzhou-Ramparts/?lang=zh)** · [原游戏站点](https://ramparts-of-china.gifteddream3.chatgpt.site/?lang=zh) · [实战新手教程](https://wanzhengyan.github.io/Jinzhou-Ramparts/play.html?city=jinzhou&era=0&lang=zh&tutorial=1) · [English](README.md)
 
 ![一座中国城楼俯瞰河面，石拱桥通向城门](assets/ramparts-landscape.webp)
+
+## 先看看七个时代
+
+首页的工事图鉴展示每张图纸的能力和解锁关卡。点击图纸上的城市就能找到对应战场。
+
+| 时代 | 城防  |
+| --- | ---  |
+| 远古 | 聚落木栅  |
+| 商周 | 夯土城垣  |
+| 秦汉 | 边塞关城  |
+| 唐宋 | 重楼城门  |
+| 明清 | 砖石瓮城  |
+| 现代 | 钢筋混凝土堡  |
+| 未来 | 星环要塞  |
 
 ## 战役怎么玩
 
@@ -40,9 +54,15 @@
 | 商周 · 北京 | 贯阵台 | 沿直线穿透多个敌人。 |
 | 秦汉 · 成都 | 寒雾台 | 降低敌军移动速度。 |
 | 秦汉 · 南京 | 医舍 | 附建于营地，治疗附近受伤的守军。 |
+| 唐宋 · 西安 | 连发楼 | 快速连续攻击，随后装填。 |
 | 唐宋 · 杭州 | 齐射台 | 一次攻击多个不同的目标。 |
 | 明清 · 西安 | 钱坊 | 附近敌人被击败时额外获得军资。 |
+| 明清 · 成都 | 风雷台 | 雷光在相邻的敌人之间传导。 |
 | 现代 · 锦州 | 号台 | 标记敌人，使其受到更多伤害。 |
+| 现代 · 西安 | 巡航站 | 派出巡航机，抵达远处目标后攻击。 |
+| 现代 · 北京 | 激光塔 | 持续照射同一目标时，伤害逐渐提高。 |
+| 未来 · 锦州 | 电磁塔 | 用脉冲短暂击晕一群敌人。 |
+| 未来 · 成都 | 引力塔 | 在路面留下引力场，使其中的敌人减速并持续受伤。 |
 
 ## 存档与版本
 
@@ -52,6 +72,7 @@
 | --- | --- |
 | v1 | 最初公开的战役包含六城、六个时代、十二类图纸与三档难度。档案中的 001–200 是内部平衡测试编号。 |
 | v2 | 加入分岔道路、五波攻势、提前呼叫、扩编守军和营地附属医舍，更新战斗界面。 |
+| v3 | 未来时代把战役扩展至 42 关。唐宋、明清、现代和未来陆续加入六种新工事。 |
 
 ## 本地运行
 
@@ -61,14 +82,14 @@
 python3 -m http.server 8000
 ```
 
-使用 Node.js 20 或更新版本运行游戏测试和战役平衡复现。最后一条命令可以查看现代北京在三档难度下的模拟结果。[平衡测试方法与实测记录](docs/balance.md)
+使用 Node.js 20 或更新版本运行游戏测试和战役平衡复现。最后一条命令可以查看未来北京在三档难度下的模拟结果。[平衡测试方法与实测记录](docs/balance.md)
 
 ```sh
 node --test
 node scripts/balance/run.mjs verify
-node scripts/balance/run.mjs inspect beijing-5
+node scripts/balance/run.mjs inspect beijing-6
 ```
 
 ## 制作
 
-《九州城防》由 **wanzhengyan/Jinzhou-Ramparts** 项目开发。城市路线、城楼模型、战场景观与防御工事均为游戏原创，以中国建筑史为创作参考。早期城防概念图记录了历代城门的设计起点。[项目与贡献者](https://github.com/wanzhengyan/Jinzhou-Ramparts) · [城防概念图](assets/fortress-eras.webp)
+《九州城防》由 **wanzhengyan/Jinzhou-Ramparts** 项目开发。城市路线、城楼模型、战场景观与防御工事均为游戏原创，以中国建筑史为创作参考。未来篇则设想了第七个时代。早期城防概念图记录了历代城门的设计起点。[项目与贡献者](https://github.com/wanzhengyan/Jinzhou-Ramparts) · [城防概念图](assets/fortress-eras.webp)

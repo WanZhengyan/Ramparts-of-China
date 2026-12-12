@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#263c31">
-  <meta name="description" content="Defend six Chinese cities in a free browser tower defense game. Build towers and garrisons from prehistory to the modern era.">
+  <meta name="description" content="Defend six Chinese cities in a free browser tower defense game. Build towers and garrisons from prehistory to the future.">
   <title>Ramparts of China · City tower defense</title>
   <link rel="icon" href="./assets/gate.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./assets/ramparts-landscape.webp">
   <link rel="stylesheet" href="./home.css">
 </head>
 <body>
-<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/gate.svg" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#eras" data-key="forts">City walls</a><a href="#updates" data-key="updates">Updates</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
+<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/gate.svg" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#blueprints" data-key="catalog">Blueprints</a><a href="#eras" data-key="forts">City walls</a><a href="#updates" data-key="updates">Updates</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-paint" aria-hidden="true"></div>
-    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong>v2</strong><span data-key="headline">At the crossroads</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div></div></div>
+    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong>v3</strong><span data-key="headline">Beyond the city walls</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div></div></div>
   </section>
   <section id="cities" class="city-section wrap" aria-labelledby="cities-title">
     <div class="section-head"><h2 id="cities-title" data-key="citiesTitle">Choose your battlefield</h2>
@@ -26,12 +26,18 @@
     </div>
     <div id="city-grid" class="city-grid"></div>
   </section>
-  <section id="eras" class="era-section" aria-labelledby="eras-title"><div class="era-wrap wrap"><div class="era-copy"><h2 id="eras-title" data-key="erasTitle">Six eras of city walls</h2><p data-key="erasIntro">New gatehouses and roads await at each turn of the campaign.</p><select id="fort-city" aria-label="Fortress city"></select><a class="art-link" href="./assets/fortress-eras.webp" data-key="openArt">View the full illustration</a></div><div id="atlas"></div></div></section>
+  <section class="catalog wrap" id="blueprints" aria-labelledby="catalog-title">
+    <div class="section-head"><h2 id="catalog-title" data-key="catalog"></h2><p data-key="catalogLead"></p></div>
+    <div id="plans"></div>
+  </section>
+  <section id="eras" class="era-section" aria-labelledby="eras-title"><div class="era-wrap wrap"><div class="era-copy"><h2 id="eras-title" data-key="erasTitle">Seven eras of city walls</h2><p data-key="erasIntro">New gatehouses and roads await at each turn of the campaign.</p><select id="fort-city" aria-label="Fortress city"></select><a class="art-link" href="./assets/fortress-eras.webp" data-key="openArt">View the full illustration</a></div><div id="atlas"></div></div></section>
   <section class="updates wrap" id="updates" aria-labelledby="updates-title">
     <div><h2 id="updates-title" data-key="updates">Updates</h2>
       <p><time datetime="2026-12-13" data-key="date">December 13, 2026</time></p></div>
     <article>
-      <h3><span>v2</span> <span data-key="headline">At the crossroads</span></h3>
+      <h3><span>v3</span> <span data-key="headline">Beyond the city walls</span></h3>
+      <p data-key="expansion"></p>
+      <h3><span>v2</span> <span data-key="crossroads"></span></h3>
       <p data-key="route"></p><p id="siege-note"></p><p data-key="rally"></p><p data-key="fortNote"></p>
       <details><summary data-key="records"></summary><p data-key="saves"></p>
       </details>
