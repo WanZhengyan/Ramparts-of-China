@@ -676,6 +676,207 @@ function future(m,id,p){
   futureForts[id](m,p,f);
 }
 
+// The main city seat uses the portrait above. Its companion exits keep the
+// same ground and materials but have their own courtyards, skyline and uses.
+const districts={
+  jinzhou:{watch:[8,19,1.06],wall:1.00,corner:12,signal:'lantern',colors:['#a46651','#7c6660']},
+  xian:   {watch:[-3,16,.93],wall:1.10,corner:10,signal:'terrace',colors:['#b37e52','#a16d56']},
+  chengdu:{watch:[-8,20,.95],wall:.84,corner:11,signal:'bamboo',colors:['#58917e','#757e5d']},
+  hangzhou:{watch:[4,18,1.02],wall:.80,corner:9,signal:'pagoda',colors:['#789a9b','#8c7482']},
+  nanjing:{watch:[-9,19,1.05],wall:1.20,corner:15,signal:'bastion',colors:['#947985','#9a665a']},
+  beijing:{watch:[0,19,1.03],wall:1.00,corner:12,signal:'drum',colors:['#b99856','#a5614e']}
+};
+
+function districtPlan(id,exit,age){
+  const city=cityPlans[id],cfg=districts[id],[l,r,d]=city.bounds;
+  const watch=exit===1;
+  return {...city,bounds:[l*(watch?.72:.96),r*(watch?.78:.94),d*(watch?.86:.94)],
+    accent:cfg.colors[exit-1],
+    tile:id==='beijing'&&age===4?'#bb9754':id==='hangzhou'&&watch?'#54777b':city.tile};
+}
+
+function districtWall(m,p,age,height){
+  const [l,r,d]=p.bounds;
+  if(age===0){
+    picketLine(m,[l,1],[-6,1],5.5,p);
+    picketLine(m,[6,1],[r,1],5.5,p);
+    picketLine(m,[l,1],[l,d],5,p);picketLine(m,[r,1],[r,d],5,p);
+    picketLine(m,[l,d],[r,d],4.3,p);
+    for(const x of [-5.1,5.1])m.column(x,.8,0,1.25,1.05,8.4,p.wood,6);
+    m.beam([-6.5,.8,8],[6.5,.8,8.4],.95,p.trim,6);
+    return;
+  }
+  const material=age===1?p.earth:age===5?'#a6afa1':p.stone;
+  enclosure(m,p,height,material,{earth:age===1,battlements:age>=2&&age<=4,wing:7,thick:age===1?4.5:3.7,front:1.9});
+  port(m,0,-.2,14,5.4,height+1, p,material,{arch:age>=2&&age<=4});
+  if(age===3||age===4)roof(m,0,2.2,height+2,17.5,7.4,2.9,p.tile,{curve:1.2,edge:p.trim});
+  else if(age===5)facetedDeck(m,0,2.2,height+1.8,16.7,6.3,1.2,'#7c9489',-.2,.7);
+}
+
+function signalLantern(m,x,y,z,size,p){
+  m.column(x,y,z,size,1.02*size,1.3,p.trim,8);
+  m.column(x,y,z+1.3,size*.72,size*.70,3.4,'#e7b976',8);
+  m.column(x,y,z+4.7,size*1.04,size*.44,1.65,p.tile,8);
+}
+
+function meshDish(m,x,y,z,r,p){
+  m.beam([x-1.8,y,z-3.2],[x+.3,y,z+1],.75,p.tile,6);
+  const center=[x,y,z+.5];
+  const ring=Array.from({length:12},(_,i)=>{
+    const a=FULL*i/12;
+    return [x+r*Math.cos(a),y+.5+r*.57*Math.sin(a),z+2.3+r*.74*Math.sin(a)];
+  });
+  for(let i=0;i<ring.length;i++)m.face([center,ring[i],ring[(i+1)%ring.length]],i%3?p.stone:'#c1cdba',.27,0,true);
+  m.beam(center,[x+.3,y-2.4,z+4.25],.36,p.trim,5);
+}
+
+function watchCompound(m,id,p,age){
+  const {watch:[x,y,k],signal}=districts[id],[l,r,d]=p.bounds;
+  const wallHeight=(age===1?6.3:age===5?6.9:age===4?10:8.4)*districts[id].wall;
+  if(age===6){
+    const f=futureFinish[id];
+    moonGate(m,p,f,id);
+    const h=23*k;
+    facetedDeck(m,x,y,0,18,15,4,f.alloy,-1.1);
+    m.column(x,y,4,6.3,3.6,h,f.shell,signal==='terrace'?4:8);
+    m.column(x,y,4+h,4,9.8,3.2,f.glass,8);
+    m.column(x,y,7.2+h,9.9,9.1,1.1,f.light,8);
+    m.column(x,y,8.3+h,8.4,6.6,3.1,f.alloy,8);
+    const top=11.4+h;
+    if(signal==='bamboo'){
+      for(const sign of [-1,1])bambooBlade(m,[x,y,top],sign*10,sign*3,6.4,2.5,f);
+      crystalSpire(m,x,y,top,2.4,6,f);
+    }else if(signal==='pagoda'||signal==='drum'){
+      m.column(x,y,top,4.7,3.7,3.8,f.glass,8);
+      m.column(x,y,top+3.8,7.5,2.8,2.4,f.shell,8);
+      crystalSpire(m,x,y,top+6.2,1.8,2.4,f);
+    }else if(signal==='bastion'){
+      meshDish(m,x,y,top+2.1,6.6,{...p,stone:f.shell,tile:f.alloy});
+    }else if(signal==='terrace'){
+      for(const sign of [-1,1])m.beam([x+sign*4,y,top],[x+sign*2.4,y,top+5.6],.98,f.alloy,5);
+      roof(m,x,y,top+5.6,12.7,6.2,1.8,f.shell,{curve:1.4,edge:f.light});
+    }else crystalSpire(m,x,y,top,4,7.5,f);
+    facetedDeck(m,l+7,9,0,8.3,9,5,f.alloy,-.5,1);
+    m.column(l+7,9,5,2,1.8,2.4,f.light,6);
+    return;
+  }
+  districtWall(m,p,age,wallHeight);
+  const h=(age===0?16:age===1?17:age===2?20:age===4?28:age===5?24:23)*k;
+  if(age<=1||signal==='bamboo'&&age<5){
+    const material=age===0?p.wood: p.earth;
+    if(age===1)m.block(x,y,0,15,13,3.6,material,1);
+    const floor=age===1?3.6:0;
+    for(const sx of [-1,1])for(const sy of [-1,1]){
+      m.beam([x+sx*6.1,y+sy*5.4,floor],[x+sx*4.2,y+sy*3.8,h],age===0?.95:1.12,p.wood,6);
+    }
+    m.beam([x-5.1,y-4.4,floor+1.4],[x+4.1,y-3.87,h-1.3],.69,p.trim,5);
+    m.beam([x+5.1,y-4.4,floor+1.4],[x-4.1,y-3.87,h-1.3],.64,p.trim,5);
+  }else if(signal==='terrace'||signal==='bastion'){
+    const mat=age===5?'#a2a99e':signal==='terrace'?p.earth:p.stone;
+    m.block(x,y,0,18,15,h*.40,mat,1);
+    m.block(x,y,h*.4,14,12,h*.34,mat,.75);
+    m.block(x,y,h*.74,10.5,9,h*.26,mat,.5);
+  }else{
+    const mat=age===5?'#a4b1a5':p.stone;
+    m.column(x,y,0,7.6,5.4,h,mat,signal==='pagoda'?8:signal==='lantern'?10:4);
+    m.column(x,y,h*.51,6.7,6.4,1.25,p.trim,signal==='drum'?4:8);
+  }
+  m.block(x,y,h,14.5,12.6,1.55,age===5?'#748b86':p.wood,.1);
+  if(age===5){
+    serviceBlock(m,x,y,h+1.6,11.8,10,6.6,'#adbaaf','#608581','#899d95');
+    if(signal==='lantern')signalLantern(m,x,y,h+8.95,3.9,p);
+    else if(signal==='bamboo'||signal==='drum')mast(m,x,y,h+8.95,7.1,p);
+    else meshDish(m,x,y,h+10.8,4.8,p);
+  }else{
+    const tier=(signal==='pagoda'||signal==='drum')&&age>1 || age===4&&signal==='terrace';
+    stiltHall(m,x,y,h+1.55,12,9.9,4.7,p,{stilt:0,tier,thatched:age<=1,curve:age>=3?1.55:.7});
+    if(signal==='lantern'&&age>=2)signalLantern(m,x,y,h+9.85,2.75,p);
+    else if(!tier)pennant(m,x+.1,y+.2,h+9.65,6.1,p,1);
+  }
+  const wingX=x>0?l+5:r-5;
+  if(age===5)serviceBlock(m,wingX,9,0,8,8,5.2,'#b3bcae','#6a8b84');
+  else stiltHall(m,wingX,8,0,7.6,6.8,3.2,p,{stilt:id==='chengdu'||id==='hangzhou'?3.5:.4,thatched:age<=1,curve:.7});
+}
+
+function garrisonStandard(m,x,y,z,age,p){
+  // Garrison colours hang from a crossbar and stay visible against the wall.
+  // Both sides are modelled because the fold turns away from the camera.
+  const height=age<2?12.8:15.2,top=z+height;
+  const pole=age<5?p.wood:'#768a7d';
+  m.beam([x,y,z],[x,y,top+.9],.56,pole,6);
+  m.beam([x-.6,y,top],[x+5.9,y-.3,top],.48,age===6?'#a7dcca':p.trim,6);
+  m.face([[x+.65,y,top-.4],[x+3.7,y-.1,top-.4],[x+3.7,y-1,top-8.8],[x+.65,y-.6,top-8]],p.accent,.25,0,true);
+  m.face([[x+3.7,y-.1,top-.4],[x+5.45,y-.3,top-.4],[x+5.45,y-.65,top-7.85],[x+3.7,y-1,top-8.8]],age===6?'#90c8b5':p.trim,.21,0,true);
+  m.beam([x+1.4,y-.16,top-2.05],[x+3.1,y-.2,top-2.05],.29,age===6?'#cbffe4':'#e0cba3',4);
+}
+
+function courtyardGarrison(m,id,p,age){
+  const cfg=districts[id],[l,r,d]=p.bounds,anchorX=l+5.4;
+  const wallHeight=(age===0?6:age===1?8.6:age===2?10.5:age===4?14:age===5?9.1:12)*cfg.wall;
+  const longX=(l+r)*.5;
+  if(age===6){
+    const f=futureFinish[id];
+    moonGate(m,p,f,id);
+    // Armoured casemates flank the main drill hall. Offsetting the lower one
+    // exposes the central threshold in the three-quarter view.
+    for(const [x,y,h] of [[anchorX,6,15],[r-5.4,d*.45,20]]){
+      facetedDeck(m,x,y,0,13.5,12.6,h-4.8,f.alloy,-.6,2.1);
+      facetedDeck(m,x,y,h-4.8,13,11.8,3,f.glass,.4,1.4);
+      m.front(x,y-6.3,h-3.5,8.8,.92,f.light);
+      facetedDeck(m,x,y,h-1.73,14.7,13,2.1,f.shell,-.9,2.2);
+    }
+    facetedDeck(m,longX,d-8,0,30,12,10.2,f.alloy,-1.05,2.4);
+    facetedDeck(m,longX,d-8,10.2,28,10.8,4.1,f.glass,0,1.7);
+    if(cfg.signal==='drum'||cfg.signal==='terrace'){
+      roof(m,longX,d-8,14.6,34,14,3.7,f.shell,{curve:1.5,edge:f.light});
+    }else{
+      facetedDeck(m,longX,d-8,14.25,31,13,2.5,f.shell,-1,1.7);
+      for(const sx of [-1,1])m.beam([longX+sx*9,d-8,16.7],[longX+sx*4,d-8,19.65],.87,f.light,5);
+    }
+    const xx=r-5.4,yy=d*.45;
+    if(cfg.signal==='pagoda'||cfg.signal==='lantern')crystalSpire(m,xx,yy,20.35,2.8,5.2,f);
+    else if(cfg.signal==='bamboo')bambooBlade(m,[xx,yy,20.4],8.7,-1.6,5.1,2.2,f);
+    else meshDish(m,xx,yy,22,3.5,{...p,stone:f.shell,tile:f.alloy});
+    garrisonStandard(m,anchorX-1.3,7,15.3,age,{...p,accent:f.glass,trim:f.light});
+    return;
+  }
+  districtWall(m,p,age,wallHeight);
+  const h=(age===0?9:age===1?12:cfg.corner+(age===4?6.3:4))* (age===5?1.04:1);
+  const barrackY=d-7.8;
+  if(age===5){
+    for(const [x,y,w,hh] of [[anchorX,7,12,h],[r-5.6,d*.43,11,h+2.7]]){
+      m.block(x,y,0,w+1.3,11,hh-3,'#9ca69c',1.1);
+      serviceBlock(m,x,y,hh-3,w,10.5,3.7,'#aab5aa','#667f7b');
+    }
+    serviceBlock(m,longX,barrackY,0,30,11,9.1,'#aeb6aa','#718a82');
+    m.block(longX-5,barrackY,10.1,10,6,2.4,'#8fa191');
+    if(cfg.signal==='lantern'||cfg.signal==='drum')mast(m,anchorX,7,h+1,8.8,p);
+    else meshDish(m,r-5.6,d*.43,h+6.5,3.55,p);
+    garrisonStandard(m,anchorX-2.7,5.7,h+1.2,age,p);
+    return;
+  }
+  if(age===0){
+    for(const [x,y] of [[anchorX,7],[r-5.6,d*.43]]){
+      stiltHall(m,x,y,0,6.7,6.1,3.1,p,{stilt:h-2.6,thatched:true});
+      m.beam([x-2.6,y-2,1],[x+2.6,y-2,h-2.6],.45,p.wood,5);
+    }
+  }else{
+    const mat=age===1?p.earth:p.stone;
+    watch(m,anchorX,7,12,11,h,p,{material:mat,battlements:age>=2,earth:age===1,roofed:age>=3&&id==='beijing'});
+    watch(m,r-5.6,d*.43,10,12,h+2.7,p,{material:mat,battlements:age>=2,earth:age===1,roofed:age>=2&&id!=='nanjing'});
+  }
+  const hall=id==='hangzhou'?{...p,wood:'#c6bdab'}:p;
+  const dais=age>=2&&(id==='xian'||id==='nanjing'||id==='beijing')?4.5:0;
+  if(dais)m.block(longX,barrackY,0,30,13,dais,p.earth,.82);
+  stiltHall(m,longX,barrackY,dais,27,10.9,age<2?4.5:6, hall,
+    {stilt:id==='chengdu'||id==='hangzhou'?4.1:.65,thatched:age<=1,curve:age>=3?1.32:.7,tier:age===4&&id==='beijing'});
+  const mastX=anchorX+1;
+  const mastY=7;
+  const mastBase=h+(age===0?3:age>=3&&id==='beijing'?9.1:0);
+  garrisonStandard(m,mastX,mastY,mastBase,age,p);
+  if(id==='nanjing'&&age>=2)wall(m,[l+1,14],[-3,14],3.3,wallHeight*.68,p.stone,{battlements:true});
+}
+
 /** Build axis-aligned solids or arbitrary polygon faces once, then reuse the painter. */
 export function compileSpriteMesh(build,castShadow=false){
   const mesh=new Mesh(castShadow);
@@ -710,23 +911,26 @@ export function compileSpriteMesh(build,castShadow=false){
 
 const fortPainters=new Map();
 /** Draw the miniature with the foreground gate threshold at the current origin. */
-export function drawFortModel(ctx,cityId,age){
+export function drawFortModel(ctx,cityId,age,exitId=0){
   const city=Object.hasOwn(cityPlans,cityId)?cityId:'jinzhou';
-  const era=Math.max(0,Math.min(6,age|0)),key=city+era;
+  const era=Math.max(0,Math.min(6,age|0)),exit=Math.max(0,Math.min(2,exitId|0));
+  const key=city+'/'+era+'/'+exit;
   if(!fortPainters.has(key)){
-    const p=cityPlans[city];
+    const p=exit===0?cityPlans[city]:districtPlan(city,exit,era);
     fortPainters.set(key,compileSpriteMesh(m=>{
       terrain(m,city,p,era);
-      if(era===0)tribal(m,city,p);
+      if(exit===1)watchCompound(m,city,p,era);
+      else if(exit===2)courtyardGarrison(m,city,p,era);
+      else if(era===0)tribal(m,city,p);
       else if(era<3)ancient(m,city,p,era);
       else if(era<5)tiledFort(m,city,p,era);
       else if(era===5)modern(m,city,p);
       else future(m,city,p);
     },true));
   }
-  ctx.save();ctx.scale(1.19,1.27);
+  ctx.save();ctx.scale(1.17,1.27);
   ctx.fillStyle='rgba(52,63,54,.16)';ctx.beginPath();
-  ctx.ellipse(6,-2,39,9,.11,0,FULL);ctx.fill();
+  ctx.ellipse(exit===1?3:6,-2,exit===1?29:39,exit===1?7.5:9,.11,0,FULL);ctx.fill();
   fortPainters.get(key)(ctx);ctx.restore();
 }
 

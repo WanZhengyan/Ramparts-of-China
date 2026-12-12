@@ -102,7 +102,7 @@ a:focus-visible,button:focus-visible {
 .hero-paint {
   position: absolute;
   inset: 0;
-  background-image: url('./assets/ramparts-landscape.webp');
+  background-image: url('../assets/ramparts-landscape.webp');
   background-size: cover;
   background-position: 50% 49%;
 }
@@ -623,3 +623,71 @@ body:has(#map-gallery[open]) {overflow:hidden}
 #map-details span {display:inline-block;margin-inline-start:1em;color:#efd29c}
 @media(max-width:760px),(max-height:520px){#map-details span{display:block;margin-inline-start:0}}
 #map-city {padding-right:27px;background-image:linear-gradient(45deg,transparent 50%,#375543 50%),linear-gradient(135deg,#375543 50%,transparent 50%);background-position:calc(100% - 14px) center,calc(100% - 9px) center;background-size:5px 5px;background-repeat:no-repeat}
+
+/* Preview a march or follow the branches to one numbered fort. */
+.inspect span {right:auto;left:9px}
+#map-canvas {width:min(100%,calc((94vh - 252px)*5/3));width:min(100%,calc((94dvh - 252px)*5/3));cursor:pointer}
+.map-watch,#map-forts,#map-gallery #map-forts button,#map-forts b {display:flex;align-items:center}
+.map-watch {gap:12px;padding:10px 20px 0}
+#map-forts {gap:7px;flex:1}
+#map-gallery #map-forts button {
+  justify-content:center;gap:9px;padding:3px 12px;min-width:84px;
+  font-variant-numeric:tabular-nums;color:#fff8ea;
+  background:#102820;border:1px solid #456356;
+}
+#map-gallery #map-forts button[aria-pressed=true] {background:#364d41;border-color:#f5c77e;box-shadow:inset 0 -2px #f5c77e}
+#map-gallery #map-forts button:hover {border-color:#ead5a5}
+#map-forts b {
+  justify-content:center;width:23px;height:25px;clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);
+  background:var(--fort);padding-bottom:3px;font-size:.85rem;color:white;text-shadow:0 1px 2px #0007;
+}
+#map-wave {
+  min-height:42px;cursor:pointer;appearance:auto;font:600 .9rem/1.15 'Helvetica Neue',Arial,sans-serif;
+  color:#1f372a;background:#e9cb8d;padding:6px 10px;border-radius:5px;border:0;
+}
+#watch-help {font-size:.83rem;color:#dbd7bf}
+#map-gallery .map-bar {padding-block:10px}
+#map-eras {padding-top:8px}
+@media(max-width:785px){
+  #watch-help {display:none}
+  #map-gallery .map-watch {padding:9px 9px 0;gap:6px}
+  #map-forts {gap:4px}
+  #map-gallery #map-forts button {min-width:0;flex:1;gap:5px;font-size:.82rem;padding:2px}
+  #map-forts b {width:19px;height:23px;font-size:.8rem}
+  #map-wave {font-size:.82rem;padding:5px 4px}
+}
+@media(max-width:365px) {
+  #map-gallery #map-forts button {font-size:.73rem;gap:2px}
+  #map-forts b {width:15px;height:20px}
+  #map-wave {font-size:.76rem;padding:4px 2px}
+  #map-gallery #map-eras button {font-size:.67rem}
+}
+@media(max-height:555px) and (orientation:landscape){
+  #map-gallery[open] {
+    display:grid;grid-template-columns:minmax(0,1fr) min(32%,244px);
+    grid-template-rows:auto auto 1fr auto;width:99vw;max-height:99dvh
+  }
+  #map-gallery .map-bar {padding:6px 8px}
+  .map-view {grid-area:1/1/5/2}
+  #map-gallery .map-watch {padding:4px 8px;gap:6px;display:grid}
+  #map-wave {min-height:30px;padding:3px}
+  #map-gallery #map-forts button {font-size:.78rem;flex:1;min-width:0;gap:3px;padding:2px;min-height:34px}
+  #map-forts b {width:18px;height:21px;font-size:.75rem}
+  #map-forts {gap:4px}
+  #watch-help {display:none}
+  #map-eras {padding:3px 8px}
+  #map-canvas {width:min(100%,158dvh)}
+  .map-bottom a:not([href]) {display:none}
+}
+@media(max-height:410px) and (orientation:landscape) {
+  #map-gallery .map-tools {width:100%}
+  #map-gallery .map-bar h2,#map-kicker {display:none}
+  #map-gallery .map-bar {padding-block:3px}
+  #map-gallery #map-eras button {min-height:29px}
+}
+@media(max-height:342px) and (orientation:landscape){
+  #map-details {font-size:0}
+  #map-details span {font-size:.69rem}
+  #map-gallery #map-close,#map-city {min-height:31px}
+  .map-bottom .btn-primary {font-size:.71rem;width:100%;text-align:center}
+}

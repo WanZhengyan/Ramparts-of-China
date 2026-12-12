@@ -5,16 +5,38 @@
   <meta name="theme-color" content="#263c31">
   <meta name="description" content="Defend six Chinese cities in a free browser tower defense game. Build towers and garrisons from prehistory to the future.">
   <title>Ramparts of China · City tower defense</title>
-  <link rel="icon" href="./assets/gate.svg" type="image/svg+xml">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.4">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.4">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.4">
+  <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/">
+  <link rel="manifest" href="./site.webmanifest?v=1.4">
   <link rel="preload" as="image" href="./assets/ramparts-landscape.webp">
-  <link rel="stylesheet" href="./home.css">
+  <link rel="stylesheet" href="./src/home.css?v=1.4">
+  <!-- A fresh HTML document should not mix old and new game modules. -->
+  <script type="importmap">
+{
+  "imports": {
+    "./src/balance.mjs": "./src/balance.mjs?v=1.4",
+    "./src/campaign.mjs": "./src/campaign.mjs?v=1.4",
+    "./src/characters.mjs": "./src/characters.mjs?v=1.4",
+    "./src/cities.mjs": "./src/cities.mjs?v=1.4",
+    "./src/deployment.mjs": "./src/deployment.mjs?v=1.4",
+    "./src/engine.mjs": "./src/engine.mjs?v=1.4",
+    "./src/exits.mjs": "./src/exits.mjs?v=1.4",
+    "./src/models.mjs": "./src/models.mjs?v=1.4",
+    "./src/renderer.mjs": "./src/renderer.mjs?v=1.4",
+    "./src/roads.mjs": "./src/roads.mjs?v=1.4",
+    "./src/scenery.mjs": "./src/scenery.mjs?v=1.4"
+  }
+}
+  </script>
 </head>
 <body>
-<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/gate.svg" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#blueprints" data-key="catalog">Blueprints</a><a href="#eras" data-key="forts">City walls</a><a href="#updates" data-key="updates">Updates</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
+<header class="mast"><div class="bar wrap"><a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="34" height="34"><span data-key="brand">Ramparts of China</span></a><nav aria-label="Navigation" id="home-nav"><a href="#cities" data-key="cities">Cities</a><a href="#blueprints" data-key="catalog">Blueprints</a><a href="#eras" data-key="forts">City walls</a><a href="#updates" data-key="updates">Updates</a><button type="button" id="home-lang" lang="zh-Hans" aria-label="切换到中文">中文</button></nav></div></header>
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-paint" aria-hidden="true"></div>
-    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong>v4</strong><span data-key="headline">Seven cityscapes</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div><a class="look-ahead" href="?era=6&amp;view=hangzhou" id="look-ahead" data-key="lookAhead"></a></div></div>
+    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong data-version>v1.4</strong><span data-key="headline">Hold every fort</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div><a class="look-ahead" href="?era=6&amp;view=hangzhou&amp;wave=1" id="look-ahead" data-key="lookAhead"></a></div></div>
   </section>
   <section id="cities" class="city-section wrap" aria-labelledby="cities-title">
     <div class="section-head"><h2 id="cities-title" data-key="citiesTitle">Choose your battlefield</h2>
@@ -35,11 +57,13 @@
     <div><h2 id="updates-title" data-key="updates">Updates</h2>
       <p><time datetime="2026-12-13" data-key="date">December 13, 2026</time></p></div>
     <article>
-      <h3><span>v4</span> <span data-key="headline">Seven cityscapes</span></h3>
+      <h3><span data-version>v1.4</span> <span data-key="headline">Hold every fort</span></h3>
+      <p data-key="fronts"></p><p data-key="marching"></p><p data-key="music"></p>
+      <h3><span>v1.3</span> <span data-key="landscapes">Seven cityscapes</span></h3>
       <p data-key="sceneryNote"></p>
-      <h3><span>v3</span> <span data-key="future"></span></h3>
+      <h3><span>v1.2</span> <span data-key="future"></span></h3>
       <p data-key="expansion"></p>
-      <h3><span>v2</span> <span data-key="crossroads"></span></h3>
+      <h3><span>v1.1</span> <span data-key="crossroads"></span></h3>
       <p data-key="route"></p><p id="siege-note"></p><p data-key="rally"></p><p data-key="fortNote"></p>
       <details><summary data-key="records"></summary><p data-key="saves"></p>
       </details>
@@ -55,12 +79,17 @@
     </div>
   </div>
   <div class="map-view"><canvas id="map-canvas" width="1000" height="600"></canvas></div>
+  <div class="map-watch">
+    <select id="map-wave"></select>
+    <div id="map-forts" role="group"></div>
+    <span id="watch-help" data-key="track"></span>
+  </div>
   <div id="map-eras" role="group"></div>
   <div class="map-bar map-bottom">
     <p id="map-details" aria-live="polite"></p>
     <a id="map-go" class="btn-primary"></a>
   </div>
 </dialog>
-<footer class="wrap foot"><a class="wordmark" href="#top"><img src="./assets/gate.svg" alt="" width="26" height="26"><span data-key="brand">Ramparts of China</span></a><span data-key="footer">An independent browser game inspired by Chinese cities and architecture.</span></footer>
-<script type="module" src="./home.mjs"></script>
+<footer class="wrap foot"><a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="26" height="26"><span data-key="brand">Ramparts of China</span></a><span data-key="credits">© 2026 Zhengyan Wan · An independent game made with ChatGPT.</span></footer>
+<script type="module" src="./src/home.mjs?v=1.4"></script>
 </body></html>
