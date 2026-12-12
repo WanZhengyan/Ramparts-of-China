@@ -25,9 +25,14 @@ function shade(hex,amount){
 }
 
 class Mesh {
-  constructor(){this.faces=[];}
+  constructor(castShadow=false){this.faces=[];this.shadowFaces=castShadow?[]:null;}
   face(pts,material,edge=.38,bias=0,twoSided=false){
     let n=normal(cross(offset(pts[1],pts[0]),offset(pts[2],pts[0])));
+    if(this.shadowFaces && dot(n,light)>.05 && pts.some(p=>p[2]>1)){
+      // All light-facing facets project with matching winding, even where
+      // their silhouettes overlap. Fill the complete shadow in one pass.
+      this.shadowFaces.push(pts.map(([x,y,z])=>project([x+.36*z,y+.45*z,-2.3])));
+    }
     if(dot(n,eye)<0){if(!twoSided)return;n=n.map(v=>-v);}
     const intensity=.75+.34*Math.max(0,dot(n,light))+.045*Math.max(0,n[2]);
     const face={pts:pts.map(project),depth:pts.reduce((sum,p)=>sum+depth(p),0)/pts.length+bias,
@@ -462,13 +467,231 @@ function modern(m,id,p){
   }
 }
 
+// These six game-world designs carry the older city plans into the future.
+// Dark glazing set between light structural shells keeps the shapes readable
+// at the same scale as a troop or tower.
+const futureFinish={
+  jinzhou:{shell:'#c8d6cf',alloy:'#66858c',glass:'#345361',light:'#8bfaee',accent:'#d88857'},
+  xian:{shell:'#e5cca2',alloy:'#a78067',glass:'#594e55',light:'#ffdc8f',accent:'#b05f4b'},
+  chengdu:{shell:'#c7dcc0',alloy:'#699c88',glass:'#355d58',light:'#beffad',accent:'#e9b66e'},
+  hangzhou:{shell:'#e4dada',alloy:'#97a7b8',glass:'#535c78',light:'#bdf6ff',accent:'#c88294'},
+  nanjing:{shell:'#c3c5be',alloy:'#837f91',glass:'#444457',light:'#ffb28b',accent:'#be725b'},
+  beijing:{shell:'#e3ceaa',alloy:'#b28b5d',glass:'#6b464b',light:'#fff09b',accent:'#ba5346'}
+};
+
+function facetedDeck(m,x,y,z,w,d,h,material,flare=0,cut=2){
+  const ring=(a,b,zz)=>{
+    const k=Math.min(cut,a*.45,b*.45);
+    return [[-a+k,-b],[a-k,-b],[a,-b+k],[a,b-k],[a-k,b],[-a+k,b],[-a,b-k],[-a,-b+k]]
+      .map(([xx,yy])=>[x+xx,y+yy,zz]);
+  };
+  m.rings(ring(w/2,d/2,z),ring(w/2+flare,d/2+flare,z+h),material,.29);
+}
+
+function crystalSpire(m,x,y,z,r,height,f){
+  m.column(x,y,z,r*.8,r,1.5,f.alloy,6);
+  m.column(x,y,z+1.5,r,r*.74,height*.48,f.light,6);
+  m.column(x,y,z+1.5+height*.48,r*.74,.12,height*.52,f.shell,6);
+}
+
+function futureCurtain(m,a,b,height,f){
+  const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+  const parts=Math.ceil(length/11),ux=dx/length,uy=dy/length;
+  wall(m,a,b,4.3,height*.67,f.glass);
+  for(let i=0;i<parts;i++){
+    const along=(i+.5)*length/parts,x=a[0]+along*ux,y=a[1]+along*uy;
+    const sx=Math.abs(ux),sy=Math.abs(uy),lengthPanel=length/parts-.44;
+    const width=sx*lengthPanel+sy*4.8,depth=sy*lengthPanel+sx*4.8;
+    facetedDeck(m,x,y,height*.45,width,depth,height*.53,f.alloy,-.15,.9);
+    facetedDeck(m,x,y,height*.98,width+.6,depth+.6,1.1,f.shell,.1,.8);
+    if(sx>.8)m.front(x,y-depth/2-.12,height*.63,Math.min(6,width*.6),.76,f.light);
+    else m.side(x+width/2+.12,y,height*.63,Math.min(6,depth*.6),.76,f.light);
+  }
+}
+
+function moonGate(m,p,f,id){
+  const [l,r,d]=p.bounds,h=id==='nanjing'?10:id==='xian'?9.5:7.2;
+  futureCurtain(m,[l,d-1],[r,d-1],h*.8,f);
+  futureCurtain(m,[l,2],[l,d-1],h*.86,f);
+  futureCurtain(m,[r,2],[r,d-1],h*.86,f);
+  futureCurtain(m,[l,2],[-8,2],h,f);
+  futureCurtain(m,[8,2],[r,2],h,f);
+  for(const x of [-7.9,7.9]){
+    facetedDeck(m,x,2,0,4.4,7.3,h+1.7,f.shell,-.18,.9);
+    m.front(x,-1.7,2.2,1.7,h-1.5,f.glass);
+    m.front(x,-1.8,3,1.1,h-3.1,f.light);
+  }
+  facetedDeck(m,0,2.1,h+1.15,19.8,7.5,2.75,f.glass,.55,1.6);
+  m.front(0,-2.22,h+2.4,13.6,.85,f.light);
+  facetedDeck(m,0,2.1,h+3.8,21.4,8.7,.95,f.shell,-.4,1.8);
+  m.front(0,5.5,0,11.1,h+.9,f.glass);
+  m.front(0,5.42,0,.5,h+.9,f.light);
+}
+
+function beaconFort(m,p,f){
+  const x=10,y=22;
+  facetedDeck(m,-13,17,0,23,12,8,f.alloy,-.6);
+  facetedDeck(m,-13,17,8,22,11,3.3,f.glass);
+  facetedDeck(m,-13,17,11.2,24,13,2.1,f.shell,-1.2);
+  m.column(x,y,0,10.1,7.4,6.3,f.alloy,8);
+  m.column(x,y,6.3,6.8,4.2,15.8,f.shell,8);
+  for(const sign of [-1,1]){
+    m.face([[x+sign*6,y-3,7],[x+sign*13,y-2,4.5],[x+sign*5.7,y+.5,23.4]],
+      f.alloy,.42,0,true);
+    m.beam([x+sign*11.6,y-2,5.3],[x+sign*5.8,y,21.6],.68,f.light,5);
+  }
+  // A broad lighthouse lantern sits inside the cantilevered signal deck.
+  m.column(x,y,21.7,4.6,10.2,3.7,f.glass,10);
+  m.column(x,y,25.4,10.4,10.4,1.2,f.light,10);
+  m.column(x,y,26.6,10.4,7.8,1.5,f.shell,10);
+  m.column(x,y,28.1,7.1,6.0,4.4,f.glass,10);
+  m.column(x,y,32.5,7.9,4.7,2.45,f.shell,10);
+  crystalSpire(m,x,y,34.9,2.4,5.8,f);
+}
+
+function terraceFort(m,p,f){
+  facetedDeck(m,-2,18,0,48,19,7.2,f.alloy,-1.5,3.2);
+  facetedDeck(m,-2,18,7.2,41,16,3.9,f.glass,0,2.3);
+  facetedDeck(m,-2,18,11.1,45,17,2.8,f.shell,-1.2,2.3);
+  m.front(-2,9.8,8.2,30,1.15,f.light);
+  // The twin que towers hold an aerial lintel above the terraced citadel.
+  for(const sign of [-1,1]){
+    const x=sign*18-2,inside=x-sign*4;
+    facetedDeck(m,x,18,13.9,8.6,10.4,7.2,f.accent,-.6,1.4);
+    m.beam([x,18,17],[inside,18,29.4],3.3,f.shell,4);
+    m.beam([x,15.45,17.4],[inside,15.45,29],.68,f.light,5);
+    facetedDeck(m,inside,18,28.9,10.4,9,2.7,f.alloy,.5,1.8);
+  }
+  facetedDeck(m,-2,18,31.5,40,8.2,1.9,f.accent,.5,1.4);
+  roof(m,-2,18,33.75,45,10.5,2.7,f.shell,{edge:f.alloy,curve:1.33});
+  facetedDeck(m,-2,18,19,33,5.4,2.4,f.glass,.5,1.2);
+  m.front(-2,14.75,20,24,1,f.light);
+}
+
+function bambooBlade(m,root,dx,dy,rise,width,f){
+  const [x,y,z]=root,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l;
+  const p=(t,w,h)=>[x+dx*t+w*nx,y+dy*t+w*ny,z+rise*t+h];
+  const center=p(.58,0,2.6),tip=p(1,0,0);
+  const left=p(.49,width,.7),right=p(.51,-width,.7);
+  m.face([root,left,tip,center],f.alloy,.27,.9,true);
+  m.face([root,center,tip,right],f.shell,.27,.9,true);
+  m.beam(center,tip,.28,f.light,4);
+}
+
+function bambooFort(m,p,f){
+  for(const [x,y,r,h,lean] of [[-14,17,4.8,24,-2.8],[6,25,6.2,36,2.6],[19,15,3.8,19,2.8]]){
+    const point=t=>[x+lean*t,y,h*t];
+    m.column(x,y,0,r+1.6,r+.8,3.5,f.alloy,8);
+    for(let i=0;i<3;i++){
+      const a=point(i/3+.045),b=point((i+1)/3),size=r*(1-i*.095);
+      m.beam(a,b,size,f.glass,8);
+      m.column(b[0],y,b[2]-1.3,size+1.05,size+1.2,1.3,f.shell,8);
+      m.column(b[0],y,b[2],size+.7,size+.55,.95,f.light,8);
+      m.beam([a[0]-size*.3,y-size*.92,a[2]+.4],[b[0]-size*.3,y-size*.92,b[2]-1.3],.45,f.alloy,4);
+    }
+    const top=point(1),node=[top[0],y,h+3.6];
+    m.column(top[0],y,h+.85,1.6,1.15,2.75,f.alloy,6);
+    bambooBlade(m,node,-12,-3.8,5.2,2.1,f);
+    bambooBlade(m,node,6.7,8.8,8.6,2.35,f);
+    bambooBlade(m,node,8.1,-5.9,2.9,2.2,f);
+  }
+  facetedDeck(m,-4,20,13.7,25,4.5,2,f.shell,.23,.7);
+  m.front(-4,17.45,14.3,20,.71,f.light);
+}
+
+function lotusFort(m,p,f){
+  const x=0,y=21,h=14.8;
+  m.column(x,y,0,10.3,7.2,7.3,f.shell,10);
+  m.column(x,y,7.3,7.2,9.9,5.6,f.glass,10);
+  m.column(x,y,12.9,10,10.8,1.9,f.light,10);
+  for(let i=0;i<7;i++){
+    const theta=FULL*i/7,dir=[Math.cos(theta),Math.sin(theta)];
+    const pt=(r,w,z)=>[x+dir[0]*r-dir[1]*w,y+dir[1]*r+dir[0]*w,z];
+    const a=pt(5,-2,h),b=pt(5,2,h),left=pt(13.2,-4.5,h+5.6),right=pt(13.2,4.5,h+5.6);
+    const tip=pt(19,0,h+15.3),ridge=pt(13.3,0,h+8.6);
+    m.face([a,left,tip,ridge],i%2?f.shell:'#d6cfde',.35,0,true);
+    m.face([b,ridge,tip,right],f.alloy,.35,0,true);
+    m.face([a,ridge,b],f.accent,.22,0,true);
+    m.beam(ridge,tip,.42,f.light,4);
+  }
+  m.column(x,y,h,4.6,3.4,13.2,f.glass,8);
+  crystalSpire(m,x,y,h+12.4,3.1,7.8,f);
+  for(const sign of [-1,1]){
+    facetedDeck(m,sign*23,10,0,6,15,7.9,f.shell,-.25,1.2);
+    facetedDeck(m,sign*23,10,7.9,6.1,15.5,1.2,f.glass,.2);
+  }
+}
+
+function barbicanFort(m,p,f){
+  for(const [x0,y0,w,h] of [[-24,9,13,13],[22,13,14,16],[-1,24,29,10]]){
+    facetedDeck(m,x0,y0,0,w+3,12.5,h-2.2,f.alloy,-.55,2.4);
+    facetedDeck(m,x0,y0,h-2.2,w+1,12,1.4,f.glass,0,2);
+    facetedDeck(m,x0,y0,h-.8,w+2.3,13,1.5,f.shell,-.45,2);
+    m.front(x0,y0-6.04,h-1.85,w*.63,.7,f.light);
+  }
+  // The separated bridge ribs leave an open triangular sky window.
+  const y=20;
+  for(const sign of [-1,1]){
+    const a=[sign*21,y,7],b=[sign*14,y,23],tip=[sign*2.2,y,35.6];
+    m.beam(a,b,3.9,f.glass,4);
+    m.beam(b,tip,3.4,f.shell,4);
+    m.beam([a[0],y-2.4,a[2]],[b[0],y-2.4,b[2]],.82,f.light,5);
+    m.beam([b[0],y-2.4,b[2]],[tip[0],y-2.4,tip[2]],.82,f.light,5);
+    m.beam([sign*25,y+7,9],[sign*11,y+1,28.9],.8,f.accent,5);
+  }
+  facetedDeck(m,0,y,35.3,7,7,2.6,f.accent,-.6,1);
+  facetedDeck(m,0,y,22.2,24.5,4.3,2.1,f.glass,0,1.4);
+  m.front(0,y-2.22,22.9,17.1,.8,f.light);
+}
+
+function axialFort(m,p,f){
+  const x=0,y=22;
+  for(const sign of [-1,1]){
+    const a=sign*21;
+    facetedDeck(m,a,9,0,10.5,14.3,10.4,f.accent,-.4,1.2);
+    facetedDeck(m,a,9,10.4,12.2,14.9,2.1,f.shell,-.5,1.6);
+    m.front(a,1.75,4.3,6.5,2.25,f.glass);
+    m.front(a,1.72,5,4.8,.7,f.light);
+  }
+  m.column(x,y,0,16.5,15,7,f.accent,8);
+  for(const [height,r,h] of [[7,14,8.5],[18.8,10.1,6.9],[28.7,6.8,4.6]]){
+    m.column(x,y,height,r*.76,r*.69,h,f.glass,8);
+    m.column(x,y,height+h-.9,r*.7,r*1.05,1.2,f.light,8);
+    m.column(x,y,height+h+.3,r*1.12,r*.68,2.9,f.shell,8);
+    m.column(x,y,height+h+3.2,r*.68,r*.54,1,f.alloy,8);
+  }
+  // Tilted aureole over the axial hall, held on a short central spindle.
+  const z=39.2,ring=[];
+  for(let i=0;i<=16;i++){
+    const t=i*FULL/16;
+    ring.push([x+7*Math.cos(t),y+1.9*Math.sin(t),z+4.1*Math.sin(t)]);
+  }
+  m.column(x,y,35.7,.72,.46,3.9,f.alloy,6);
+  for(let i=1;i<ring.length;i++)m.beam(ring[i-1],ring[i],.73,f.light,6);
+}
+const futureForts={jinzhou:beaconFort,xian:terraceFort,chengdu:bambooFort,hangzhou:lotusFort,nanjing:barbicanFort,beijing:axialFort};
+function future(m,id,p){
+  const f=futureFinish[id];
+  moonGate(m,p,f,id);
+  futureForts[id](m,p,f);
+}
+
 /** Build axis-aligned solids or arbitrary polygon faces once, then reuse the painter. */
-export function compileSpriteMesh(build){
-  const mesh=new Mesh();
+export function compileSpriteMesh(build,castShadow=false){
+  const mesh=new Mesh(castShadow);
   build(mesh);
   const faces=mesh.faces.sort((a,b)=>a.depth-b.depth);
   return ctx=>{
     ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    if(mesh.shadowFaces?.length){
+      ctx.beginPath();
+      for(const pts of mesh.shadowFaces){
+        ctx.moveTo(pts[0][0],pts[0][1]);
+        for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);
+        ctx.closePath();
+      }
+      ctx.fillStyle='rgba(50,63,60,.21)';ctx.fill();
+    }
     for(const face of faces){
       const pts=face.pts;
       ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
@@ -489,7 +712,7 @@ const fortPainters=new Map();
 /** Draw the miniature with the foreground gate threshold at the current origin. */
 export function drawFortModel(ctx,cityId,age){
   const city=Object.hasOwn(cityPlans,cityId)?cityId:'jinzhou';
-  const era=Math.max(0,Math.min(5,age|0)),key=city+era;
+  const era=Math.max(0,Math.min(6,age|0)),key=city+era;
   if(!fortPainters.has(key)){
     const p=cityPlans[city];
     fortPainters.set(key,compileSpriteMesh(m=>{
@@ -497,8 +720,9 @@ export function drawFortModel(ctx,cityId,age){
       if(era===0)tribal(m,city,p);
       else if(era<3)ancient(m,city,p,era);
       else if(era<5)tiledFort(m,city,p,era);
-      else modern(m,city,p);
-    }));
+      else if(era===5)modern(m,city,p);
+      else future(m,city,p);
+    },true));
   }
   ctx.save();ctx.scale(1.19,1.27);
   ctx.fillStyle='rgba(52,63,54,.16)';ctx.beginPath();
