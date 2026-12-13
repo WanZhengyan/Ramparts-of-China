@@ -33,7 +33,7 @@ function halo(c,x,y,r,tone,alpha=1) {
 function wash(c,tones){
   const g=c.createLinearGradient(0,0,116,600);
   [0,.5,1].forEach((s,i)=>g.addColorStop(s,tones[i]));
-  rect(c,0,0,1000,600,g);
+  rect(c,-370,0,1740,670,g);
 }
 
 // The roof and ground share a shallow projection. Light comes from the upper
@@ -443,9 +443,14 @@ function placeDistricts(c,scene,era,state){
   for(const [index,{x,y,k}] of sites.entries()){
     const slope=.11+rand()*.10, sx=k*.93;
     c.save();c.translate(x,y);
+    const {skew,stretch}=scene.lens?.upright(x,y)??{skew:0,stretch:1};
+    c.transform(1,0,skew,stretch,0,0);
     c.transform(sx,k*slope,0,k,0,0);
     c.globalAlpha*=styles[era].night?.92:.89;
-    const light=(dx,dy,kind)=>state.lights.push({x:x+dx*sx,y:y+(dy+dx*slope)*k,kind,phase:rand()*tau});
+    const light=(dx,dy,kind)=>{
+      const vertical=(dy+dx*slope)*k;
+      state.lights.push({x:x+dx*sx+skew*vertical,y:y+vertical*stretch,kind,phase:rand()*tau});
+    };
     neighborhoods[era](c,{light,rand,tree:localTree[scene.map.id]||pine,variant:(index+scene.art.seed)%3});
     c.restore();
   }
@@ -575,7 +580,7 @@ export function paintEraEnvironment(c,scene,era,pass) {
   }
   c.restore();
 }
-export function paintEraAnimation(c,map,era,time) {
+export function paintEraAnimation(c,map,era,time,lens) {
   const state=atmospheres.get(map);
   if(!state || time<=0)return;
   c.save();
@@ -584,7 +589,9 @@ export function paintEraAnimation(c,map,era,time) {
     const xx=(x+time*v*.6+4*Math.sin(time*1.7+q*15))%1000,yy=(y+time*v)%600;
     oval(c,xx,yy,.8+q,.8+q,'#f8fcffab');
   }
-  for(const {x,y,phase,kind} of state.lights) {
+  for(const light of state.lights) {
+    const {phase,kind}=light;
+    const {x,y}=lens?lens.project(light.x,light.y):light;
     if(kind==='fire'){
       for(let i=0;i<3;i++){
         const f=(time*.74+i*.38+phase)%1;

@@ -1,3 +1,4 @@
+import { getView, saveView, nextView, viewLabel } from './camera.mjs';
 import { createMusicPlayer, getTrackInfo } from './music.mjs';
 import { EXIT_COLORS, exitLabel } from './exits.mjs';
 import { paintFortPortrait } from './models.mjs';
@@ -207,6 +208,7 @@ function chooseType(type) {
     pendingType = null; announce();
   } else {
     selectedSlot = null; pendingType = type; announce('type'); signal('pick');
+    if(tutorial)revealSite(lessonSite());
   }
   updateUI();
 }
@@ -303,12 +305,13 @@ function showHelp() {
     [L('Interrupt siege attacks.','打断攻塔。'),L('From Ming–Qing onward, some enemies stop and aim at ranged towers and beacons. Tap a siege alert to inspect the tower. Kill or stun the attacker, or have guards block it before it fires. Scout identifies the siege troops for each era.','明清起，部分敌军会停步瞄准远攻塔或号台。点战场警报可查看受威胁的塔。在敌军出手前击败、震晕它，或派守军将其拦下，即可打断攻塔。「侦察」可查看各时代的攻塔兵种。')],
     [L('Repair and shield towers.','自修与护盾。'),L('After 5 seconds without a hit, a damaged tower recovers 5% of its maximum durability each second. Between waves it immediately repairs 15% per second. At zero it goes offline and restarts at 30%. Fit a tower shield once at its site to block the next hit. Further hits deal half damage until 12 hit-free seconds recharge it.','塔身连续 5 秒未受击后，每秒自修耐久上限的 5%。波次间立即自修，每秒恢复 15%。耐久归零会停用，恢复至 30% 后重新运作。在原地块加装一次塔身护盾，即可抵消下一击。护盾充能时所受伤害减半，连续 12 秒未受击后充满。')],
     [L('Read the routes.','查看行军路线。'),L('Open Scout to inspect entrances, branching roads and upcoming waves. Use the magnifier for a closer view. Drag empty ground to pan, or tap the overview to jump across the map.','点击「侦察」查看入口、岔路与各波来敌。用放大镜切换视图，拖动地图空白处平移，点击小地图可快速定位。')],
+    [L('Change the viewing angle.','切换视角。'),L('Use the view button beside the magnifier to cycle through Perspective, Low angle and Overhead. The game remembers your choice.','点放大镜旁的视角按钮，可在透视、低角度和俯视之间切换。游戏会记住你的选择。')],
     [L('Read a defense.','查看属性。'),L('Open the Defense guide to compare your blueprints. Select a built defense to see its range on the map and the exact changes from its next upgrade.','打开工事图鉴可比较已知工事。选择已建工事即可查看地图上的作用范围和下一级的具体变化。')],
     [L('Start the defense.','迎击敌军。'),L('Attackers enter one at a time, with uneven gaps and small differences in pace. Once the last one falls or gets through, use the countdown to build or call the next wave early for funds.','敌军逐个入场，间隔有长有短，行军速度也略有差异。每波清场后进入备战倒计时，可继续布防，也可提前开战获得军资。')],
     [L('Listen to the local score.','聆听城市配乐。'),L('Turn on Background music in the game menu and adjust its volume there. Each city has its own theme, with a different arrangement for each era. Pausing the battle or switching away from the tab pauses the music. Sound effects have their own switch.','在守城菜单开启「背景音乐」，可单独调节音量。每座城市都有自己的主题，各时代采用不同编曲。暂停战斗或切换到其他标签页时，配乐会暂停。音效可单独开关。')],
     [L('Advance through the eras.','跨时代守关。'),L('Defend Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing in each era. Clearing all six opens the next era. Easy, Normal and Hard share unlocks and track stars separately.','每个时代依次守卫锦州、西安、成都、杭州、南京、北京。守住六城即可进入下一时代。三种难度共享解锁进度，分别记录星级。')]
   ];
-  const keys=L('Space pauses. N starts or calls the next wave. Use the site selector or a defense’s guide shortcut to build. + / − changes speed. Esc closes site orders.','空格暂停，N 开战或呼叫下一波。用地块选择器或图鉴显示的快捷键建造，+ / − 调速，Esc 关闭地块指令。');
+  const keys=L('Space pauses. V changes the view. N starts or calls the next wave. Use the site selector or a defense’s guide shortcut to build. + / − changes speed. Esc closes site orders.','空格暂停，V 切换视角，N 开战或呼叫下一波。用地块选择器或图鉴显示的快捷键建造，+ / − 调速，Esc 关闭地块指令。');
   openDialog(L('How to play','守城玩法'), `<ol class="help-list">${tips.map(([heading,body])=>`<li><strong>${heading}</strong> ${body}</li>`).join('')}</ol><p class="hotkeys">${keys}</p><button type="button" class="main-btn lesson-replay" id="tutorial-replay">${L('Replay the interactive tutorial','重玩互动教学')}</button><a class="art-link text-btn" href="./index.html?lang=${lang}&difficulty=${difficulty}#updates" target="_blank" rel="noopener">${L('Read the patch notes','查看更新日志')} ↗</a>`,'help');
 }
 
@@ -652,7 +655,7 @@ function refreshLanguage() {
   }
   else if (previousMode === 'cities') showCities();
   else if (previousMode) confirmAction(previousMode);
-  snapshot=''; lastClock=-1;sizeCamera();
+  snapshot=''; lastClock=-1;updateViewLabel();sizeCamera();
   updateUI();
   setText('sr-status',liveMessage());
 }
@@ -702,7 +705,7 @@ function lessonSite() {
 
 function startTutorial() {
   clearRally();
-  const saved=tutorial?.saved || {game,focusedExit,speed,paused,selectedSlot,hoverSlot,pendingType,statusOverride,lastIncome,camera:{mode:vision.mode,x:vision.x,y:vision.y}};
+  const saved=tutorial?.saved || {game,focusedExit,speed,paused,selectedSlot,hoverSlot,pendingType,statusOverride,lastIncome,camera:{mode:vision.mode,center:cameraGround()}};
   tutorial={saved,step:'pick-first',payout:0};
   focusedExit=null;game=createGame('jinzhou',0,{difficulty:'normal',allowedTypes:['archer','barracks']});
   // One real bounty makes the second structure affordable in this practice scenario.
@@ -720,7 +723,7 @@ function finishTutorial(completed=false) {
     game=saved.game;focusedExit=saved.focusedExit; speed=saved.speed; paused=saved.paused;
     selectedSlot=saved.selectedSlot; pendingType=saved.pendingType; hoverSlot=saved.hoverSlot;
     statusOverride=saved.statusOverride; lastIncome=saved.lastIncome; incomeUntil=0;
-    tutorial=null;Object.assign(vision,saved.camera);sizeCamera();
+    tutorial=null;vision.mode=saved.camera.mode;centerOn(saved.camera.center);sizeCamera();
     rebuildSlots();
   }
   offerTutorial=false;
@@ -894,7 +897,8 @@ function focusFort(id,toggle=true) {
   } else {
     const route=game.map.routes.find(path=>path.exitId===id);
     const approach=route?.path[Math.max(0,route.path.length-12)] ?? gate;
-    vision.mode='zoom';vision.x=gate.x*.8+approach.x*.2;vision.y=gate.y*.8+approach.y*.2;
+    vision.mode='zoom';
+    centerOn({x:gate.x*.8+approach.x*.2,y:gate.y*.8+approach.y*.2});
   }
   sizeCamera();announce(focusedExit===null?'':'watch-fort');updateUI();
 }
@@ -1245,6 +1249,7 @@ document.addEventListener('keydown', event => {
   const k = event.key.toLowerCase();
   if (k === ' ' && event.target.closest('button,a')) return;
   if (k === ' ') { event.preventDefault(); togglePause(); }
+  else if (k === 'v') changeView();
   else if (k === 'n' && game.phase!=='wave') beginDefense();
   else if (buildKeys.includes(k)) chooseType(typeOrder[buildKeys.indexOf(k)]);
   else if (k === '+' || k === '=') changeSpeed();
@@ -1253,13 +1258,43 @@ document.addEventListener('keydown', event => {
 });
 
 const mapWindow=$('map-wrap');
-const vision={mode:'auto',x:500,y:300,scale:1,left:0,top:0,zoomed:false};
+const vision={view:getView(),mode:'auto',x:500,y:300,scale:1,left:0,top:0,zoomed:false};
 let pan=null, overviewDirty=true, overviewAt=0;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+// Pan in projected canvas units so a finger drag tracks the same point on
+// the screen. Convert between the map and canvas when jumping to a target.
+function centerOn(world) {
+  const p=renderer.project(world.x,world.y);
+  vision.x=p.x;vision.y=p.y;
+}
+function cameraGround() {
+  return renderer.unproject(vision.x,vision.y);
+}
 function resetCamera() {
-  vision.mode='auto';vision.x=mapWindow.clientWidth<mapWindow.clientHeight ? game.map.slots[0].x : 500;vision.y=300;
+  vision.mode='auto';vision.x=500;vision.y=300;
+  if(mapWindow.clientWidth<mapWindow.clientHeight)centerOn(game.map.slots[0]);
   sizeCamera();
 }
+function updateViewLabel() {
+  const mode=vision.view,name=viewLabel(mode,lang),next=viewLabel(nextView(mode),lang);
+  $('camera-tilt').dataset.view=mode;
+  setText('camera-label',name);
+  setLabel('camera-tilt',L(`${name}. Switch to ${next} (V)`,`${name}，切换至${next}（V）`),true);
+}
+function changeView() {
+  if(pan || rallyDrag || paused || terminal() || dialog.open)return;
+  const target=game.map.slots[selectedSlot??(tutorial ? lessonSite() : null)] ?? cameraGround();
+  vision.view=nextView(vision.view);
+  renderer.setView(vision.view);
+  saveView(vision.view);
+  thumbnails.clear();
+  hoverSlot=null;
+  centerOn(target);
+  updateViewLabel();
+  sizeCamera();
+  setText('sr-status',viewLabel(vision.view,lang));
+}
+$('camera-tilt').addEventListener('click',changeView);
 function sizeCamera() {
   const w=mapWindow.clientWidth,h=mapWindow.clientHeight;
   if(!w || !h) return;
@@ -1279,12 +1314,13 @@ function sizeCamera() {
   setLabel('camera-toggle',vision.zoomed ? L('Fit the whole map','查看全图') : L('Zoom in and pan','放大并平移地图'),true);
   $('camera-toggle').setAttribute('aria-pressed',String(vision.zoomed));
   $('camera-toggle').querySelector('use').setAttribute('href',vision.zoomed?'#i-fit':'#i-zoom');
+  renderer.setCenter(vision.x,vision.y);
   overviewDirty=true;anchorPopup();
 }
 function revealSite(id) {
   if(focusedExit!==null){focusedExit=null;announce();updateUI();}
   if(!vision.zoomed)return;
-  const slot=game.map.slots[id];vision.x=slot.x;vision.y=slot.y;sizeCamera();
+  centerOn(game.map.slots[id]);sizeCamera();
 }
 function anchorPopup() {
   const panel=$('command-panel');
@@ -1293,14 +1329,23 @@ function anchorPopup() {
   const rect=mapWindow.getBoundingClientRect();
   const x=point.x-rect.left,y=point.y-rect.top,w=panel.offsetWidth,h=panel.offsetHeight,m=6;
   const limits=(v,max)=>clamp(v,m,Math.max(m,max-m));
+  const overview=$('overview');
+  const controls=[$('camera-tilt').parentElement,$('intel-open'),overview]
+    .filter(node=>!node.hidden).map(node=>node.getBoundingClientRect());
   const gap=18;
   const candidates=[
     [x+gap,y-h/2],[x-w-gap,y-h/2],[x-w/2,y+gap],[x-w/2,y-h-gap]
   ].map(([a,b])=>{
-    const left=limits(a,rect.width-w),top=limits(b,rect.height-h);
+    const left=limits(a,rect.width-w);
+    let top=limits(b,rect.height-h);
+    if(!overview.hidden && left+w>overview.offsetLeft && top+h<y){
+      top=Math.min(top,Math.max(m,overview.offsetTop-h-m));
+    }
     const covers=left-5<x && x<left+w+5 && top-5<y && y<top+h+5;
+    const occludes=controls.some(box=>rect.left+left<box.right && rect.left+left+w>box.left &&
+      rect.top+top<box.bottom && rect.top+top+h>box.top);
     const distance=Math.hypot(left-a,top-b);
-    return {left,top,score:distance+(covers?1000:0)};
+    return {left,top,score:distance+(covers?1000:0)+(occludes?450:0)};
   });
   candidates.sort((a,b)=>a.score-b.score);
   panel.style.left=candidates[0].left+'px';panel.style.top=candidates[0].top+'px';
@@ -1325,8 +1370,17 @@ function drawOverview(now) {
   const w=mapWindow.clientWidth,h=mapWindow.clientHeight;
   const x=clamp(-vision.left/vision.scale,0,1000),y=clamp(-vision.top/vision.scale,0,600);
   const right=clamp((w-vision.left)/vision.scale,0,1000),bottom=clamp((h-vision.top)/vision.scale,0,600);
-  ctx.fillStyle='#e7dba52a';ctx.fillRect(x,y,right-x,bottom-y);
-  ctx.strokeStyle='#fff5c6';ctx.lineWidth=11;ctx.strokeRect(x+4,y+4,right-x-8,bottom-y-8);
+  // A tilted view covers more ground at its far edge. Exclude the sky
+  // before tracing the view footprint on the north-up overview.
+  const far=renderer.project(500,0).y,near=renderer.project(500,600).y;
+  const north=clamp(y,far,near),south=clamp(bottom,far,near);
+  ctx.beginPath();
+  for(const [u,v] of [[x,north],[right,north],[right,south],[x,south]]){
+    const point=renderer.unproject(u,v);
+    ctx.lineTo(point.x,point.y);
+  }
+  ctx.closePath();ctx.fillStyle='#e7dba52a';ctx.fill();
+  ctx.strokeStyle='#fff5c6';ctx.lineWidth=11;ctx.stroke();
   ctx.font='bold 80px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(const fort of game.map.exits || []) {
     const mx=clamp(fort.x,58,942),my=clamp(fort.y,58,542);
@@ -1338,7 +1392,7 @@ function drawOverview(now) {
 $('camera-toggle').addEventListener('click',()=>{
   if(focusedExit!==null){focusedExit=null;announce();updateUI();}
   vision.mode=vision.zoomed?'fit':'zoom';
-  if(!vision.zoomed && selectedSlot!==null){vision.x=game.map.slots[selectedSlot].x;vision.y=game.map.slots[selectedSlot].y;}
+  if(!vision.zoomed && selectedSlot!==null)centerOn(game.map.slots[selectedSlot]);
   sizeCamera();
 });
 $('overview').addEventListener('click',event=>{
@@ -1354,8 +1408,8 @@ $('overview').addEventListener('click',event=>{
   if(nearest!==null && !tutorial){focusFort(nearest,false);return;}
   if(focusedExit!==null){focusedExit=null;announce();updateUI();}
 
-  vision.x=clamp((event.clientX-r.left)/r.width*1000,0,1000);
-  vision.y=clamp((event.clientY-r.top)/r.height*600,0,600);
+  centerOn({x:clamp((event.clientX-r.left)/r.width*1000,0,1000),
+    y:clamp((event.clientY-r.top)/r.height*600,0,600)});
   if(selectedSlot!==null && !tutorial) selectSlot(null);
   sizeCamera();
 });

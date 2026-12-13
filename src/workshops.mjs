@@ -1,6 +1,6 @@
 // The foundries share a stone apron. Their crowns carry the color, silhouettes
 // and animation a player needs to tell them apart at battlefield scale.
-import {roof} from './models.mjs';
+import {projectedPoint,roof} from './models.mjs';
 
 const TAU=Math.PI*2;
 const gold='#f1b64d', ink='#273444', copper='#b96331';
@@ -279,14 +279,10 @@ function glint(c,x,y,r,color){
 
 // Match the mesh camera so glints stay on their crystals as the gallery turns.
 // Flames stay vertical, with their roots attached to the bronze bowl.
-export function workshopEffects(c,type,age,level,time,radians=0){
+export function workshopEffects(c,type,age,level,time,radians=0,pitch){
   if(type!=='fire'&&type!=='frost')return;
   c.save();
-  const cs=Math.cos(radians),sn=Math.sin(radians);
-  function project(x,y,z){
-    const u=x*cs-y*sn,v=x*sn+y*cs;
-    return [.87*u+.49*v,.235*u-.418*v-.877*z];
-  }
+  const project=(x,y,z)=>projectedPoint(x,y,z,radians,pitch);
   if(type==='fire'){
     const sway=Math.sin(time*4.3)*1.88,flare=level*.7+Math.sin(time*6.2);
     for(let i=0;i<3;i++){
@@ -294,10 +290,11 @@ export function workshopEffects(c,type,age,level,time,radians=0){
       const [x,y]=project(4.2*Math.cos(a),4.2*Math.sin(a),18.45);
       flame(c,x,y,5.65,9.8+flare+Math.sin(time*4.7+i),x*.81+sway*.5,'#ed3c14');
     }
-    flame(c,-.65,-15.1,8.6,14+flare,sway+1.2,'#f95618');
-    flame(c,-1.8,-14.4,5.45,8.2+flare,-2.1+sway*.6,'#ffb816');
-    flame(c,1,-14.6,5.6,10.6+flare,sway+1,'#ffd035');
-    flame(c,0,-14.2,3.5,6.4+flare*.7,sway-.44,'#fff8bc');
+    const base=project(0,0,17.2)[1];
+    flame(c,-.65,base,8.6,14+flare,sway+1.2,'#f95618');
+    flame(c,-1.8,base+.7,5.45,8.2+flare,-2.1+sway*.6,'#ffb816');
+    flame(c,1,base+.5,5.6,10.6+flare,sway+1,'#ffd035');
+    flame(c,0,base+.9,3.5,6.4+flare*.7,sway-.44,'#fff8bc');
     const opacity=c.globalAlpha;
     for(let i=0;i<5;i++){
       const f=(time*.75+i*.237)%1;

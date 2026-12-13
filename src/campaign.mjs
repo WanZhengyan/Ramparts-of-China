@@ -1,7 +1,7 @@
 import { CITIES } from './cities.mjs';
 
 // Public releases and the local-storage schema are independent.
-export const VERSION = '1.6';
+export const VERSION = '1.7';
 const HISTORIC_ERA_COUNT = 6;
 export const ERA_COUNT = 7;
 export const DIFFICULTIES = Object.freeze(['easy', 'normal', 'hard']);

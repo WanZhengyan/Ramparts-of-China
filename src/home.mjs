@@ -1,3 +1,4 @@
+import {getView, nextView, viewLabel, saveView} from './camera.mjs';
 import {createModelViewer} from './viewer.mjs';
 import {createFieldGuide} from './field-guide.mjs';
 import { EXIT_COLORS, exitLabel } from './exits.mjs';
@@ -13,7 +14,9 @@ const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', screenshots:'Gameplay screenshots', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'Painted landscapes', underSiege:'Under siege', inspectModels:'Explore the models ↗',
+    headline:'Across the valley', painted:'Painted landscapes',
+    depthUpdate:'Look across the rooftops toward the distant hills, or switch to Overhead to inspect a crowded junction. Tap the camera angle button in any map preview or press V in battle to cycle through three views.',
+    openDepth:'View Hangzhou by moonlight ↗', underSiege:'Under siege', inspectModels:'Explore the models ↗',
     artUpdate:'All 18 defenses now have 3D models. Rotate a gatehouse, compare rooflines across eras or follow a tower through its upgrades. On the map, look for sunlit ridges, bamboo in the snow and lanterns along the waterfront.',
     oldFronts:'Hold every fort', army:'Troops', regiments:'Enemy guide and shield drill', openGuide:'Try the shield drill ↗',
     units:'Each era has a different army. Look for bronze armor in Shang–Zhou and mounted couriers in Tang–Song. From Ming–Qing onward, specialists can damage ranged towers and signal beacons. Intercept them before they finish charging.',
@@ -43,7 +46,9 @@ const copy = {
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', screenshots:'游戏实景', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'山河画卷', underSiege:'塔下交锋', inspectModels:'查看建筑模型 ↗',
+    headline:'山河纵深', painted:'山河画卷',
+    depthUpdate:'放低视角，越过屋檐看远山和江面。路口太挤时，可以切回俯视查看全局。点地图预览或战场里的视角按钮，即可在透视、低角度和俯视之间切换。战斗中也可按 V 键。',
+    openDepth:'看月色下的杭州 ↗', underSiege:'塔下交锋', inspectModels:'查看建筑模型 ↗',
     artUpdate:'18 种防御建筑都换上了立体模型。点开图鉴，可以转动城楼，比较不同时代的屋檐和城墙，也可以逐级查看防御塔的变化。战场上新添了山脊的光影、雪中的竹林和水畔的灯火。',
     oldFronts:'分兵围城', army:'兵种', regiments:'敌军图鉴与护盾演练', openGuide:'试一试塔身护盾 ↗',
     units:'七个时代各有兵种。商周铜卫披重甲，唐宋驿骑纵马赶路。从明清起，火鸢使、干扰员和裂隙师会远程攻击远攻塔和号台。趁敌人蓄力，派兵拦下他们。',
@@ -82,7 +87,8 @@ let difficulty=choice('difficulty',DIFFICULTIES,'normal');
 let era=/^\d$/.test(params.get('era')) && Number(params.get('era'))<ERA_COUNT ? Number(params.get('era')) : getNextStage(loadProgress())?.era ?? ERA_COUNT-1;
 const L=(en,zh)=>lang==='zh'?zh:en;
 const make=(tag,cls='')=>Object.assign(document.createElement(tag),{className:cls});
-const missionLink=(city,era)=>'./play.html?'+new URLSearchParams({city,era,lang,difficulty});
+let cameraMode=getView();
+const missionLink=(city,era)=>'./play.html?'+new URLSearchParams({city,era,lang,difficulty,camera:cameraMode});
 const total=STAGE_ORDER.length;
 const counts=Object.fromEntries(DIFFICULTIES.map(difficulty=>{
   const sizes=STAGE_ORDER.map(({cityId,era})=>getStage(cityId,era,{difficulty}).arrivals.length);
@@ -288,6 +294,28 @@ fortPicker.addEventListener('change',drawGallery);
 // preview never starts a mission or writes to the campaign record.
 const gallery=el('map-gallery'), mapCity=el('map-city'), mapCanvas=el('map-canvas');
 const mapRenderer=createRenderer(mapCanvas);
+const mapView=el('map-view');
+function labelView(){
+  const current=viewLabel(cameraMode,lang),next=viewLabel(nextView(cameraMode),lang);
+  mapView.dataset.view=cameraMode;
+  mapView.querySelector('span').textContent=current;
+  mapView.title=L(current+'. Switch to '+next,current+'，切换至'+next);
+  mapView.setAttribute('aria-label',mapView.title);
+}
+mapView.addEventListener('click',()=>{
+  cameraMode=nextView(cameraMode);
+  saveView(cameraMode);
+  labelView();
+  mapRenderer.setView(cameraMode);
+  paintMap();
+  for(const card of cards)card.renderer.setView(cameraMode);
+  for(const link of document.querySelectorAll('a[href*="play.html?"]')){
+    const url=new URL(link.href);
+    url.searchParams.set('camera',cameraMode);
+    link.href=url;
+  }
+});
+gallery.addEventListener('close',repaint);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let scouted=null, mapEra=0, frame=0, lastFrame=0;
 for(const city of CITIES)mapCity.add(new Option(city.name[lang],city.id));
@@ -419,6 +447,8 @@ el('look-ahead').addEventListener('click',e=>{
 const updateGuide=createFieldGuide();
 function applyLanguage() {
   updateGuide(lang);
+  labelView();
+  el('see-depth').href='?'+new URLSearchParams({lang,era:3,view:'hangzhou',camera:'low',wave:3,difficulty});
   const t=copy[lang];
   document.querySelectorAll('[data-version]').forEach(el=>el.textContent='v'+VERSION);
   document.documentElement.lang=L('en','zh-Hans');

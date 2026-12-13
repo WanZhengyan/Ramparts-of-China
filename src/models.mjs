@@ -1,5 +1,5 @@
 // Miniatures share a world-space mesh. X and Y span the ground, Z is height.
-// A fixed orthographic camera lets the renderer cache each city/era portrait.
+// Each miniature is projected at the local elevation of the battlefield camera.
 const cityPlans = {
   jinzhou: { bounds:[-32,26,34], stone:'#a09783', earth:'#b99a72', wood:'#875e43', tile:'#506e70', trim:'#bc8760', accent:'#ad5040' },
   xian: { bounds:[-40,30,28], stone:'#a69783', earth:'#c5a078', wood:'#946244', tile:'#526977', trim:'#bc945e', accent:'#a34e39' },
@@ -9,9 +9,6 @@ const cityPlans = {
   beijing: { bounds:[-33,32,37], stone:'#b1a894', earth:'#b99c78', wood:'#976149', tile:'#597979', trim:'#b58b5d', accent:'#a95341' }
 };
 const FULL=Math.PI*2;
-const eye=[.43,-.76,.48],sunDir=[-.63,-.4,1];
-const project=([x,y,z])=>[.87*x+.49*y,.235*x-.418*y-.877*z];
-const depth=([x,y,z])=>eye[0]*x+eye[1]*y+eye[2]*z;
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const offset=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -19,6 +16,44 @@ const normal=([x,y,z])=>{
   const d=Math.sqrt(x*x+y*y+z*z)||1;
   return [x/d,y/d,z/d];
 };
+// Horizontal azimuth is fixed. Elevation varies with distance on the battlefield.
+// Omitted pitch preserves the original portrait framing and softer short shadow.
+const dx=.87/Math.hypot(.87,.49),dy=.49/Math.hypot(.87,.49);
+function camera(pitch){
+  const field=Number.isFinite(pitch);
+  const sin=field?Math.sin(pitch):.48,cos=field?Math.cos(pitch):.877;
+  const right=field?[dx,dy,0]:[.87,.49,0];
+  const down=field?[dy*sin,-dx*sin,-cos]:[.235,-.418,-.877];
+  const eye=field?[dy*cos,-dx*cos,sin]:[.43,-.76,.48];
+  const sunDir=field?[-.94,-.05,1]:[-.63,-.4,1];
+  // Inverse columns reconstruct a point from pixel coordinates and depth.
+  // The first two rows alone give the ground transform for the cast shadow.
+  const det=dot(right,cross(down,eye));
+  const inverse=[cross(down,eye),cross(eye,right),cross(right,down)].map(v=>v.map(n=>n/det));
+  const groundDet=right[0]*down[1]-right[1]*down[0];
+  const ground=[down[1],-right[1],-down[0],right[0]].map(n=>n/groundDet);
+  const project=p=>[dot(p,right),dot(p,down)];
+  const depth=p=>dot(p,eye);
+  const view=p=>[dot(p,right),dot(p,down),dot(p,eye)];
+  const sun=([x,y,z])=>[x-sunDir[0]*z,y-sunDir[1]*z,z];
+  return {field,right,down,eye,sunDir,inverse,ground,project,depth,view,sun};
+}
+
+// Animation anchors must use the same axial rotation and projection as the
+// solid. Keep a small set of quantized bases for active battle effects.
+const bases=new Map();
+function cameraAt(pitch){
+  if(!bases.has(pitch)){
+    bases.set(pitch,camera(pitch));
+    trim(bases,24);
+  }
+  return bases.get(pitch);
+}
+export function projectedPoint(x,y,z,radians=0,pitch){
+  const cs=Math.cos(radians),sn=Math.sin(radians);
+  return cameraAt(pitch).project([x*cs-y*sn,x*sn+y*cs,z]);
+}
+
 const circles=new Map();
 function ringVertices(n,halfStep=false){
   const key=halfStep?-n:n;
@@ -37,7 +72,9 @@ function shade(hex,amount){
 }
 
 class Mesh {
-  constructor(castShadow,radians,pivotY){
+  constructor(castShadow,radians,pivotY,pitch){
+    this.camera=cameraAt(pitch);
+    const {eye}=this.camera;
     this.faces=[];this.shadowFaces=castShadow?[]:null;this.lights=[];
     this.cos=Math.cos(radians);this.sin=Math.sin(radians);
     this.pivot=pivotY;
@@ -48,9 +85,10 @@ class Mesh {
   }
   glow(x,y,z,r,color,opacity=.5){
     const pt=this.rotate?this.rotate([x,y,z]):[x,y,z];
-    this.lights.push([...project(pt),r,color,opacity,depth(pt)]);
+    this.lights.push([...this.camera.project(pt),r,color,opacity,this.camera.depth(pt)]);
   }
   face(pts,material,edge=.38,bias=0,twoSided=false,finish=null){
+    const {eye,sunDir}=this.camera;
     if(this.rotate)pts=pts.map(this.rotate);
     let n=normal(cross(offset(pts[1],pts[0]),offset(pts[2],pts[0])));
     if(this.shadowFaces&&(twoSided||dot(n,sunDir)>0))this.shadowFaces.push({vertices:pts});
@@ -270,7 +308,7 @@ function wall(m,a,b,width,height,material,{battlements=false,earth=false}={}){
   for(let i=0;i<n;i++){
     const p0=at(i/n),p1=at((i+1)/n);
     m.rings(rect(p0,p1,width/2,0),rect(p0,p1,width/2-(earth?.9:.2),height),material,.13,(face,vertices)=>{
-      const point=(u,v)=>project(vertices[0].map((p,k)=>(p*(1-u)+vertices[1][k]*u)*(1-v)+(vertices[3][k]*(1-u)+vertices[2][k]*u)*v));
+      const point=(u,v)=>m.camera.project(vertices[0].map((p,k)=>(p*(1-u)+vertices[1][k]*u)*(1-v)+(vertices[3][k]*(1-u)+vertices[2][k]*u)*v));
       const lines=[];
       for(const v of (earth?[.30,.75]:battlements?[.19,.43,.67,.88]:[.34,.70])){
         lines.push([point(.02,v),point(.98,v)]);
@@ -1116,9 +1154,7 @@ function courtyardGarrison(m,id,p,age){
 
 // Orthographic miniatures use the same geometry for the sun and the camera.
 // These passes run only on a cache miss. The in-game hot path is drawImage.
-const sunProjection=([x,y,z])=>[x-sunDir[0]*z,y-sunDir[1]*z,z];
-const cameraProjection=p=>[...project(p),depth(p)];
-function rasterFrame(faces,projection,scale,pad){
+function rasterFrame(faces,projection,scale,pad,extra=0){
   let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
   for(const face of faces){
     face.screen=face.vertices.map(projection);
@@ -1128,10 +1164,9 @@ function rasterFrame(faces,projection,scale,pad){
     }
   }
   left=Math.floor(left-pad);top=Math.floor(top-pad);
-  const extra=projection===cameraProjection?10:0;
   const width=Math.ceil((right+pad+extra-left)*scale),height=Math.ceil((bottom+pad+extra*.35-top)*scale);
   const buffer=new Float32Array(width*height).fill(-10000);
-  const labels=projection===cameraProjection?new Uint16Array(width*height):null;
+  const labels=extra?new Uint16Array(width*height):null;
   for(let i=0;i<faces.length;i++){
     const face=faces[i],points=face.screen;
     for(const p of points){
@@ -1183,6 +1218,7 @@ function paintSurface(mesh,tile,sun,ctx){
   const {width:w,height:h,left,top,buffer:depths,labels,scale}=tile;
   const image=ctx.createImageData(w,h),pixels=image.data;
   const sw=sun.width,lightDepth=sun.buffer;
+  const {field,sunDir,inverse:[uAxis,vAxis,dAxis],ground:[gx,gy,hx,hy]}=mesh.camera;
   const gap=Math.round(scale*.8),row=gap*w;
   const night=mesh.era===3,neon=mesh.era===6;
   const red=night?.71:neon?.66:1,green=night?.82:neon?.79:1,blue=night||neon?1.06:1;
@@ -1194,27 +1230,31 @@ function paintSurface(mesh,tile,sun,ctx){
       // Ground projection of the light map. The five taps soften the silhouette
       // without a blur filter or a second compositing layer during a battle.
       if(v<-36)continue;
-      const a=u-1.35+Math.max(0,u-mesh.pivot*.49)*.17,b=v-1.5-Math.max(0,u)*.083;
-      const sx=Math.floor(((.418*a+.49*b)/.47881-sun.left)*sun.scale);
-      const sy=Math.floor(((.235*a-.87*b)/.47881-sun.top)*sun.scale);
+      const a=field?u-.5:u-1.35+Math.max(0,u-mesh.pivot*.49)*.17;
+      const b=field?v-1:v-1.5-Math.max(0,u)*.083;
+      const sx=Math.floor((gx*a+gy*b-sun.left)*sun.scale);
+      const sy=Math.floor((hx*a+hy*b-sun.top)*sun.scale);
       if(sx<2||sy<2||sx>=sw-2||sy>=sun.height-2)continue;
       const j=sy*sw+sx;
       const penumbra=(lightDepth[j]>-2)+(lightDepth[j+2]>-2)+(lightDepth[j-2]>-2)+
         (lightDepth[j-2*sw]>-2)+(lightDepth[j+2*sw]>-2);
       if(penumbra){
         pixels[i*4]=18;pixels[i*4+1]=29;pixels[i*4+2]=53;
-        // A small fade near the crop keeps even long mast shadows soft.
+        // Fort tiles end at x=72 after 1.17x scaling. Fade tall mast shadows
+        // before they reach that edge, even on a wider internal raster.
         const margin=Math.min(w-i%w,h-Math.floor(i/w),i%w);
-        const fade=Math.min(1,margin/(scale*9),Math.max(0,(v+36)*.1));
-        pixels[i*4+3]=penumbra*14*fade*Math.max(.28,1-Math.max(0,lightDepth[j]-6)*.024);
+        const edge=field&&mesh.pivot?Math.max(0,(60-u)*.1):1;
+        const fade=Math.min(1,edge,margin/(scale*9),Math.max(0,(v+36)*.1));
+        const falloff=Math.max(.28,1-Math.max(0,lightDepth[j]-6)*(field?.017:.024));
+        pixels[i*4+3]=penumbra*(field?17:14)*fade*falloff;
       }
       continue;
     }
     const face=mesh.faces[labels[i]-1],normal=face.normal;
     const d=depths[i]-face.bias;
-    const x=.871969*u+.236504*v+.432113*d;
-    const y=.492627*u-.419916*v-.767221*d;
-    const z=-.001146*u-.876735*v+.481465*d;
+    const x=uAxis[0]*u+vAxis[0]*v+dAxis[0]*d;
+    const y=uAxis[1]*u+vAxis[1]*v+dAxis[1]*d;
+    const z=uAxis[2]*u+vAxis[2]*v+dAxis[2]*d;
     const m=Math.floor((x-sunDir[0]*z-sun.left)*sun.scale)+sw*Math.floor((y-sunDir[1]*z-sun.top)*sun.scale);
     const above=z+face.slope;
     const shade=.25*((lightDepth[m]>above)+(lightDepth[m+1]>above)+
@@ -1286,8 +1326,8 @@ function glow(ctx,x,y,r,color,opacity){
 }
 
 function miniatureSprite(mesh,ctx,scale){
-  const sun=rasterFrame(mesh.shadowFaces.length?mesh.shadowFaces:mesh.faces,sunProjection,3,3);
-  const tile=rasterFrame(mesh.faces,cameraProjection,scale,mesh.lights.length?6:3);
+  const sun=rasterFrame(mesh.shadowFaces.length?mesh.shadowFaces:mesh.faces,mesh.camera.sun,3,3);
+  const tile=rasterFrame(mesh.faces,mesh.camera.view,scale,mesh.lights.length?6:3,mesh.camera.field?22:10);
   const {width,height,left,top}=tile;
   const canvas=ctx.canvas?.ownerDocument?.createElement?.('canvas')??
     (typeof OffscreenCanvas==='function'?new OffscreenCanvas(width,height):null);
@@ -1313,18 +1353,18 @@ function trim(cache,capacity){
   if(cache.size>capacity)cache.delete(cache.keys().next().value);
 }
 // Close-ups get a separate, smaller cache to keep the battle sprites resident.
-export function drawMiniature(ctx,key,build,radians=0,close=false){
-  const id=key+'/'+radians;
+export function drawMiniature(ctx,key,build,radians=0,close=false,pitch){
+  const id=key+'/'+radians+'/'+pitch;
   const cache=close?closeups:miniatures;
   if(!cache.has(id)){
-    cache.set(id,compileSpriteMesh(build,true,close?11:5,radians));
+    cache.set(id,compileSpriteMesh(build,true,close?11:5,radians,0,pitch));
     trim(cache,close?12:96);
   }
   cache.get(id)(ctx);
 }
 
 function vectorSprite(mesh){
-  const faces=mesh.faces;
+  const faces=mesh.faces,{project,depth}=mesh.camera;
   for(const face of faces){
     const intensity=.62+.68*face.lit+.092*Math.max(0,face.normal[2]);
     face.pts=face.vertices.map(project);
@@ -1352,8 +1392,8 @@ function vectorSprite(mesh){
 }
 
 /** Retain only the finished sprite. The depth buffers and geometry are ephemeral. */
-export function compileSpriteMesh(build,castShadow=false,scale=4,radians=0,pivotY=0){
-  let mesh=new Mesh(castShadow,radians,pivotY),paint;
+export function compileSpriteMesh(build,castShadow=false,scale=4,radians=0,pivotY=0,pitch){
+  let mesh=new Mesh(castShadow,radians,pivotY,pitch),paint;
   build(mesh);
   return ctx=>{
     if(!paint){
@@ -1367,10 +1407,10 @@ export function compileSpriteMesh(build,castShadow=false,scale=4,radians=0,pivot
 
 const fortPainters=new Map();
 /** Draw the miniature with the foreground gate threshold at the current origin. */
-export function drawFortModel(ctx,cityId,age,exitId=0,radians=0){
+export function drawFortModel(ctx,cityId,age,exitId=0,radians=0,pitch){
   const city=Object.hasOwn(cityPlans,cityId)?cityId:'jinzhou';
   const era=Math.max(0,Math.min(6,age|0)),exit=Math.max(0,Math.min(2,exitId|0));
-  const key=city+'/'+era+'/'+exit+'/'+radians;
+  const key=city+'/'+era+'/'+exit+'/'+radians+'/'+pitch;
   if(!fortPainters.has(key)){
     const p=finishPlan(exit===0?cityPlans[city]:districtPlan(city,exit,era),city,era);
     fortPainters.set(key,compileSpriteMesh(m=>{
@@ -1384,7 +1424,7 @@ export function drawFortModel(ctx,cityId,age,exitId=0,radians=0){
       else if(era<5)tiledFort(m,city,p,era);
       else if(era===5)modern(m,city,p);
       else future(m,city,p);
-    },true,4,radians,p.bounds[2]*.5));
+    },true,4,radians,p.bounds[2]*.5,pitch));
     trim(fortPainters,36);
   }
   ctx.save();ctx.scale(1.17,1.27);

@@ -513,6 +513,82 @@ function forearm(c,p,role,age){
   stroke(c,'M11.15 6.65 L12.45 6.8',age===6?p.ink:p.skinShade,.7);
 }
 
+// The back of the neck overlaps the collar. Preserve the shape of each
+// period's crown while replacing the face, visor and front insignia.
+function backHead(c,p,role,age){
+  const captain=role==='captain',runner=role==='runner',guard=role==='guard';
+  c.save();c.translate(role==='brute'?-1:runner?1.6:0,captain?-36.5:role==='brute'?-33.1:-35.3);
+  if(role==='brute')c.scale(.94,.94);
+  if(runner)c.scale(1.07,.96);
+  if(age===6){
+    const top=role==='courier'?p.lit:p.polish;
+    piece(c,'M-13 -10 L-13 -18 L-8 -24 L1 -26 L9 -23 L13 -17 L11 -9 L7 -4 L5 -1 L-5 -2 L-11 -5Z',wash(c,-9,-25,4,-3,top,p.metalShade),p.ink,1.35);
+    piece(c,'M-12 -13 L0 -11 L6 -13 L10 -18 L12 -15 L10 -10 L4 -6 L-6 -7 L-12 -10Z',p.ink);
+    stroke(c,'M-10 -11 L-3 -9.5 L1 -9.5 M5 -10 L8 -12',p.signal,1.45);
+    stroke(c,'M-8 -19 L-4 -22 L.5 -23',top,1.35);
+  }else{
+    const hair=wash(c,-12,-18,5,-3,blend(p.hair,p.lining,.32),p.hair);
+    oval(c,.15,-12,12.25,11.7,hair,p.ink,1.2);
+    piece(c,'M5 -15 L12 -16 L11.6 -11 L13 -9.4 L11.6 -8.6 L9.8 -4 L5.2 -3.3Z',p.skinShade,p.ink,.98);
+    if(age===5)modernHead(c,p,role);
+    else ancientHead(c,p,role,age);
+    piece(c,'M-11.8 -12.6 Q-3 -10 7.4 -15.7 L6 -6 L2 -.35 L-6 -1.1 L-10.9 -4.9Z',hair);
+    const plated=age===1||age===3||age===2&&(captain||role==='brute');
+    if(plated){
+      piece(c,'M-12 -16.7 Q-6 -14 7 -17.8 L6 -9.4 L3.8 -3.1 Q-5 .3 -12 -5.1Z',wash(c,-11,-16,3,-3,p.metal,p.metalShade),p.ink,1);
+      stroke(c,'M-10 -12.7 Q-4 -10.6 4 -13 M-10 -9.2 Q-4 -7 3 -9',p.polish,.8);
+      stroke(c,'M-10 -12 Q-4 -9.6 4 -12 M-10 -8.4 Q-4 -6 3 -8.2',p.ink,.8);
+    }else{
+      stroke(c,'M-9 -11 Q-9 -6.5 -6.7 -5.1 M-5 -10 Q-5 -5 -3.6 -3.7',blend(p.hair,p.lining,.4),.98);
+      if(age===4&&!runner){
+        stroke(c,'M-3 -5 Q-8 1 -6 6 Q-5 9 -9 12',p.ink,3.3);
+        stroke(c,'M-3 -5 Q-8 1 -6 6 Q-5 9 -9 12',p.boots,1.5);
+        oval(c,-6.9,9.5,1.25,1,p.lining);
+      }
+    }
+    oval(c,6.35,-8.1,2.35,3.15,p.skin,p.ink,.89);
+    stroke(c,'M5.6 -8.9 Q6.35 -10.1 7 -8.35',p.skinShade,1);
+    if(age===0){
+      stroke(c,'M-10.9 -15.4 Q-4 -12.5 6.4 -15.3',guard?p.ally:p.dye,2.1);
+      oval(c,-6.5,-14.5,1.6,1.8,p.lining,p.ink,.75);
+    }
+  }
+  if(captain)captainHead(c,p,age);
+  c.restore();
+}
+function backCoat(c,p,role,age){
+  const captain=role==='captain',runner=role==='runner';
+  torso(c,p,role,age);
+  leftArm(c,p,role,age);
+  farShoulder(c,p,role,age);
+  if(captain&&age!==5){
+    const edge=age===6?p.signal:p.accent;
+    piece(c,'M-8 -37 Q-3 -39 6 -36 L6 -27 Q2 -22 4.5 -11 L-.5 -13 Q-5 -10 -13 -9.6 L-10.3 -14.7 L-17 -13 Q-10 -21 -12 -28Z',wash(c,-10,-34,5,-12,p.lit,p.dark),p.ink,1.3);
+    stroke(c,'M-8.6 -17 Q-5 -20 -4.6 -28 M-.1 -28 Q-2 -21 .3 -16',p.fold,1.5);
+    stroke(c,'M-10 -11.5 L-.7 -14.3 L2.6 -13',edge,1.05);
+    piece(c,'M-7 -26 L-3.5 -30 L.2 -26 L-3.5 -20Z',edge,p.dark,.82);
+  }else if(runner){
+    stroke(c,'M-11.7 -33 Q-3 -31 8 -20',p.dark,3.8);
+    stroke(c,'M-11.7 -33 Q-3 -31 8 -20',p.lining,2.14);
+    flyingScarf(c,p,age);
+  }else if(age===5||role==='courier'){
+    piece(c,'M-10 -33 L0 -35 L6 -32 L5 -20 L1 -16 L-9 -17 L-12 -22Z',p.dark,p.ink,1.3);
+    piece(c,'M-9 -31 L.5 -33 L4 -30 L3 -25 L-7 -24 L-10 -26Z',p.fold,p.ink,1);
+    stroke(c,'M-8 -23 L1 -24 M-7 -19 L.8 -20',p.lit,1.06);
+    stroke(c,'M-6 -32 L-5 -24 M-1 -32 L0 -25',p.lining,.9);
+  }else if(age===0){
+    piece(c,'M-11 -32 Q-5 -38 7 -35 L8 -25 L3 -22 L.5 -25 L-3 -23 L-4 -26 L-8 -24Z',wash(c,-10,-36,5,-24,'#ecd6a3','#937055'),p.ink,1.08);
+    stroke(c,'M-7 -31 L-6 -28 M-4 -30 L-2 -28 M0 -30 L1.8 -28.5','#f6da9b',1.14);
+  }else{
+    piece(c,'M-11 -31 Q-6 -36 6 -32 L7 -23 L2 -20 L-7 -21 L-11 -24Z',wash(c,-9,-34,4,-20,p.metal,p.metalShade),p.ink,1.15);
+    stroke(c,'M-9 -29 Q-3 -25 5 -28 M-9 -25 Q-3 -21 5 -24',p.ink,1.5);
+    stroke(c,'M-9 -29.5 Q-3 -25.5 5 -28.5 M-9 -25.6 Q-3 -21.6 5 -24.6',p.polish,.85);
+    stroke(c,'M-8 -34 L1.6 -21',age===6?p.signal:p.lining,1.6);
+  }
+  piece(c,'M-8 -37 Q-3 -41 5 -37 L5 -32.5 L-1 -30.7 L-8 -33Z',p.dark,p.ink,1);
+  backHead(c,p,role,age);
+}
+
 function upperBody(c,p,role,age){
   torso(c,p,role,age);
   farShoulder(c,p,role,age);
@@ -527,8 +603,8 @@ function upperBody(c,p,role,age){
 // per material/role. Arms and legs rotate at their joints without rebaking.
 const sprites=new Map();
 const bodyBox=[-37,-76,60,70],legBox=[-7,-4,16,21],armBox=[-6,-22,38,39];
-function artwork(c,key,box,portrait,draw){
-  const cacheKey=key+(portrait?'/detail':'');
+function artwork(c,key,box,portrait,draw,sun=0){
+  const cacheKey=key+(portrait?'/detail':sun<0?'/west':sun>0?'/east':'');
   let sprite=sprites.get(cacheKey);
   if(!sprite){
     const density=portrait?3:1.65;
@@ -540,19 +616,29 @@ function artwork(c,key,box,portrait,draw){
     const tc=canvas.getContext('2d');
     tc.setTransform(density,0,0,density,-x*density,-y*density);
     tc.lineCap='round';tc.lineJoin='round';draw(tc);
+    // Keep the warm key light on screen left when the sprite is mirrored.
+    if(sun){
+      const tone=tc.createLinearGradient(-14*sun,-49,13*sun,-31);
+      tone.addColorStop(0,'#fff0b73f');tone.addColorStop(.42,'#ffbb6500');
+      tone.addColorStop(.7,'#2a183522');tone.addColorStop(1,'#16203a4c');
+      tc.globalCompositeOperation='source-atop';
+      tc.fillStyle=tone;tc.fillRect(x,y,w,h);
+    }
     sprite={canvas,x,y,w:canvas.width/density,h:canvas.height/density};
     sprites.set(cacheKey,sprite);
   }
   c.drawImage(sprite.canvas,sprite.x,sprite.y,sprite.w,sprite.h);
 }
 
-function limb(c,key,p,role,age,back,step,portrait){
+function limb(c,key,p,role,age,back,step,portrait,depth){
   const wide=role==='brute'?1.2:role==='runner'?.88:1;
   const side=back?-1:1;
   c.save();c.translate(side*(role==='brute'?5.2:3.8),-14.9+features[role].hip);
   const reach=role==='runner'?.40:role==='brute'?.17:.265;
-  c.rotate(-side*(step*reach+(role==='runner'?.135:.055)));
-  c.scale(wide,role==='runner'?1.13:1);
+  // A stride projected along the road narrows as the path turns north or
+  // south. The boot reaching toward the camera also lands a little lower.
+  c.rotate(-side*(step*reach*(1-.68*depth*depth)+(role==='runner'?.135:.055)));
+  c.scale(wide,(role==='runner'?1.13:1)+side*depth*step*.115);
   artwork(c,key+(back?'/far':'/near'),legBox,portrait,tc=>leg(tc,p,age,back));
   c.restore();
 }
@@ -564,19 +650,29 @@ export function paintCharacterGear(ctx,kind,friendly,age,time,phase,attacking=fa
   const role=options.siege&&era>=4?'courier':friendly?'guard':
     kind==='runner'||kind==='brute'||kind==='captain'?kind:'raider';
   const p=costume(role,era),key=role+'/'+era,portrait=!!options.portrait;
+  const onFoot=!portrait&&!options.riding;
+  const depth=onFoot?(options.headingY??0):0;
+  const rear=depth<-.45;
+  const light=onFoot?(options.facing===-1?-1:1):0;
   const cycle=(time||0)*(role==='runner'?11.4:7.15)+(phase||0);
   const step=Number.isFinite(options.step)?Math.max(-1,Math.min(1,options.step)):Math.sin(cycle);
   const reach=attacking?Math.max(0,Math.sin(cycle*1.3)):0;
   ctx.save();ctx.scale(.25,.25);ctx.lineCap='round';ctx.lineJoin='round';
   if(!options.riding){
-    limb(ctx,key,p,role,era,true,step,portrait);
-    limb(ctx,key,p,role,era,false,step,portrait);
+    limb(ctx,key,p,role,era,true,step,portrait,depth);
+    limb(ctx,key,p,role,era,false,step,portrait,depth);
   }
   // Runner leans from its hips into the route. Its head and scarf move
   // with the torso, and its independent stride reaches beyond the coat.
-  ctx.transform(p.width,0,-p.lean,1,15*-p.lean,features[role].hip-Math.abs(step)*.65);
-  artwork(ctx,key+'/coat',bodyBox,portrait,tc=>upperBody(tc,p,role,era));
-  ctx.translate(6,-32);ctx.rotate(step*.042+reach*(era===5?.12:.48));
+  const lean=p.lean*(1-.62*depth*depth);
+  ctx.transform(p.width,0,-lean,1,-15*lean,features[role].hip-Math.abs(step)*.65);
+  // From behind the shoulder, the arm passes to the far side of the coat.
+  if(!rear)artwork(ctx,key+'/coat',bodyBox,portrait,tc=>upperBody(tc,p,role,era),light);
+  ctx.save();ctx.translate(6,-32+depth*2);
+  ctx.rotate(step*.042+reach*(era===5?.12:.48)+depth*.13);
+  ctx.scale(1-depth*depth*.22,1);
   artwork(ctx,key+'/arm',armBox,portrait,tc=>forearm(tc,p,role,era));
+  ctx.restore();
+  if(rear)artwork(ctx,key+'/back',bodyBox,false,tc=>backCoat(tc,p,role,era),light);
   ctx.restore();
 }
