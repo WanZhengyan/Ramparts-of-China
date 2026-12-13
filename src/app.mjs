@@ -3,13 +3,18 @@ import { EXIT_COLORS, exitLabel } from './exits.mjs';
 import { paintFortPortrait } from './models.mjs';
 import { CITIES, CITY_BY_ID, ERAS, TYPES, getRegiment, getRegimentCounts, addWard, earlyCallBonus, callNextWave, attachInfirmary, upgradeInfirmary, sellInfirmary, eraText, typeText, stageLockText, getMessage, statRows, getStats, getStage, createGame, startCampaign, build, upgrade, sell, tick, getOptions } from './engine.mjs';
 import { nudgeRally, cycleRallyRoute, rallyPoint, rallyPreview, setRally } from './deployment.mjs';
-import { createRenderer, paintUnitPortrait } from './renderer.mjs';
+import { createRenderer, paintUnitPortrait, paintTowerPortrait } from './renderer.mjs';
 import { VERSION, ERA_COUNT, DIFFICULTIES, STAGE_ORDER, getNextStageInOrder, isProgressStorageKey, createRunId, loadProgress, saveProgress, recordVictory, isStageUnlocked, getStageProgress, getNextStage, getStageRewards, getBlueprintRequirement, getAvailableBlueprints, getUnlockedBlueprints } from './campaign.mjs';
 
 const totalHealth=hp=>L(hp.toLocaleString('en-US')+' total HP','总生命 '+hp.toLocaleString('zh-CN'));
 const $ = id => document.getElementById(id);
 const icon = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const unitIcon = type => `<span class="unit-icon"><svg aria-hidden="true"><use href="#i-${type}"/></svg></span>`;
+const unitIcon = type => `<span class="unit-icon"><canvas data-design="${type}" aria-hidden="true"></canvas></span>`;
+function paintDesigns(root){
+  for(const canvas of root.querySelectorAll('canvas[data-design]')){
+    paintTowerPortrait(canvas,canvas.dataset.design,game.era,1,0,.5);
+  }
+}
 const typeOrder = ['archer','artillery','barracks','fire','frost','drum','stable','ballista','volley','mint','infirmary','beacon','repeater','tempest','drone','laser','pulse','gravity'].filter(type=>Object.hasOwn(TYPES,type) && getBlueprintRequirement(type));
 const buildKeys = ['1','2','3','4','5','6','7','8','9','0','','w','e','t','y','u','i','o'];
 const buildGroups = [
@@ -398,6 +403,7 @@ function showDefenseGuide() {
   }).join('');
   const intro=L('Base level 1 values for the current era. Select a defense to see all attributes.','下表为当前时代一级工事的基础数值。展开工事可查看所有属性。');
   openDialog(L('Defense guide','工事图鉴'),`<p class="dialog-intro">${intro}</p><div class="guide-entries">${cards}</div>`,'defenses');
+  paintDesigns(dialog);
 }
 
 function groupLabel(group) {
@@ -497,6 +503,7 @@ function renderBuild(tower,options,era) {
         const key=buildKeys[typeOrder.indexOf(type)];
         return `<button type="button" class="build-card" data-build="${type}" ${key?`aria-keyshortcuts="${key.toUpperCase()}"`:''} title="${shortDescription(type)} · ${typeText(type,lang).desc}" aria-label="${L(`Build ${name}, ${cost} funds`,`建造${name}，${cost} 军资`)}">${unitIcon(type)}<span class="build-copy"><strong>${name}</strong><span class="unit-role">${shortDescription(type)}</span><small>${icon('coin')}${cost}</small></span></button>`;
       }).join('');
+      paintDesigns(list);
       list.parentElement.scrollTop=0;
     }
     for(const card of list.children) card.disabled=game.gold<TYPES[card.dataset.build].cost;

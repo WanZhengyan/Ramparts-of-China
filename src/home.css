@@ -642,7 +642,7 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
 .catalog {border-top:1px solid var(--line);padding-block:clamp(36px,5vw,68px)}
 #plans {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 #plans article {display:grid;grid-template-columns:92px 1fr;grid-template-rows:auto auto 1fr auto;align-content:start;column-gap:8px;padding:16px 18px 10px 8px;background:#fffdf6;border:1px solid #dcd9c5;border-radius:8px}
-#plans canvas {grid-row:1/5;align-self:start;width:100%;margin-top:6px}
+#plans .view-model {grid-row:1/5;align-self:start;margin-top:6px}
 #plans small {color:#7c6447;font-size:.78rem;font-weight:600}
 #plans .earned {border-color:#9db3a1;background:#f0f5e8}
 #plans .earned small {color:#33604c}
@@ -832,4 +832,152 @@ body:has(#map-gallery[open]) {overflow:hidden}
   .drill-copy {padding:14px}
   .drill-buttons {gap:6px}
   .drill-buttons button {font-size:.82rem;padding:6px 9px}
+}
+
+/* Turntable for the catalog and the seven-era gatehouse atlas. */
+.view-model {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: zoom-in;
+}
+.view-model canvas {display:block;width:100%;height:auto}
+.view-model::after {
+  position: absolute;
+  right: 3px;
+  bottom: 0;
+  content: '⤢';
+  color: #335642;
+  background: #fffbeba6;
+  border: 1px solid #baac7b7a;
+  border-radius: 50%;
+  font: 16px/20px Arial,sans-serif;
+  width: 20px;
+}
+.view-model:hover {background:#cab67521}
+.view-model:hover::after {color:white;background:var(--ink)}
+body:has(#model-viewer[open]) {overflow:hidden}
+#model-viewer {
+  --rim:#ad8745;
+  padding:0;
+  color:var(--ink);
+  background:var(--paper);
+  border:1px solid #c1a972;
+  border-radius:17px;
+  width:min(490px, calc(100vw - 22px));
+  max-width:100vw;
+  max-height:calc(100dvh - 24px);
+  box-shadow:0 22px 80px #081d23a8;
+  overscroll-behavior:contain;
+}
+#model-viewer::backdrop {background:#0c2426bd;backdrop-filter:blur(5px)}
+#model-viewer header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 22px;
+  background:linear-gradient(118deg,#15483f,#193633);
+  color:#fff8e4;
+  border-bottom:3px double #deb975;
+}
+#model-viewer h2 {font:600 clamp(1.3rem,5.5vw,1.85rem)/1.18 Georgia,'Songti SC',serif;margin:3px 0 0}
+#model-subtitle {color:#efd49f;letter-spacing:.06em}
+#model-viewer button {
+  display:grid;
+  place-items:center;
+  padding:0;
+  border-radius:50%;
+  width:42px;
+  height:42px;
+  cursor:pointer;
+  border:1px solid #b7985b7a;
+  color:inherit;
+  background:#fffcf2bf;
+}
+#model-viewer #model-close {background:#ffffff09;font:26px/1 Arial}
+.model-stage {
+  display:grid;
+  position:relative;
+  justify-items:center;
+  align-items:center;
+  padding:14px 0;
+  background:radial-gradient(ellipse at 48% 33%,#fffcec 8%,#f1e8c9 54%,#ddcb9c 99%);
+  overflow:hidden;
+}
+#model-canvas {
+  position:relative;
+  width:90%;
+  max-width:56dvh;
+  height:auto;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+}
+#model-canvas:active {cursor:grabbing}
+#model-canvas:focus-visible {outline:2px dotted #7c5726;outline-offset:-4px}
+#model-dial {
+  position:absolute;
+  width:min(73%,46dvh);
+  aspect-ratio:1;
+  bottom:16%;
+  transform:translateY(35%) scaleY(.32);
+  border-radius:50%;
+  border:2px solid #ab803862;
+  outline:1px solid #97703269;
+  outline-offset:6px;
+  background:radial-gradient(ellipse,#ae905135 12%,#b1a36e27 52%,#fff7d572 69%);
+}
+#model-dial::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:repeating-conic-gradient(#89744c9c 0 1deg,transparent 1deg 15deg);
+  transform:rotate(var(--angle));
+  mask-image:radial-gradient(closest-side,transparent 90%,black 91%);
+}
+#model-dial::after {
+  content:'';
+  position:absolute;
+  left:calc(50% - 5px);
+  width:10px;
+  height:100%;
+  transform:rotate(var(--angle));
+  background:linear-gradient(transparent 91%,#aa5229 91%);
+}
+#model-viewer .model-stage button {position:absolute;top:43%;box-shadow:0 2px 6px #6b512318}
+#model-left {left:2%}
+#model-right {right:2%}
+.model-stage svg {fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#model-hint {font-size:.82rem;color:#675328;margin-top:7px}
+.model-controls {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;padding:16px 20px}
+.model-controls select {
+  width:100%;
+  min-height:44px;
+  border:1px solid #b4b9a1;
+  border-radius:7px;
+  color:var(--ink);
+  padding:0 6px;
+  font:inherit;
+  background:#fffef9;
+}
+#model-levels:not([hidden]) {grid-column:1/-1;display:flex;gap:5px;align-items:center}
+#model-rank {padding-right:10px}
+#model-viewer #model-levels button {flex:1;border-radius:6px;font:600 1.05rem Georgia,serif}
+#model-viewer button:hover {border-color:var(--rim);box-shadow:0 1px 5px #6a4c2933}
+#model-viewer button[aria-pressed="true"] {background:#20564a;color:white;border-color:#20564a}
+@media(max-width:410px),(max-height:520px) {
+  #model-viewer header {padding:10px 13px}
+  .model-controls {gap:8px;padding:11px}
+  .model-stage {padding:8px 0}
+}
+@media(max-height:520px) and (min-width:580px) {
+  #model-viewer[open] {display:grid;width:min(700px,96vw);grid-template-columns:1.1fr 1fr}
+  #model-viewer header {grid-column:1/-1}
+  .model-controls {align-content:center;grid-template-columns:1fr}
+  #model-canvas {max-width:70dvh}
 }
