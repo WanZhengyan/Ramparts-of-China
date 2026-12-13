@@ -10,7 +10,9 @@ import {ERA_COUNT,VERSION,STAGE_ORDER} from '../../src/campaign.mjs';
 import {measure,MODES,POLICIES} from './measure.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const ledger=path.join(root,'docs/balance-v'+VERSION+'.json');
+// v1.6 changes the artwork and keeps the v1.5 combat simulation.
+const ledgerVersion=VERSION==='1.6'?'1.5':VERSION;
+const ledger=path.join(root,'docs/balance-v'+ledgerVersion+'.json');
 const original='6e73fc71ab8531477b63007fcf6301b485395431';
 const firstMajor='85729d0f06bbd79049a0592d6ecb9de0f8824ad8';
 const releaseCommits={'1.4':'c6b2c6a3b2b5eca0aeabae876601df1e7837c847',2:'4913f3a81a48c305f027a559d6214ffd4129d8b7',3:'b8dfa2ed471d68890a0543cd1bb64a41f1662ae8',
@@ -70,7 +72,7 @@ function validate(run) {
     assert.equal(record.active.kills+record.active.leaked,record.active.total);
     assert.equal(record.active.usedRoads,record.active.roadCount,record.id+' has unused routes');
     assert.equal(record.active.waves.length,5);
-    if(VERSION==='1.5'){
+    if(ledgerVersion==='1.5'){
       const roster=record.active.roster,siege=record.active.siege;
       assert.ok(roster && siege && siege.perWave.length===5,'Missing siege telemetry');
       assert.equal(siege.sent,roster.siege,'Victories must resolve the whole hostile regiment');
@@ -97,7 +99,7 @@ function validate(run) {
     assert.ok(hard.active.total>normal.active.total && normal.active.total>easy.active.total,hard.id+' enemy count scaling');
     assert.ok(hard.active.hp>normal.active.hp*1.3 && normal.active.hp>easy.active.hp,hard.id+' enemy health scaling');
   }
-  if(VERSION==='1.5'){
+  if(ledgerVersion==='1.5'){
     assert.deepEqual([...new Set(run.records.map(r=>r.active.forts))].sort(),[1,2,3],'Expected all three fort layouts');
     const late=run.records.filter(r=>r.era>=4);
     const outcome=POLICIES.flatMap(policy=>late.map(r=>r[policy].siege));
@@ -114,7 +116,7 @@ function condensed(run) {
     regiments:Array.from({length:ERA_COUNT},(_,era)=>engine.getRegiment(era,'en').map(({kind,name})=>({kind,name}))),
     siegeByEra:[4,5,6].map(era=>({era,...Object.fromEntries(POLICIES.map(p=>[p,siegeTotals(run.records,era,p)]))})),
   } : {};
-  return {release:VERSION,eras:ERA_COUNT,stages:STAGE_ORDER.length,digest:run.digest,results:run.results,...siegeData,
+  return {release:ledgerVersion,eras:ERA_COUNT,stages:STAGE_ORDER.length,digest:run.digest,results:run.results,...siegeData,
     stagesByMode:run.records.map(({id,mode,fixed,standard,active})=>({id,mode,
       ...siegeSnapshot({fixed,standard,active}),
       enemies:active.total,totalHp:active.hp,waves:active.waves,roads:active.usedRoads,

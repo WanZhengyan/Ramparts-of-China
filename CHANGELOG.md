@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6 · Painted landscapes · December 13, 2026
+
+- Rebuilt all 18 defenses as 3D models. Open the [model viewer](https://wanzhengyan.github.io/Ramparts-of-China/?model=archer&age=4&level=3) to rotate a building and compare its upgrades.
+- Refined fortresses across all 42 city and era combinations. Roof ridges, gatehouses and walls catch the light as the scenery changes across seven eras.
+- Added depth to terrain and village rooftops. Snow gathers on Chengdu’s bamboo, willows shade Hangzhou’s banks and autumn maples line Nanjing’s hills.
+- Kept campaign progress and combat rules unchanged. All 126 stage and difficulty combinations use the [v1.5 balance results](docs/balance.md).
+
 ## v1.5 · Under siege · December 13, 2026
 
 - Eight battlefields now funnel traffic toward one fort, including Modern Chengdu. Twenty-one have two forts and thirteen have three. The same city can switch layouts as the campaign advances.

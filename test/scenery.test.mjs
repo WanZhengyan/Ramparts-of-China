@@ -11,7 +11,7 @@ function record() {
   const c={ops,globalAlpha:1,save(){stack.push(c.globalAlpha);},
     restore(){assert.ok(stack.length);c.globalAlpha=stack.pop();},
     check(){assert.equal(stack.length,0);assert.equal(c.globalAlpha,1);}};
-  for(const op of ['beginPath','lineTo','stroke','fill','closePath','fillRect','translate','scale','ellipse',
+  for(const op of ['beginPath','moveTo','lineTo','quadraticCurveTo','rotate','transform','stroke','fill','closePath','fillRect','translate','scale','ellipse',
     'createLinearGradient','createRadialGradient']) {
     c[op]=(...args)=>{
       if(!args.every(Number.isFinite))assert.fail('Invalid '+op+' position');

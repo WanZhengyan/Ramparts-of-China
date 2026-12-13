@@ -5,32 +5,39 @@
   <meta name="theme-color" content="#263c31">
   <meta name="description" content="Defend six Chinese cities in a free browser tower defense game. Build towers and garrisons from prehistory to the future.">
   <title>Ramparts of China · City tower defense</title>
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.5">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.5">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.5">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.6">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.6">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.6">
   <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/">
-  <link rel="manifest" href="./site.webmanifest?v=1.5">
+  <link rel="manifest" href="./site.webmanifest?v=1.6">
   <link rel="preload" as="image" href="./assets/ramparts-landscape.webp">
-  <link rel="stylesheet" href="./src/home.css?v=1.5&amp;rev=visits1">
+  <link rel="stylesheet" href="./src/home.css?v=1.6">
   <!-- A fresh HTML document should not mix old and new game modules. -->
   <script type="importmap">
 {
   "imports": {
-    "./src/balance.mjs": "./src/balance.mjs?v=1.5",
-    "./src/campaign.mjs": "./src/campaign.mjs?v=1.5",
-    "./src/characters.mjs": "./src/characters.mjs?v=1.5",
-    "./src/cities.mjs": "./src/cities.mjs?v=1.5",
-    "./src/deployment.mjs": "./src/deployment.mjs?v=1.5",
-    "./src/field-guide.mjs": "./src/field-guide.mjs?v=1.5",
-    "./src/engine.mjs": "./src/engine.mjs?v=1.5",
-    "./src/exits.mjs": "./src/exits.mjs?v=1.5",
-    "./src/models.mjs": "./src/models.mjs?v=1.5",
-    "./src/renderer.mjs": "./src/renderer.mjs?v=1.5",
-    "./src/roads.mjs": "./src/roads.mjs?v=1.5",
-    "./src/regiments.mjs": "./src/regiments.mjs?v=1.5",
-    "./src/siege.mjs": "./src/siege.mjs?v=1.5",
-    "./src/siege-art.mjs": "./src/siege-art.mjs?v=1.5",
-    "./src/scenery.mjs": "./src/scenery.mjs?v=1.5"
+    "./src/balance.mjs": "./src/balance.mjs?v=1.6",
+    "./src/campaign.mjs": "./src/campaign.mjs?v=1.6",
+    "./src/characters.mjs": "./src/characters.mjs?v=1.6",
+    "./src/cities.mjs": "./src/cities.mjs?v=1.6",
+    "./src/deployment.mjs": "./src/deployment.mjs?v=1.6",
+    "./src/field-guide.mjs": "./src/field-guide.mjs?v=1.6",
+    "./src/engine.mjs": "./src/engine.mjs?v=1.6",
+    "./src/exits.mjs": "./src/exits.mjs?v=1.6",
+    "./src/groves.mjs": "./src/groves.mjs?v=1.6",
+    "./src/landmarks.mjs": "./src/landmarks.mjs?v=1.6",
+    "./src/halls.mjs": "./src/halls.mjs?v=1.6",
+    "./src/spires.mjs": "./src/spires.mjs?v=1.6",
+    "./src/terrain.mjs": "./src/terrain.mjs?v=1.6",
+    "./src/workshops.mjs": "./src/workshops.mjs?v=1.6",
+    "./src/viewer.mjs": "./src/viewer.mjs?v=1.6",
+    "./src/models.mjs": "./src/models.mjs?v=1.6",
+    "./src/renderer.mjs": "./src/renderer.mjs?v=1.6",
+    "./src/roads.mjs": "./src/roads.mjs?v=1.6",
+    "./src/regiments.mjs": "./src/regiments.mjs?v=1.6",
+    "./src/siege.mjs": "./src/siege.mjs?v=1.6",
+    "./src/siege-art.mjs": "./src/siege-art.mjs?v=1.6",
+    "./src/scenery.mjs": "./src/scenery.mjs?v=1.6"
   }
 }
   </script>
@@ -40,7 +47,7 @@
 <main id="top">
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-paint" aria-hidden="true"></div>
-    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong data-version>v1.5</strong><span data-key="headline">Under siege</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div><a class="look-ahead" href="?era=6&amp;view=hangzhou&amp;wave=1" id="look-ahead" data-key="lookAhead"></a></div></div>
+    <div class="hero-inner wrap"><div class="hero-copy"><a class="release-note" href="#updates"><strong data-version>v1.6</strong><span data-key="headline">Painted landscapes</span><span aria-hidden="true">↗</span></a><h1 id="hero-title" data-key="brand">Ramparts of China</h1><p data-key="lead">Raise a watchtower at Jinzhou. Move your guards along the road. Hold all six cities to enter the next era.</p><div class="hero-actions"><a class="btn-primary" id="hero-play" href="./play.html?city=jinzhou&amp;lang=en">Start campaign</a><a class="hero-secondary" id="hero-tutorial" href="./play.html?city=jinzhou&amp;lang=en&amp;tutorial=1" data-key="tutorial">Play tutorial</a></div><a class="look-ahead" href="?era=6&amp;view=hangzhou&amp;wave=1" id="look-ahead" data-key="lookAhead"></a></div></div>
   </section>
   <section id="cities" class="city-section wrap" aria-labelledby="cities-title">
     <div class="section-head"><h2 id="cities-title" data-key="citiesTitle">Choose your battlefield</h2>
@@ -81,16 +88,16 @@
         <span data-key="screenshots">Gameplay screenshots</span>
       </summary>
       <div class="shot-strip">
-        <a href="./assets/screenshots/chengdu-2.webp?v=1.5" target="_blank" rel="noopener" data-city="chengdu" data-era="2">
-          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/chengdu-2.webp?v=1.5" alt="">
+        <a href="./assets/screenshots/chengdu-2.webp?v=1.6" target="_blank" rel="noopener" data-city="chengdu" data-era="2">
+          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/chengdu-2.webp?v=1.6" alt="">
           <span>Chengdu · Qin–Han</span>
         </a>
-        <a href="./assets/screenshots/hangzhou-3.webp?v=1.5" target="_blank" rel="noopener" data-city="hangzhou" data-era="3">
-          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/hangzhou-3.webp?v=1.5" alt="">
+        <a href="./assets/screenshots/hangzhou-3.webp?v=1.6" target="_blank" rel="noopener" data-city="hangzhou" data-era="3">
+          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/hangzhou-3.webp?v=1.6" alt="">
           <span>Hangzhou · Tang–Song</span>
         </a>
-        <a href="./assets/screenshots/beijing-6.webp?v=1.5" target="_blank" rel="noopener" data-city="beijing" data-era="6">
-          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/beijing-6.webp?v=1.5" alt="">
+        <a href="./assets/screenshots/beijing-6.webp?v=1.6" target="_blank" rel="noopener" data-city="beijing" data-era="6">
+          <img loading="lazy" width="1000" height="600" src="./assets/screenshots/beijing-6.webp?v=1.6" alt="">
           <span>Beijing · Future</span>
         </a>
       </div>
@@ -105,7 +112,10 @@
     <div><h2 id="updates-title" data-key="updates">Updates</h2>
       <p><time datetime="2026-12-13" data-key="date">December 13, 2026</time></p></div>
     <article>
-      <h3><span data-version>v1.5</span> <span data-key="headline">Under siege</span></h3>
+      <h3><span data-version>v1.6</span> <span data-key="headline">Painted landscapes</span></h3>
+      <p data-key="artUpdate"></p>
+      <a class="art-link" href="#blueprints" data-key="inspectModels">Explore the models</a>
+      <h3><span>v1.5</span> <span data-key="underSiege">Under siege</span></h3>
       <p data-key="units"></p><p data-key="siege"></p><p data-key="maps"></p>
       <a class="art-link" href="#regiments" data-key="openGuide">Try the shield drill</a>
       <h3><span>v1.4</span> <span data-key="oldFronts">Hold every fort</span></h3>
@@ -121,6 +131,27 @@
     </article>
   </section>
 </main>
+<dialog id="model-viewer" aria-labelledby="model-name" aria-describedby="model-hint">
+  <header>
+    <div aria-live="polite"><small id="model-subtitle"></small><h2 id="model-name"></h2></div>
+    <form method="dialog"><button id="model-close" autofocus>×</button></form>
+  </header>
+  <div class="model-stage">
+    <div id="model-dial" aria-hidden="true"></div>
+    <canvas id="model-canvas" role="slider" aria-valuemin="0" aria-valuemax="345" tabindex="0"></canvas>
+    <button id="model-left" type="button"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button id="model-right" type="button"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+    <small id="model-hint"></small>
+  </div>
+  <div class="model-controls">
+    <select id="model-kind"></select>
+    <select id="model-age"></select>
+    <div id="model-levels" role="group">
+      <span id="model-rank"></span>
+      <button type="button">I</button><button type="button">II</button><button type="button">III</button>
+    </div>
+  </div>
+</dialog>
 <dialog id="map-gallery" aria-labelledby="map-title">
   <div class="map-bar">
     <div><small id="map-kicker"></small><h2 id="map-title"></h2></div>
@@ -156,6 +187,6 @@
     <p data-key="visitorHelp">Each browser counts once across the homepage and the game. The count resets at midnight in Los Angeles, including during daylight saving time. A dash means the count is unavailable.</p>
   </details>
 </footer>
-<script type="module" src="./src/home.mjs?v=1.5&amp;rev=visits2"></script>
-<script type="module" async src="./src/visitors.mjs?v=1.5&amp;rev=la"></script>
+<script type="module" src="./src/home.mjs?v=1.6"></script>
+<script type="module" async src="./src/visitors.mjs?v=1.6&amp;rev=la"></script>
 </body></html>

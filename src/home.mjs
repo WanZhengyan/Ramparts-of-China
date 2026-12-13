@@ -1,3 +1,4 @@
+import {createModelViewer} from './viewer.mjs';
 import {createFieldGuide} from './field-guide.mjs';
 import { EXIT_COLORS, exitLabel } from './exits.mjs';
 import { sceneryName } from './scenery.mjs';
@@ -12,7 +13,9 @@ const copy = {
   en: {
     brand:'Ramparts of China', title:'Ramparts of China · Tower defense campaign',
     cities:'Campaign', screenshots:'Gameplay screenshots', forts:'City walls', tutorial:'Play tutorial', updates:'Updates',
-    headline:'Under siege', oldFronts:'Hold every fort', army:'Troops', regiments:'Enemy guide and shield drill', openGuide:'Try the shield drill ↗',
+    headline:'Painted landscapes', underSiege:'Under siege', inspectModels:'Explore the models ↗',
+    artUpdate:'All 18 defenses now have 3D models. Rotate a gatehouse, compare rooflines across eras or follow a tower through its upgrades. On the map, look for sunlit ridges, bamboo in the snow and lanterns along the waterfront.',
+    oldFronts:'Hold every fort', army:'Troops', regiments:'Enemy guide and shield drill', openGuide:'Try the shield drill ↗',
     units:'Each era has a different army. Look for bronze armor in Shang–Zhou and mounted couriers in Tang–Song. From Ming–Qing onward, specialists can damage ranged towers and signal beacons. Intercept them before they finish charging.',
     siege:'Fit a tower shield for 40 funds. It blocks one strike, then halves damage until it recharges after 12 seconds without another hit. Towers repair themselves after 5 seconds without a hit and recover faster between waves. A disabled tower resumes fire at 30% health.',
     maps:'Eight stages now lead to a single fort, including Modern Chengdu. Twenty-one stages have two forts and thirteen have three. A single fort can still face attacks from several roads.', landscapes:'Seven changing landscapes',
@@ -24,11 +27,11 @@ const copy = {
     track:'Tap a fort to trace its routes', future:'Beyond the city walls',
     lookAhead:'Watch the three-fort siege in Hangzhou ↗', preview:'View map',
     sceneryNote:'The same city changes from a firelit settlement to harvest fields, snowy outposts, a lantern market, vermilion courtyards, riverside blocks and a glowing skyline. Open a map to compare eras, including locked stages.', crossroads:'At the crossroads',
-    catalog:'Blueprints', catalogLead:'Explore the defenses in unlock order. Choose a city on a blueprint to see the mission that awards it.',
+    catalog:'Blueprints', catalogLead:'Tap a model to rotate it and compare upgrades. Select a city name to find the mission that awards the blueprint.',
     expansion:'Six Future missions follow Modern Beijing. Earn the Repeater and Storm Tower in earlier cities, then add drones, a laser beam, electromagnetic pulses and a gravity field to your defenses.', date:'December 13, 2026',
     lead:'One road forks toward two forts. Send guards to the crossing, then watch for runners slipping through on the other bank.',
     citiesTitle:'Choose a battlefield', citiesIntro:'A win on any difficulty opens the next city. Each difficulty keeps its own stars. Tap a map to preview any wave, even in locked cities.',
-    erasTitle:'Seven eras of city walls', erasIntro:'Follow one city from timber gates to the Orbital Citadel. Compare its gatehouse in every era.',
+    erasTitle:'Seven eras of city walls', erasIntro:'Follow one city from timber gates to the Orbital Citadel. Tap a gatehouse to rotate it.',
     openArt:'View the historical concept art',
     route:'Hold Jinzhou, Xi’an, Chengdu, Hangzhou, Nanjing and Beijing to advance an era. Each city has its own routes, building sites and gatehouse.',
     rally:'Drag guards, riders or a rally flag to a road within the camp’s reach. Upgrade to call in more troops. The infirmary attaches to a garrison or cavalry camp and leaves a site free.',
@@ -40,7 +43,9 @@ const copy = {
   zh: {
     brand:'九州城防', title:'九州城防 · 城市塔防战役',
     cities:'战役', screenshots:'游戏实景', forts:'历代城防', tutorial:'新手教程', updates:'更新公告',
-    headline:'塔下交锋', oldFronts:'分兵围城', army:'兵种', regiments:'敌军图鉴与护盾演练', openGuide:'试一试塔身护盾 ↗',
+    headline:'山河画卷', underSiege:'塔下交锋', inspectModels:'查看建筑模型 ↗',
+    artUpdate:'18 种防御建筑都换上了立体模型。点开图鉴，可以转动城楼，比较不同时代的屋檐和城墙，也可以逐级查看防御塔的变化。战场上新添了山脊的光影、雪中的竹林和水畔的灯火。',
+    oldFronts:'分兵围城', army:'兵种', regiments:'敌军图鉴与护盾演练', openGuide:'试一试塔身护盾 ↗',
     units:'七个时代各有兵种。商周铜卫披重甲，唐宋驿骑纵马赶路。从明清起，火鸢使、干扰员和裂隙师会远程攻击远攻塔和号台。趁敌人蓄力，派兵拦下他们。',
     siege:'花 40 军资可在原地块加装塔身护盾。护盾抵挡一次攻击，之后伤害减半，连续 12 秒未受击即可重新充能。塔身 5 秒未受击后自动修复，波次间修得更快。耐久归零时暂时停火，恢复到 30% 后重新作战。',
     maps:'包括现代成都在内，8 关改为单城寨，21 关设双城寨，13 关设三城寨。只守一座城寨，也可能面对多路来敌。', landscapes:'一城七景',
@@ -52,11 +57,11 @@ const copy = {
     track:'点城寨编号查看路线', future:'未来六城',
     lookAhead:'预演未来杭州三寨分兵 ↗', preview:'查看地图',
     sceneryNote:'远古有篝火聚落，商周有黍田粮仓，秦汉边关飘雪，唐宋夜市灯火映水，明清朱墙映晚霞，现代街区通车，未来城亮起霓虹。点击战场缩略图，未解锁的时代也能预览。', crossroads:'岔路守城',
-    catalog:'工事图鉴', catalogLead:'按解锁顺序查看各建筑的作用，点击图纸上的城市可找到对应关卡。',
+    catalog:'工事图鉴', catalogLead:'点建筑可旋转模型、比较升级外观。点城市名可查看解锁图纸的关卡。',
     expansion:'守住现代北京后进入未来六城。唐宋起陆续解锁连发楼、风雷台和巡航站，未来用激光塔持续追击强敌，配合电磁塔和引力塔控场。', date:'2026 年 12 月 13 日',
     lead:'敌军在岔路口分兵，直奔各座城寨。把守军调到险要处，别让快兵从另一条路溜过去。',
     citiesTitle:'选择战场', citiesIntro:'任一难度通关都能解锁下一城，三档难度各自计星。点开地图即可预演任意一波，未解锁的城市也能看。',
-    erasTitle:'七个时代的城墙', erasIntro:'从木栅聚落到星环要塞，选一座城，看看它在历代的城门样式。',
+    erasTitle:'七个时代的城墙', erasIntro:'从木栅聚落到星环要塞，选一座城，点开城楼就能转动查看。',
     openArt:'查看历代城防概念图',
     route:'依次守住锦州、西安、成都、杭州、南京和北京，再进入下一个时代。每座城都有自己的道路、地块和城门。',
     rally:'拖动步兵、骑兵或集结旗到营地范围内的道路上，升级兵营可增加守军。医舍直接附建在兵营或骑营上，不再占用独立地块。',
@@ -103,6 +108,22 @@ const modes=picker('mode-picker',DIFFICULTIES,key=>{
   difficulty=key;save('ramparts-difficulty',key);remember('difficulty',key);
 });
 
+// Defer offscreen canvases. Opening a shared model or a map shouldn't
+// require baking every other illustration on the page first.
+const pendingPaints=new WeakMap();
+const nearby=typeof IntersectionObserver==='function'?new IntersectionObserver(changes=>{
+  for(const {target,isIntersecting} of changes)if(isIntersecting){
+    nearby.unobserve(target);
+    pendingPaints.get(target)?.();
+    pendingPaints.delete(target);
+  }
+},{rootMargin:'220px'}):null;
+function paintWhenNear(canvas,paint){
+  if(!nearby){paint();return;}
+  pendingPaints.set(canvas,paint);
+  nearby.observe(canvas);
+}
+
 const cards=CITIES.map(city=>{
   const card=make('article','city-card'), preview=make('canvas','city-preview');
   preview.width=1000;
@@ -121,11 +142,20 @@ const cards=CITIES.map(city=>{
   inspect.addEventListener('click',()=>openMap(city.id,era));
   card.append(inspect,info);
   el('city-grid').append(card);
-  return {city,card,name,region,caption,tactic,reward,action,inspect,label,renderer:createRenderer(preview)};
+  return {city,card,name,region,caption,tactic,reward,action,inspect,label,preview,renderer:createRenderer(preview)};
 });
 
 // Use the actual battle models and economy in the collection. A locked
 // blueprint takes the reader to the map, never into a locked mission.
+const inspectModel=createModelViewer(()=>lang);
+function modelButton(canvas,open){
+  const button=make('button','view-model');
+  button.type='button';
+  button.setAttribute('aria-haspopup','dialog');
+  button.append(canvas);
+  button.addEventListener('click',open);
+  return button;
+}
 const plans=Object.keys(TYPES).map(type=>{
   const {cityId,era:wonIn,minEra}=getBlueprintRequirement(type);
   const city=CITIES.find(c=>c.id===cityId);
@@ -133,7 +163,10 @@ const plans=Object.keys(TYPES).map(type=>{
   const tile=make('article'), portrait=make('canvas'), name=make('h3');
   const body=make('p'),status=make('small'), link=make(city?'a':'span','source');
   portrait.setAttribute('aria-hidden','true');
-  paintTowerPortrait(portrait,type,Math.max(wonIn??0,minEra),2);
+  const age=Math.max(wonIn??0,minEra);
+  portrait.width=216;portrait.height=150;
+  paintWhenNear(portrait,()=>paintTowerPortrait(portrait,type,age,2,0,.5));
+  const inspect=modelButton(portrait,()=>inspectModel(type,age));
   if(city) {
     link.href='#mission-'+cityId;
     link.addEventListener('click',()=>{
@@ -142,13 +175,14 @@ const plans=Object.keys(TYPES).map(type=>{
       updateCampaign();
     });
   }
-  tile.append(portrait,status,name,body,link);
-  return {type,index,tile,name,body,status,city,link,wonIn,minEra};
+  tile.append(inspect,status,name,body,link);
+  return {type,index,inspect,tile,name,body,status,city,link,wonIn,minEra};
 }).sort((a,b)=>a.index-b.index);
 el('plans').append(...plans.map(p=>p.tile));
 function labelPlans(owned){
-  for(const {type,tile,name,body,status,city,link,wonIn,minEra} of plans){
+  for(const {type,inspect,tile,name,body,status,city,link,wonIn,minEra} of plans){
     const text=typeText(type,lang), unlocked=owned.includes(type);
+    inspect.setAttribute('aria-label',L('Inspect '+text.name,'查看'+text.name+'模型'));
     tile.classList.toggle('earned',unlocked);
     status.textContent=(unlocked?L('✓ Owned','✓ 已获得'):L('Locked','未解锁'))+'  ·  '+text.cost+L(' funds',' 军资');
     name.textContent=text.name;
@@ -157,7 +191,7 @@ function labelPlans(owned){
   }
 }
 function repaint() {
-  for (const entry of cards) if (entry.game) entry.renderer.draw(entry.game);
+  for(const entry of cards)if(entry.game)paintWhenNear(entry.preview,()=>entry.renderer.draw(entry.game));
 }
 
 function updateCampaign() {
@@ -236,12 +270,16 @@ const fortPicker=el('fort-city');
 for(const city of CITIES) fortPicker.add(new Option(city.name[lang],city.id));
 function drawGallery() {
   const gallery=el('atlas');
+  for(const canvas of gallery.querySelectorAll('canvas'))nearby?.unobserve(canvas);
   gallery.replaceChildren();
   for(let i=0;i<ERA_COUNT;i++) {
     const figure=make('figure'), image=make('canvas'), caption=make('figcaption');
-    paintFortPortrait(image,fortPicker.value,i);
+    image.width=420;image.height=288;
+    paintWhenNear(image,()=>paintFortPortrait(image,fortPicker.value,i));
     caption.textContent=eraText(i,lang).name;
-    figure.append(image,caption);
+    const inspect=modelButton(image,()=>inspectModel(fortPicker.value,i));
+    inspect.setAttribute('aria-label',L('Inspect ','查看')+caption.textContent+' · '+eraText(i,lang).fort);
+    figure.append(inspect,caption);
     gallery.append(figure);
   }
 }
@@ -435,4 +473,7 @@ else window.addEventListener('resize',repaint);
 if(CITIES.some(city=>city.id===params.get('view'))){
   const wave=!reduced.matches && /^[1-5]$/.test(params.get('wave'))?Number(params.get('wave')):0;
   openMap(params.get('view'),era,wave,Number(params.get('fort'))-1);
+}
+else if(params.has('model')){
+  inspectModel(params.get('model'),Number(params.get('age')),Number(params.get('level')));
 }

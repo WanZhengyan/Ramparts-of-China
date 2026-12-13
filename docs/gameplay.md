@@ -78,6 +78,8 @@ Each era sets the rhythm, instruments and main theme. Each city adds a distinct 
 
 ## Blueprint collection
 
+Rotate this [level 3 Ming–Qing Watchtower](https://wanzhengyan.github.io/Ramparts-of-China/?model=archer&age=4&level=3) in the model viewer to see the lanterns under the eaves. Switch to level 1 to compare the single roof with the upgraded tower’s two tiers.
+
 A first victory at the listed stage grants a permanent blueprint. Each reward is usable in the next mission. When replaying an earlier era, the build menu shows designs eligible for that period.
 
 | First clear | Blueprint | What it does |

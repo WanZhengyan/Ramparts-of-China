@@ -7,7 +7,7 @@ Copyright © 2026 Zhengyan Wan. All rights reserved in the author’s original c
 ## Credits
 
 - **Design and development.** Zhengyan Wan, with assistance from ChatGPT on programming, artwork, writing and testing.
-- **Artwork.** The [fortress studies](assets/fortress-eras.webp) and [landscape](assets/ramparts-landscape.webp) are project illustrations. The game draws its maps, troops and buildings in Canvas. The site icon uses the in-game Tang–Song Beijing gatehouse.
+- **Artwork.** The [fortress studies](assets/fortress-eras.webp) and [landscape](assets/ramparts-landscape.webp) are project illustrations. The game draws its maps and troops in Canvas. The buildings use original 3D geometry, with the same models used in battle and in the interactive gallery. The site icon uses the in-game Tang–Song Beijing gatehouse.
 - **Music.** The [original score](src/music.mjs) combines seven era themes with six city motifs. Web Audio synthesizes the music in the browser without external recordings.
 - **Setting.** Chinese cities and architecture inspired these fictional maps. The campaigns, routes and future era are game designs. The project makes no claim to historical facts, city names or shared cultural traditions.
 

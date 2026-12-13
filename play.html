@@ -6,31 +6,37 @@
   <meta name="theme-color" content="#193e37">
   <title>Ramparts of China</title>
   <meta name="description" content="Defend six Chinese cities in a tower defense campaign from prehistory to the future.">
-  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.5">
-  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.5">
-  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.5">
+  <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=1.6">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=1.6">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=1.6">
   <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/play.html">
-  <link rel="manifest" href="./site.webmanifest?v=1.5">
-  <link rel="stylesheet" href="./src/style.css?v=1.5">
+  <link rel="manifest" href="./site.webmanifest?v=1.6">
+  <link rel="stylesheet" href="./src/style.css?v=1.6">
   <!-- A fresh HTML document should not mix old and new game modules. -->
   <script type="importmap">
 {
   "imports": {
-    "./src/balance.mjs": "./src/balance.mjs?v=1.5",
-    "./src/campaign.mjs": "./src/campaign.mjs?v=1.5",
-    "./src/characters.mjs": "./src/characters.mjs?v=1.5",
-    "./src/cities.mjs": "./src/cities.mjs?v=1.5",
-    "./src/deployment.mjs": "./src/deployment.mjs?v=1.5",
-    "./src/engine.mjs": "./src/engine.mjs?v=1.5",
-    "./src/exits.mjs": "./src/exits.mjs?v=1.5",
-    "./src/models.mjs": "./src/models.mjs?v=1.5",
-    "./src/music.mjs": "./src/music.mjs?v=1.5",
-    "./src/renderer.mjs": "./src/renderer.mjs?v=1.5",
-    "./src/roads.mjs": "./src/roads.mjs?v=1.5",
-    "./src/regiments.mjs": "./src/regiments.mjs?v=1.5",
-    "./src/siege.mjs": "./src/siege.mjs?v=1.5",
-    "./src/siege-art.mjs": "./src/siege-art.mjs?v=1.5",
-    "./src/scenery.mjs": "./src/scenery.mjs?v=1.5"
+    "./src/balance.mjs": "./src/balance.mjs?v=1.6",
+    "./src/campaign.mjs": "./src/campaign.mjs?v=1.6",
+    "./src/characters.mjs": "./src/characters.mjs?v=1.6",
+    "./src/cities.mjs": "./src/cities.mjs?v=1.6",
+    "./src/deployment.mjs": "./src/deployment.mjs?v=1.6",
+    "./src/engine.mjs": "./src/engine.mjs?v=1.6",
+    "./src/exits.mjs": "./src/exits.mjs?v=1.6",
+    "./src/groves.mjs": "./src/groves.mjs?v=1.6",
+    "./src/landmarks.mjs": "./src/landmarks.mjs?v=1.6",
+    "./src/halls.mjs": "./src/halls.mjs?v=1.6",
+    "./src/spires.mjs": "./src/spires.mjs?v=1.6",
+    "./src/terrain.mjs": "./src/terrain.mjs?v=1.6",
+    "./src/workshops.mjs": "./src/workshops.mjs?v=1.6",
+    "./src/models.mjs": "./src/models.mjs?v=1.6",
+    "./src/music.mjs": "./src/music.mjs?v=1.6",
+    "./src/renderer.mjs": "./src/renderer.mjs?v=1.6",
+    "./src/roads.mjs": "./src/roads.mjs?v=1.6",
+    "./src/regiments.mjs": "./src/regiments.mjs?v=1.6",
+    "./src/siege.mjs": "./src/siege.mjs?v=1.6",
+    "./src/siege-art.mjs": "./src/siege-art.mjs?v=1.6",
+    "./src/scenery.mjs": "./src/scenery.mjs?v=1.6"
   }
 }
   </script>
@@ -56,48 +62,8 @@
       <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
       <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 3h14M5 21h14M7 3v3c0 3 2 4 5 6-3 2-5 3-5 6v3M17 3v3c0 3-2 4-5 6 3 2 5 3 5 6v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
       <symbol id="i-pad" viewBox="0 0 24 24"><path d="m2 15 10-5 10 5-10 6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 2v8M8 6h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
-      <symbol id="i-archer" viewBox="0 0 52 52"><path d="m7 42 18-6 20 5-17 7z" fill="#b5ad82"/><path d="M15 23h5v17l-5 2zm17 0h5v16l-5 2z" fill="#876047"/><path d="m18 24 15 13m0-13L19 38" fill="none" stroke="#ac7951" stroke-width="3"/><path d="m12 21 16-6 13 6-13 6z" fill="#c38155"/><path d="m12 21 16 6v4l-16-6z" fill="#7a513f"/><path d="m28 27 13-6v4l-13 6z" fill="#936348"/><path d="M17 13v8m17-8v8" stroke="#805441" stroke-width="2.7"/><path d="m8 15 11-5 7-7 9 6 9 5-15 5z" fill="#487667"/><path d="m8 15 21 4 15-5-12 8-17-3z" fill="#315a50"/><path d="m16 14 10-8 7 6" stroke="#84a183" stroke-width="1.5" fill="none"/></symbol>
-      <symbol id="i-artillery" viewBox="0 0 52 52"><path d="m5 41 21-7 21 7-18 6z" fill="#b5ad82"/><path d="m12 35 23-7 7 5-23 8z" fill="#ad7752"/><path d="m12 35 7 6v4l-7-6zm7 6 23-8v4l-23 8z" fill="#795442"/><path d="m21 35 5-15 8 11m-12 4 6-13" stroke="#89613e" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="m14 13 23 20" stroke="#744d35" stroke-width="4" stroke-linecap="round"/><path d="M11 10q-1 7 7 7l2-2" stroke="#a8794b" stroke-width="4" fill="none"/><circle cx="13" cy="9" r="5" fill="#69736c"/><circle cx="22" cy="42" r="3.3" fill="#62503e"/><circle cx="38" cy="37" r="3.3" fill="#62503e"/></symbol>
-      <symbol id="i-barracks" viewBox="0 0 52 52"><path d="m5 40 20-8 22 8-21 7z" fill="#b5ad82"/><path d="m8 37 10-19 12-3 12 18-15 6z" fill="#c2ac78"/><path d="m18 18 10 19-20 0z" fill="#e6d6a5"/><path d="m18 23-5 13h10z" fill="#795c48"/><path d="m27 38-5-20 7-3 13 18z" fill="#b39969"/><path d="m16 20 3-6 2 5m9-5-2-3" stroke="#816344" fill="none" stroke-width="2"/><path d="M36 9v23" stroke="#6c5942" stroke-width="2.5"/><path d="M36 8q5-3 12 .6l-4 3 3 2.4q-6-3-11 .3z" fill="#ab583e"/></symbol>
-      <symbol id="i-fire" viewBox="0 0 52 52"><path d="m5 41 19-6 23 6-20 7z" fill="#b8ae8a"/><path d="m14 38 4-16 8-3 9 3 3 15-12 6z" fill="#976e51"/><path d="m27 42-1-23 8 3 4 15z" fill="#715244"/><path d="m10 23 7-5 15-1 10 5-15 7z" fill="#676252"/><path d="M18 21c-4-7 1-11 3-16 2 6 5 7 5 11 3-5 1-9 7-14-1 8 9 14 1 21-4 3-12 2-16-2z" fill="#c45032"/><path d="M23 22c-2-5 2-7 3-11 1 4 4 5 4 8l3-3c2 7-6 11-10 6z" fill="#f6b549"/><path d="m17 36 5-2m7 1 6-3" stroke="#c99d71" stroke-width="2"/></symbol>
-      <symbol id="i-frost" viewBox="0 0 52 52"><path d="m5 41 19-6 23 6-20 7z" fill="#b0b49d"/><path d="m13 38 5-14 10-2 8 3 2 13-12 5z" fill="#759594"/><path d="m26 43 2-21 8 4 2 12z" fill="#4c777c"/><path d="m10 24 11-5 12 1 10 5-16 5z" fill="#709996"/><path d="m18 20-2-8 7 3 3-12 5 11 7-4-2 10-9 5z" fill="#86c7d2"/><path d="m23 18 3-15 2 16 9-8-7 11-4 2z" fill="#d8f1e8"/><path d="M7 21c4-5 8 1 13-2M34 7c3-3 5 1 9-2" stroke="#9acbd0" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
-      <symbol id="i-drum" viewBox="0 0 52 52"><path d="m5 41 19-6 23 6-20 7z" fill="#b5ab83"/><path d="m13 40 8-22m13 1 6 18m-21-3 16-4" stroke="#816342" stroke-width="4" stroke-linecap="round"/><path d="m13 21 12-10 13 2 2 11-13 10-12-2z" fill="#a4503d"/><ellipse cx="23" cy="24" rx="11" ry="9" fill="#e0bd79" stroke="#885b3b" stroke-width="2" transform="rotate(-25 23 24)"/><ellipse cx="23" cy="24" rx="7" ry="5.5" fill="#c8995e" transform="rotate(-25 23 24)"/><path d="m8 10 11 9m14-1 10-12" stroke="#754c39" stroke-width="2.3" stroke-linecap="round"/><circle cx="8" cy="9" r="2" fill="#ba6243"/><circle cx="43" cy="5" r="2" fill="#ba6243"/><path d="m31 14 4 7m-1-8 4 6" stroke="#d7ac67" stroke-width="1.4"/></symbol>
-      <symbol id="i-stable" viewBox="0 0 52 52"><path d="m3 41 20-7 25 7-20 7z" fill="#b7ad84"/><path d="m7 31 1-13 14-4 8 4v14l-11 5z" fill="#b89566"/><path d="m8 17 4-9 11-5 11 9-12 6-17 3z" fill="#857655"/><path d="M11 20v13m12-16v17" stroke="#76563b" stroke-width="2.8"/><path d="m19 29 6-3 6 1 5-7 2-6 2 5 3-4-.4 6 4 6-3 2-5-3-1 5-3 3 2 7-2 1-4-7-5 1-3 7-2-1 1-8-3-1-3 4-2-1z" fill="#865b3f"/><path d="m35 21 2-6 2 5-2 9-4 2z" fill="#594637"/><path d="m25 27 6 1-2 6-5-1z" fill="#a84e3a"/><path d="M41 23h1" stroke="#f9e3af" stroke-width="1.4" stroke-linecap="round"/></symbol>
-<symbol id="i-ballista" viewBox="0 0 52 52">
-  <path d="m4 41 19-6 25 5-19 8z" fill="#b8ae87"/><path d="m10 38 12-15 14 3 7 11-14 6z" fill="#99734e"/><path d="m24 28 6 14 12-5-8-10z" fill="#78583e"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M8 30q5-19 17-21 4 10 19 11" stroke="#66523c" stroke-width="5"/><path d="M8 30q5-19 17-21 4 10 19 11" stroke="#b19364" stroke-width="2.6"/><path d="m8 30 13 4 23-14" stroke="#dec799" stroke-width="1.4"/><path d="m13 38 23-24" stroke="#684c34" stroke-width="5"/><path d="m15 35 23-24" stroke="#c4b99b" stroke-width="2"/></g><path d="m34 11 9-5-4 10-1-4z" fill="#608c89" stroke="#455f56" stroke-width="1"/>
-</symbol>
-<symbol id="i-volley" viewBox="0 0 52 52">
-  <path d="m4 41 20-7 24 7-19 7z" fill="#b8ad84"/><path d="m11 39 6-13 17-6 8 14-15 8z" fill="#a3654e"/><path d="m27 42-2-17 10-4 7 13z" fill="#754d41"/><path d="m10 27 18-7 14 6-17 7z" fill="#c08d67"/><g fill="none" stroke-linecap="round"><path d="M20 27 11 12m13 13L22 8m7 16 7-17m-2 18 11-12" stroke="#644e42" stroke-width="2.6"/><path d="m10 16-2-9 7 5m5 0 1-9 4 8m8 0 6-8-1 9m3 3 8-6-4 9" fill="#879c91" stroke="#617d78" stroke-width=".9"/></g><path d="m18 31 7 4 11-4" fill="none" stroke="#d9aa72" stroke-width="1.4"/>
-</symbol>
-<symbol id="i-mint" viewBox="0 0 52 52">
-  <path d="m3 41 21-7 25 7-22 7z" fill="#b7ac82"/><path d="m9 38 2-17 17-3 11 7-1 13-15 5z" fill="#b89360"/><path d="m23 43 4-24 12 6-1 13z" fill="#8c724c"/><path d="m6 24 9-12 12-5 16 15-16 6z" fill="#697f70"/><path d="m6 24 21 4 16-6" fill="none" stroke="#d0ad70" stroke-width="2"/><g fill="none" stroke="#a57d43" stroke-width="5"><ellipse cx="32" cy="34" rx="10.5" ry="10.5"/></g><circle cx="32" cy="33" r="10" fill="#e8c37a" stroke="#92713a" stroke-width="1.7"/><circle cx="32" cy="33" r="7.8" fill="none" stroke="#c79a52" stroke-width="1.1"/><path d="M29 30h6v6h-6z" fill="#81683f"/><ellipse cx="14" cy="40" rx="5.7" ry="2.4" fill="#d5ad65" stroke="#977642" stroke-width="1"/>
-</symbol>
-<symbol id="i-infirmary" viewBox="0 0 52 52">
-  <path d="m4 41 19-7 25 7-18 8z" fill="#aeb598"/><path d="m9 37 1-16 17-5 14 8-1 12-14 7z" fill="#cfca9e"/><path d="m26 43 1-23 14 4-1 12z" fill="#9ca383"/><path d="m5 23 11-12 14-5 15 16-16 6z" fill="#659288"/><path d="m6 23 21 4 18-5" fill="none" stroke="#bed0b0" stroke-width="2"/><path d="M16 30h7v10h-7z" fill="#758174"/><path d="M32 17v13" stroke="#816e4f" stroke-width="1.6"/><path d="M32 28c-4 0-5 4-2 6-5 2-5 8 2 9 7 0 8-7 3-9 2-3 1-6-3-6z" fill="#c1b06c" stroke="#7c8253" stroke-width="1.3"/><path d="M33 28q2-7 7-7-1 6-7 7z" fill="#729966"/>
-</symbol>
-<symbol id="i-beacon" viewBox="0 0 52 52">
-  <path d="m5 41 20-6 23 6-21 7z" fill="#b1ad8c"/><path d="m13 38 6-18 10-3 9 19-14 6z" fill="#a39a79"/><path d="m24 42 5-25 9 19z" fill="#7c806e"/><path d="m12 22 11-8 15 4 4 7-16 5z" fill="#74687d"/><path d="m19 21 2-11h9l4 11-8 5z" fill="#ddad6c" stroke="#85715b" stroke-width="1.4"/><path d="M18 10 25 4l9 7-8 3z" fill="#71677b"/><path d="m24 15 4 1-1 7-3-2z" fill="#ffe3a4"/><path d="M12 12q-5 4-5 10m32-9q5 3 6 8" fill="none" stroke="#c48f5b" stroke-width="2" stroke-linecap="round"/>
-</symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="15" r="1.5" fill="currentColor"/></symbol>
-    <symbol id="i-crossed" viewBox="0 0 24 24"><path d="M4 3l4 2 12 13-2 2L5 7zM16 14l5 5M4 19L18 4l3-1-1 4-6 6M3 18l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-zoom" viewBox="0 0 24 24"><path d="M14 14l6 6M10 4a6 6 0 1 0 .01 0M7 10h6m-3-3v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-spyglass" viewBox="0 0 24 24"><path d="M3 10l11-5 4 8-11 5zM15 4l3-1 4 9-3 1zm-5 12 3 5m0-6 4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-repeater" viewBox="0 0 52 52">
-  <path fill="#b7aa7b" d="m4 41 19-7 25 7-20 7z"/><path fill="#ba7551" d="m11 39 4-19 13 5 9-5 4 18-14 5z"/><path fill="#7f4934" d="m27 43 1-18 9-5 4 18z"/><path fill="#715142" d="m15 13 19-1 3 13-10 5-12-4z"/><path fill="#315a52" d="M5 15Q18 13 24 3q8 10 22 11l-18 8z"/><path d="m5 15 23 7 18-8M25 4l3 18" fill="none" stroke="#ca9b5a" stroke-width="2"/><path d="m12 27 12 4 17-6-1 5-16 5-12-5z" fill="#e6b76b"/><path d="m18 22-11-4m12 8-13-3m14 7L7 28" stroke="#4e4338" stroke-width="2.7" stroke-linecap="round"/><path fill="#523b31" d="M17 40v-4q3-4 5 1v4z"/>
-</symbol>
-<symbol id="i-tempest" viewBox="0 0 52 52">
-  <path fill="#b1ae8d" d="m5 41 22-7 21 8-23 6z"/><path fill="#887798" d="m12 38 6-15 15-1 6 16-13 5z"/><path fill="#574868" d="m26 43 1-17 6-4 6 16z"/><path fill="#3d575c" stroke="#bc8951" stroke-width="1.7" d="M9 25q10-1 17-12 5 10 17 11l-17 7z"/><circle cx="26" cy="14" r="8" stroke="#70496b" stroke-width="2" fill="#b078bd"/><path fill="#fff0b5" d="M27 5 19 16h6l-1 8 9-13h-6z"/><path d="M14 9 6 14l5 1-6 6m33-12 8 4-5 2 5 5" fill="none" stroke="#b58445" stroke-linejoin="round" stroke-width="2.2"/><path d="m18 33 5 2-1 4-5-2z" fill="#f7d595"/>
-</symbol>
-<symbol id="i-drone" viewBox="0 0 52 52">
-  <path fill="#a7aca3" d="m3 40 21-8 25 9-21 7z"/><path fill="#4c656a" d="M9 33 25 25l17 7v8l-16 5-17-6z"/><path fill="#88a5a3" d="m9 33 16-8 17 7-16 7z"/><path d="m12 38 11 4m7-1 9-3" stroke="#f9ce6c" stroke-width="2"/>
-  <path d="M12 12 39 24m1-13L11 24" fill="none" stroke="#465863" stroke-width="4" stroke-linecap="round"/><g stroke="#36676e" stroke-width="2" fill="#a6c5bb"><ellipse cx="11" cy="11" rx="8" ry="3"/><ellipse cx="40" cy="10" rx="8" ry="3"/><ellipse cx="40" cy="23" rx="8" ry="3"/><ellipse cx="11" cy="23" rx="8" ry="3"/></g><path fill="#304856" d="m16 17 11-5 9 5-5 8-10 1z"/><path fill="#e0eee6" d="m16 17 11-6 9 5-10 5z"/><circle cx="25" cy="23" r="3.2" fill="#48ede7"/>
-</symbol>
-<symbol id="i-laser" viewBox="0 0 52 52">
-  <path fill="#a8aab6" d="m4 41 19-8 25 8-23 7z"/><path fill="#43546d" d="m12 39 7-17 15-2 7 18-15 6z"/><path fill="#8398ad" d="m12 39 7-17 9 3-2 19z"/><path d="m17 36 4-10m9 13 6-3" stroke="#f7e7ce" stroke-width="2.7"/><path fill="#323650" d="M15 16 32 7l9 5v10L25 30l-10-4z"/><path fill="#a8c2c8" d="M15 16 31 6l10 6-17 10z"/><path fill="#5e6686" d="m24 22 17-10v10l-17 8z"/><path d="m29 22 9-5" stroke="#f47976" stroke-width="2.5"/><ellipse cx="18" cy="21" rx="6.2" ry="7.8" fill="#ec4e53" stroke="#733d57" stroke-width="1.8"/><path d="M18 21 1 12" stroke="#e74850" stroke-width="5"/><path d="M18 21 1 12" stroke="#ffebba" stroke-width="2"/><circle cx="18" cy="21" r="3" fill="#fffbe3"/>
-</symbol>
-<symbol id="i-pulse" viewBox="0 0 52 52">
-  <path fill="#9eaab6" d="m3 41 21-8 25 8-22 7z"/><path fill="#264d66" d="m9 39 8-11h18l8 11-17 6z"/><path fill="#5c8396" d="m17 29 9-6 9 6-9 6z"/><path d="M26 7v30" stroke="#28495d" stroke-width="8"/><g fill="none"><path d="M20 7a19 16 0 1 0 12 0" stroke="#368aaa" stroke-width="2.6"/><ellipse cx="26" cy="25" rx="11" ry="4" stroke="#67e4df" stroke-width="3.7"/><ellipse cx="26" cy="17" rx="10" ry="3.6" stroke="#48bbdb" stroke-width="3.6"/><path d="m13 39 13 4 13-4" stroke="#69dbf1" stroke-width="2.3"/></g><circle cx="26" cy="9" r="6.5" fill="#49cfee" stroke="#316b8c" stroke-width="1.8"/><circle cx="24.5" cy="7.5" r="2.5" fill="#ecffff"/>
-</symbol>
-<symbol id="i-gravity" viewBox="0 0 52 52">
-  <path fill="#aaa1b7" d="m4 41 22-7 22 7-22 7z"/><path fill="#484369" d="m11 39 6-13 9 7 8-7 8 13-16 6z"/><path fill="#8774b7" d="m11 39 6-13 9 7v12z"/><path d="m15 37 11 4 11-4" stroke="#c8b2fa" stroke-width="2.4" fill="none"/><circle cx="26" cy="18" r="12.5" fill="#25223f" stroke="#8d67d0" stroke-width="3"/><ellipse cx="26" cy="18" rx="22" ry="6" stroke="#af79da" stroke-width="3" transform="rotate(-23 26 18)" fill="none"/><path d="M16 18a10 10 0 0 1 19-4q-9-2-19 4" fill="#25223f"/><path d="M18 16q3-9 13-6" stroke="#d3d1ff" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="6" cy="13" r="2.1" fill="#897bd1"/><circle cx="44" cy="25" r="1.8" fill="#8a72c2"/>
-</symbol>
+    <symbol id="i-crossed" viewBox="0 0 24 24"><path d="M4 3l4 2 12 13-2 2L5 7zM16 14l5 5M4 19L18 4l3-1-1 4-6 6M3 18l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-zoom" viewBox="0 0 24 24"><path d="M14 14l6 6M10 4a6 6 0 1 0 .01 0M7 10h6m-3-3v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-spyglass" viewBox="0 0 24 24"><path d="M3 10l11-5 4 8-11 5zM15 4l3-1 4 9-3 1zm-5 12 3 5m0-6 4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs>
   </svg>
 
@@ -166,7 +132,7 @@
     <section class="enemy-report" id="enemy-report" data-sheet="intel"><div class="intel-heading"><strong id="force-title">Enemy force</strong><span id="force-total"></span><span id="force-arrival"></span></div><p id="force-types"></p><p id="scout-routes"></p><details id="regiment-file" open><summary id="regiment-heading"></summary><ul id="regiment-roster"></ul></details><section id="fort-intel" hidden></section><section><h3 id="push-title"></h3><p id="push-help"></p><p id="mode-intel"></p><ol id="push-list"></ol></section><div class="scout-foot"><h3 id="scout-road"></h3><p id="scout-tactic"></p></div></section>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-inner"><header><h2 id="dialog-title"></h2><div class="dialog-head-actions"><button id="dialog-language" class="small-control language" lang="zh-Hans">中文</button><button id="dialog-close" class="small-control" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button></div></header><div id="dialog-body"></div></div></dialog>
-  <script type="module" src="./src/app.mjs?v=1.5"></script>
-  <script type="module" async src="./src/visitors.mjs?v=1.5&amp;rev=la"></script>
+  <script type="module" src="./src/app.mjs?v=1.6"></script>
+  <script type="module" async src="./src/visitors.mjs?v=1.6&amp;rev=la"></script>
 </body>
 </html>
