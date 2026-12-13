@@ -1,7 +1,17 @@
 // Loaded separately from the game so a failed counter cannot block play.
-const endpoint = 'https://ramparts-of-china.gifteddream3.chatgpt.site/api/visitors';
-const DAY = 86_400_000;
-export const beijingDay = (now = Date.now()) => new Date(now + 8*3_600_000).toISOString().slice(0,10);
+const endpoint = 'https://ramparts-of-china.gifteddream3.chatgpt.site/api/visitors?v=2';
+const HOUR = 3_600_000;
+const pacific = new Intl.DateTimeFormat('en-US', {
+  timeZone:'America/Los_Angeles', year:'numeric', month:'2-digit', day:'2-digit'
+});
+export function losAngelesDay(now = Date.now()) {
+  const parts = Object.fromEntries(pacific.formatToParts(now).map(p=>[p.type,p.value]));
+  return [parts.year,parts.month,parts.day].join('-');
+}
+
+// Index tokens by the date of the closing midnight, preserving the launch
+// bucket. This advances a calendar label, not a timer across a DST change.
+export const closingDate = day => new Date(Date.parse(day)+24*HOUR).toISOString().slice(0,10);
 
 export function dailyToken(day) {
   // A read/write transaction serializes first visits from simultaneous tabs.
@@ -20,16 +30,16 @@ export function dailyToken(day) {
         try {
           const tx = db.transaction('days', 'readwrite');
           const days = tx.objectStore('days');
-          const read = days.get(day);
+          const key = closingDate(day);
+          const read = days.get(key);
           let id;
           read.onsuccess = () => {
             id = read.result;
             if (!id) {
               id = crypto.randomUUID();
-              days.add(id, day);
+              days.add(id, key);
               // Allow one overlapping day for tabs either side of midnight.
-              const yesterday = new Date(Date.parse(day)-DAY).toISOString().slice(0,10);
-              days.delete(IDBKeyRange.upperBound(yesterday, true));
+              days.delete(IDBKeyRange.upperBound(day, true));
             }
           };
           tx.oncomplete = () => finish(id);
@@ -56,7 +66,7 @@ export async function readVisitors(day, getToken = dailyToken, send = fetch) {
         data = await response.json();
       } finally { clearTimeout(timeout); }
       if (!Number.isSafeInteger(data.visitors) || data.visitors<0 ||
-          !Number.isInteger(data.resetInMs) || data.resetInMs<=0 || data.resetInMs>DAY ||
+          !Number.isInteger(data.resetInMs) || data.resetInMs<=0 || data.resetInMs>25*HOUR ||
           !/^\d{4}-\d\d-\d\d$/.test(data.day)) return null;
       if (!id || data.day===day) return data;
       // The server supplies the day when a request crosses midnight or a clock is wrong.
@@ -77,7 +87,7 @@ function startCounter() {
     pending = true;
     lastRequest = now;
     clearTimeout(timer);
-    const result = await readVisitors(beijingDay(now));
+    const result = await readVisitors(losAngelesDay(now));
     pending = false;
     if (output) output.textContent = result ? result.visitors.toLocaleString(document.documentElement.lang) : '—';
     const remaining = result ? result.resetInMs + 100 : 60_000;

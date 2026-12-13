@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {beijingDay, dailyToken, readVisitors} from '../src/visitors.mjs';
+import {losAngelesDay, closingDate, dailyToken, readVisitors} from '../src/visitors.mjs';
 
 const day = '2026-12-13';
 const id = '6ddc2f81-4912-4b00-b91e-d00255144d6b';
@@ -18,10 +18,25 @@ test('both entry points share one independent counter and only the homepage show
   for(const label of ['Visitors today', '今日访客']) assert.ok(read('src/home.mjs').includes(label));
 });
 
-test('Beijing date rolls over at 16:00 UTC, including on New Year', () => {
-  const t = Date.parse('2026-12-31T16:00Z');
-  assert.equal(beijingDay(t-1),'2026-12-31');
-  assert.equal(beijingDay(t),'2027-01-01');
+test('Los Angeles midnight changes with daylight saving time, independent of browser time zone', () => {
+  for(const [instant, before, after] of [
+    ['2027-01-01T08:00Z','2026-12-31','2027-01-01'],
+    ['2026-03-09T07:00Z','2026-03-08','2026-03-09'],
+    ['2026-07-05T07:00Z','2026-07-04','2026-07-05'],
+    ['2026-11-02T08:00Z','2026-11-01','2026-11-02']
+  ]) {
+    const t = Date.parse(instant);
+    assert.equal(losAngelesDay(t-1),before);
+    assert.equal(losAngelesDay(t),after);
+    assert.equal(closingDate(before),after);
+  }
+  assert.equal(closingDate(losAngelesDay(Date.parse('2026-12-13T03:00Z'))),'2026-12-13');
+});
+
+test('the server may schedule a full 25-hour day at the end of daylight saving time',async()=>{
+  const read = ms=>readVisitors(day,()=>id,async()=>Response.json({...sample,resetInMs:ms}));
+  assert.equal((await read(90_000_000)).resetInMs,90_000_000);
+  assert.equal(await read(90_000_001),null);
 });
 
 test('only a day and a browser token are posted without credentials or referrer', async () => {
@@ -30,6 +45,7 @@ test('only a day and a browser token are posted without credentials or referrer'
   assert.deepEqual(result,sample);
   const [url, options] = args;
   assert.equal(new URL(url).pathname,'/api/visitors');
+  assert.equal(new URL(url).searchParams.get('v'),'2');
   assert.equal(options.method,'POST');
   assert.equal(options.credentials,'omit');
   assert.equal(options.referrerPolicy,'no-referrer');
