@@ -1,4 +1,6 @@
-// Six observatories seen through the same fixed camera as the city gates.
+import {projectedPoint} from './models.mjs';
+
+// Six observatories seen through the same camera as the city gates.
 // The upper structures sit on chamfered terraces. Pale lacquer catches
 // the sun, while inset bands of enamel and lit glass separate the tiers.
 const tau = 2*Math.PI;
@@ -264,18 +266,19 @@ export function droneCraft(c,x,y,size,angle,time){
   c.restore();
 }
 
-export function spireEffects(c,type,age,level,time=0,radians=0){
+export function spireEffects(c,type,age,level,time=0,radians=0,pitch){
   c.save();
   const p=Math.sin(time*3.2), tint=light[type];
   // Project the animated attachment points through the same camera as the mesh.
-  const cos=Math.cos(radians),sin=Math.sin(radians);
-  const anchor=(u,v,z)=>[u*cos-v*sin,-.48*(u*sin+v*cos)-.877*z];
+  const cos=Math.cos(radians);
+  const anchor=(u,v,z)=>projectedPoint(...location(u,v,z),radians,pitch);
+  const elevation=Number.isFinite(pitch)?Math.sin(pitch):.48;
   if(type==='beacon'){
     flare(c,...anchor(0,-.9,27.5),4.25+p,tint);
     for(const side of [-1,1]){
       const t=(time*.9)%1;
       c.save();c.globalAlpha*=1-t;
-      oval(c,0,-24,(9.4+t*4)*(.22+.78*Math.abs(cos)),8.88+t*4,null,'#ffce6e',.9,side>0?-.54:Math.PI-.54,1.08);
+      oval(c,...anchor(0,0,27.5),(9.4+t*4)*(.22+.78*Math.abs(cos)),8.88+t*4,null,'#ffce6e',.9,side>0?-.54:Math.PI-.54,1.08);
       c.restore();
     }
   }else if(type==='tempest'){
@@ -290,7 +293,7 @@ export function spireEffects(c,type,age,level,time=0,radians=0){
     flare(c,...anchor(-10,3.8,28.4),1.54+.75*p,'#ff8756');
     const yaw=radians+.67;
     droneCraft(c,...anchor(2+.7*Math.cos(time*2.5),0,20-rise),1.15,
-      Math.atan2(-.48*Math.sin(yaw),Math.cos(yaw))+.067*p,time);
+      Math.atan2(-elevation*Math.sin(yaw),Math.cos(yaw))+.067*p,time);
   }else if(type==='laser'){
     const focus=anchor(9,0,29.5);
     flare(c,...focus,4.2+.65*p,tint);
@@ -298,12 +301,12 @@ export function spireEffects(c,type,age,level,time=0,radians=0){
   }else if(type==='pulse'){
     const t=(time*.9)%1;
     c.save();c.globalAlpha*=1-t;
-    oval(c,0,-25.9-1.9*t,1.91+t*9.4,.71+t*3.54,null,'#b8edff',1.12);
+    oval(c,...anchor(0,0,29.5+2.17*t),1.91+t*9.4,(.71+t*3.54)*elevation/.48,null,'#b8edff',1.12);
     c.restore();
-    flare(c,0,-26.6,3.62+.61*p,tint);
-    sparkle(c,0,-26.6,1.91+.51*p);
+    flare(c,...anchor(0,0,30.33),3.62+.61*p,tint);
+    sparkle(c,...anchor(0,0,30.33),1.91+.51*p);
   }else if(type==='gravity'){
-    c.translate(0,-22.35+.57*Math.sin(time*2.56));c.rotate(-.37);
+    c.translate(...anchor(0,0,25.5-.65*Math.sin(time*2.56)));c.rotate(-.37);
     const x=10.7,y=3.15,a=time*1.78;
     flare(c,0,0,10.5,'#8c43ff');
     oval(c,0,0,x,y,null,'#bd8cff',1.24,Math.PI,Math.PI);

@@ -981,3 +981,18 @@ body:has(#model-viewer[open]) {overflow:hidden}
   .model-controls {align-content:center;grid-template-columns:1fr}
   #model-canvas {max-width:70dvh}
 }
+
+#map-gallery #map-view {display:flex;align-items:center;justify-content:center;gap:7px;color:#ffe7ad}
+#map-view[data-view=low] svg {transform:scaleY(.65)}
+#map-view[data-view=plan] svg {transform:scaleY(1.15)}
+@media (max-width:680px), (max-height:555px) and (orientation:landscape) {
+  #map-gallery #map-view {min-width:38px;padding:3px}
+  #map-view span {display:none}
+  .map-tools {gap:4px}
+  #map-gallery .map-bar h2 {overflow-wrap:anywhere}
+}
+@media (max-height:410px) and (orientation:landscape) {
+  #map-gallery #map-view,#map-gallery #map-close,#map-city {min-width:32px;min-height:32px}
+  #map-gallery #map-close {width:32px}
+  #map-city {font-size:.79rem}
+}

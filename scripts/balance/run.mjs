@@ -10,8 +10,8 @@ import {ERA_COUNT,VERSION,STAGE_ORDER} from '../../src/campaign.mjs';
 import {measure,MODES,POLICIES} from './measure.mjs';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-// v1.6 changes the artwork and keeps the v1.5 combat simulation.
-const ledgerVersion=VERSION==='1.6'?'1.5':VERSION;
+// The v1.6 artwork and v1.7 camera updates keep the v1.5 combat simulation.
+const ledgerVersion=['1.6','1.7'].includes(VERSION)?'1.5':VERSION;
 const ledger=path.join(root,'docs/balance-v'+ledgerVersion+'.json');
 const original='6e73fc71ab8531477b63007fcf6301b485395431';
 const firstMajor='85729d0f06bbd79049a0592d6ecb9de0f8824ad8';

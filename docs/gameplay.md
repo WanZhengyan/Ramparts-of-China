@@ -18,6 +18,16 @@ On the homepage, tap a city thumbnail and choose an era to preview its battlefie
 | Modern | Concrete Stronghold | Riverside transit |
 | Future | Orbital Citadel | Aurora city |
 
+### Camera controls
+
+Tap the camera angle button in a map preview or a battle to cycle through three views. In battle you can also press **V**. On a narrow screen the button shows just the angle icon. Your browser remembers the last angle you chose.
+
+- [Perspective](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=jinzhou&era=0&camera=perspective) opens on the whole valley. Farther buildings appear smaller.
+- [Low angle](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=hangzhou&era=3&camera=low&wave=3) brings the horizon and gatehouses into view. Zoom in and pan during battle to see the mountains move more slowly than nearby trees.
+- [Overhead](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&camera=plan) keeps sites at a uniform scale. Use it to compare distances on crowded routes.
+
+Changing the view keeps the same paths, deployment limits and attack ranges. A range circle looks like an ellipse when the camera tilts.
+
 ## Play the campaign
 
 1. Start at **Prehistoric Jinzhou**. In each era, defend **Jinzhou → Xi’an → Chengdu → Hangzhou → Nanjing → Beijing**. Clearing all six cities opens Jinzhou in the next era. Easy, Normal and Hard share stage access and blueprint rewards.

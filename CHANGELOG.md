@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.7 · Across the valley · December 13, 2026
+
+- Switch between Perspective, Low angle and Overhead on all 42 battlefields. Try [Hangzhou at night](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=hangzhou&era=3&camera=low&wave=3) or press **V** in battle.
+- Each city has its own skyline. Mountains, mist, trees and riverbanks extend past the playable roads. In the tilted views, buildings change pitch with distance and troops turn as they follow the bends.
+- Site selection, rally flags, the minimap and combat effects follow the new camera. Existing saves, rewards and mission balance carry over.
+
 ## v1.6 · Painted landscapes · December 13, 2026
 
 - Rebuilt all 18 defenses as 3D models. Open the [model viewer](https://wanzhengyan.github.io/Ramparts-of-China/?model=archer&age=4&level=3) to rotate a building and compare its upgrades.

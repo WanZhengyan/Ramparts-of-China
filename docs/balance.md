@@ -1,6 +1,6 @@
-# Tower siege and campaign balance · v1.5 and v1.6
+# Tower siege and campaign balance · v1.5 through v1.7
 
-The v1.6 artwork update keeps the v1.5 route geometry, combat rules and stage tuning. Both versions use the [same replay ledger](balance-v1.5.json).
+The v1.6 artwork and v1.7 camera updates keep the v1.5 route geometry, combat rules and stage tuning. All three versions use the [same replay ledger](balance-v1.5.json).
 
 The campaign has 8 single-fort, 21 dual-fort and 13 triple-fort boards. All defend a shared pool of 15 lives over five waves. The benchmark buys defenses with earned funds and uses only the blueprints unlocked by earlier first clears.
 

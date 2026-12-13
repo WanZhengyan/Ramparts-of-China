@@ -15,6 +15,8 @@
 
 A browser tower defense game set in six Chinese cities across seven eras. Begin at a wooden stockade in prehistoric Jinzhou. By the time you reach future Beijing, you’ll be [defending three forts](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&view=beijing&era=6&difficulty=hard&wave=5) on a network of branching roads.
 
+Open [Hangzhou by moonlight](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en&era=3&view=hangzhou&camera=low&wave=3) and use the camera button to compare the valley from three angles. Press **V** in battle to switch views while keeping your selected site in focus.
+
 Rotate a [Ming–Qing Watchtower](https://wanzhengyan.github.io/Ramparts-of-China/?model=archer&age=4&level=3) in the model viewer, then compare its roof and stonework across eras and upgrade levels. All 18 defenses have their own 3D models.
 
 ## Play
@@ -25,7 +27,7 @@ Try the [enemy guide and shield drill](https://wanzhengyan.github.io/Ramparts-of
 
 Clear the six cities in each era to enter the next. Collect 18 blueprints, try three difficulties and compare the music as you travel. Turn on **Background music** in the game menu. The interface and tutorial are available in English and Simplified Chinese.
 
-[What’s new in v1.6](CHANGELOG.md) · [Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
+[What’s new in v1.7](CHANGELOG.md) · [Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
 
 The [footer](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en#visitors) counts distinct browsers across the homepage and game each day, resetting at midnight in Los Angeles (PST or PDT). The [counter](src/visitors.mjs) sends a random daily token without cookies, referrer or game data. The service stores a digest and day, and clears older entries on the next day's first valid visit. Browsers blocking storage can read the count without adding to it. A dash means the number is unavailable. Local copies and forks do not send visits.
 

@@ -1,6 +1,6 @@
 // Architectural tower miniatures. Positions are in the same ground plane as
 // the forts. The buildings are cached independently of their animated details.
-import {roof} from './models.mjs';
+import {projectedPoint,roof} from './models.mjs';
 
 const directions=[-1,1];
 const periods=[
@@ -417,12 +417,9 @@ export function buildHall(m,type,age,level,infirmaryLevel=0){
 }
 
 // Project moving details from the same anchors as the cached building.
-export function hallEffects(c,type,age,level,time=0,radians=0){
+export function hallEffects(c,type,age,level,time=0,radians=0,pitch){
   const co=Math.cos(radians),si=Math.sin(radians);
-  const at=(x,y,z)=>{
-    const a=co*x-si*y,b=si*x+co*y;
-    return [.87*a+.49*b,.235*a-.418*b-.877*z];
-  };
+  const at=(x,y,z)=>projectedPoint(x,y,z,radians,pitch);
   const glint=(pos,phase,color)=>{
     const flash=Math.max(0,Math.cos(phase))**6;
     if(flash<.025)return;

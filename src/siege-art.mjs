@@ -288,25 +288,39 @@ function impact(c, fx, age, x, y, t, s) {
   c.restore();
 }
 
-export function paintSiege(c,g,sizes) {
+export function paintSiege(c,g,sizes,lens) {
   if (g.era<4) return;
+  const ground=(x,y)=>lens?lens.project(x,y):{x,y};
+  const size=y=>lens?lens.size(y):1;
   c.save(); c.lineCap='round'; c.lineJoin='round';
   for (const enemy of g.enemies) {
     if (!(enemy.aimTime>0) || enemy.hp<=0) continue;
     const tower=g.towers.find(t=>t.slotId===enemy.aimSlot);
     if (!tower || !(tower.maxHp>0) || tower.offline) continue;
-    const target={x:enemy.aimX??tower.x,y:(enemy.aimY??tower.y)-12*towerScale(tower,sizes)};
-    drawWarning(c,enemy,target,g.era,g,sizes);
+    const target=ground(enemy.aimX??tower.x,enemy.aimY??tower.y);
+    target.y-=12*towerScale(tower,sizes)*size(tower.y);
+    const attacker={...enemy,...ground(enemy.x,enemy.y)};
+    drawWarning(c,attacker,target,g.era,g,{unit:sizes.unit*size(enemy.y)});
   }
-  const effectScale=clamp(sizes.unit/1.55,.8,1.4);
   for (const fx of g.siegeFx??[]) {
     if (!(fx.life>0) || !(fx.maxLife>0)) continue;
     const t=clamp(1-fx.life/fx.maxLife);
     const tower=g.towers.find(item=>item.x===fx.toX && item.y===fx.toY);
-    const x=fx.toX, y=fx.toY-12*towerScale(tower,sizes);
-    if (fx.kind!=='reboot') attackTrace(c,g.era,fx.fromX,fx.fromY-10.6*sizes.unit,x,y,t,effectScale);
+    const effectScale=clamp(sizes.unit*size(fx.toY)/1.55,.8,1.4);
+    const {x,y:base}=ground(fx.toX,fx.toY);
+    const y=base-12*towerScale(tower,sizes)*size(fx.toY);
+    if (fx.kind!=='reboot') {
+      const start=ground(fx.fromX,fx.fromY);
+      attackTrace(c,g.era,start.x,start.y-10.6*sizes.unit*size(fx.fromY),x,y,t,effectScale);
+    }
     impact(c,fx,g.era,x,y,t,effectScale);
   }
-  for (const tower of g.towers) towerCondition(c,tower,g,sizes);
+  for (const tower of g.towers) {
+    const {x,y}=ground(tower.x,tower.y),s=size(tower.y);
+    c.save();
+    if (lens) c.transform(s,0,0,s,x-s*tower.x,y-s*tower.y);
+    towerCondition(c,tower,g,sizes);
+    c.restore();
+  }
   c.restore();
 }
