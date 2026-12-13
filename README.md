@@ -25,6 +25,8 @@ Clear the six cities in each era to enter the next. Collect 18 blueprints, try t
 
 [What’s new in v1.5](CHANGELOG.md) · [Controls, blueprints and saves](docs/gameplay.md) · [Balance results](docs/balance.md)
 
+The [footer](https://wanzhengyan.github.io/Ramparts-of-China/?lang=en#visitors) counts distinct browsers across the homepage and game each day, resetting at midnight in Beijing (UTC+8). The [counter](src/visitors.mjs) sends a random daily token without cookies, referrer or game data. The service stores a digest and day, and clears older entries on the next day's first valid visit. Browsers blocking storage can read the count without adding to it. A dash means the number is unavailable. Local copies and forks do not send visits.
+
 ## Run locally
 
 Serve the repository root and open [localhost:8000](http://localhost:8000/). The game uses native JavaScript modules, Canvas and Web Audio. There are no packages to install or build steps.

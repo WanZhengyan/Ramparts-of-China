@@ -11,7 +11,7 @@
   <link rel="canonical" href="https://wanzhengyan.github.io/Ramparts-of-China/">
   <link rel="manifest" href="./site.webmanifest?v=1.5">
   <link rel="preload" as="image" href="./assets/ramparts-landscape.webp">
-  <link rel="stylesheet" href="./src/home.css?v=1.5">
+  <link rel="stylesheet" href="./src/home.css?v=1.5&amp;rev=visits1">
   <!-- A fresh HTML document should not mix old and new game modules. -->
   <script type="importmap">
 {
@@ -141,6 +141,21 @@
     <a id="map-go" class="btn-primary"></a>
   </div>
 </dialog>
-<footer class="wrap foot"><a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="26" height="26"><span data-key="brand">Ramparts of China</span></a><span data-key="credits">© 2026 Zhengyan Wan · An independent game made with ChatGPT.</span></footer>
-<script type="module" src="./src/home.mjs?v=1.5"></script>
+<footer class="wrap foot">
+  <a class="wordmark" href="#top"><img src="./assets/ramparts.png" alt="" width="26" height="26"><span data-key="brand">Ramparts of China</span></a>
+  <span data-key="credits">© 2026 Zhengyan Wan · An independent game made with ChatGPT.</span>
+  <details id="visitors">
+    <summary>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+        <circle cx="9" cy="8" r="3.6"/>
+        <path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 5a3.4 3.4 0 0 1 0 6.5M17.5 14.5a6 6 0 0 1 4 5.5"/>
+      </svg>
+      <span data-key="visitors">Visitors today</span>
+      <strong id="visitor-count" aria-live="polite">—</strong>
+    </summary>
+    <p data-key="visitorHelp">Each browser counts once across the homepage and the game. The count resets at midnight Beijing time. A dash means the count is unavailable.</p>
+  </details>
+</footer>
+<script type="module" src="./src/home.mjs?v=1.5&amp;rev=visits1"></script>
+<script type="module" async src="./src/visitors.mjs?v=1.5"></script>
 </body></html>
