@@ -346,6 +346,53 @@ a:focus-visible,button:focus-visible {
   color: var(--muted);
 }
 
+.foot .wordmark {flex-shrink:0}
+#visitors {
+  position:relative;
+  flex:none;
+  font-size:.9rem;
+  color:var(--muted);
+}
+#visitors summary {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  gap:8px;
+  cursor:pointer;
+  list-style:none;
+}
+#visitors summary::-webkit-details-marker {display:none}
+#visitors summary:focus-visible {outline:3px solid #ab5f31;outline-offset:3px}
+#visitors summary:hover,#visitors[open] summary {color:var(--ink)}
+#visitors summary::after {
+  content:"";
+  width:6px;
+  height:6px;
+  margin:4px 4px 0 2px;
+  border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(225deg);
+}
+#visitors[open] summary::after {transform:rotate(45deg);margin-top:-4px}
+#visitor-count {
+  font-size:1rem;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+#visitors p {
+  position:absolute;
+  inset-inline-end:0;
+  bottom:100%;
+  width:min(20rem,88vw);
+  margin:0;
+  padding:12px 16px;
+  background:#fffef7;
+  border:1px solid var(--line);
+  border-radius:8px;
+  box-shadow:0 4px 16px #233c3014;
+  color:var(--ink);
+}
+
 html[lang^=zh] .hero h1 {
   max-width: none;
   letter-spacing: .02em;
@@ -458,6 +505,7 @@ html[lang^=zh] .section-head h2,html[lang^=zh] .era-copy h2 {
     flex-direction: column;
     gap: 10px;
   }
+  #visitors p {inset-inline:0 auto}
 }
 
 @media(max-width:475px) {
